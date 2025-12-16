@@ -1,0 +1,147 @@
+react-dom.development.js:29895 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ttsStreamingService.ts:40 [TTS] 🎤 ========== TTS STREAMING SERVICE INITIALIZED ==========
+ttsStreamingService.ts:41 [TTS] 📡 Subscribing to voice event bus...
+ttsStreamingService.ts:47 [TTS] ✅ Event subscriptions complete
+ttsStreamingService.ts:48 [TTS] 🎙️ Default voice ID: EXAVITQu4vr4xnSDxMaL
+audioPlaybackService.ts:22 [AudioPlayback] 🎧 ========== SERVICE INITIALIZED ==========
+audioPlaybackService.ts:31 [AudioPlayback] 🎧 Event listeners attached
+voiceSelectionService.ts:192 [Voice Selection] 🎬 Initializing with: {initialPersonaId: undefined, language: 'en', gender: 'female'}
+voiceSelectionService.ts:38 [Voice Selection] 📥 Loading voices from voice_profiles table...
+voiceSelectionService.ts:55 [Voice Selection] ✅ Loaded 3 voices from voice_profiles
+voiceSelectionService.ts:78 [Voice Selection] 🎤 Loaded voice: {id: 'en-female-female-coach', name: 'Female Coach', voiceId: 'Atp5cNFg1Wj5gyKD7HWV', language: 'en', gender: 'female'}
+voiceSelectionService.ts:78 [Voice Selection] 🎤 Loaded voice: {id: 'en-male-male-coach', name: 'Male Coach', voiceId: 'MrHxiVPj4OcBOTzUXZEM', language: 'en', gender: 'male'}
+voiceSelectionService.ts:78 [Voice Selection] 🎤 Loaded voice: {id: 'fr-male-coach-masculin', name: 'Coach Masculin', voiceId: 'l81jaTLQjDVab99Lz91q', language: 'fr', gender: 'male'}
+voiceSelectionService.ts:140 [Voice Selection] ✅ Found voice: Female Coach
+voiceSelectionService.ts:211 [Voice Selection] ✅ Using default persona: Female Coach
+voiceSelectionService.ts:216 [Voice Selection] ✅ Initialization complete
+forward-logs-shared.ts:95 [HMR] connected
+UniversalAuthContext.tsx:40 [UAC Provider] State updated from listener: {hasUser: false, loading: true}
+UniversalAuthContext.tsx:48 [UAC Provider] Cleaning up auth listener...
+UniversalAuthContext.tsx:40 [UAC Provider] State updated from listener: {hasUser: false, loading: true}
+script.debug.js:1 [Vercel Speed Insights] Debug mode is enabled by default in development. No requests will be sent to the server.
+universal-auth.ts:441 [Universal Auth] 🚀 Starting OPTIMIZED initialization...
+universal-auth.ts:100 [UAC] State updated: {hasUser: false, hasProfile: false, email: undefined, role: undefined, plan: undefined, …}
+UniversalAuthContext.tsx:40 [UAC Provider] State updated from listener: {hasUser: false, loading: true}
+universal-auth.ts:435 [Universal Auth] Already initializing, waiting...
+_app.tsx:68 [PWA] Service Worker registered: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/
+_app.tsx:68 [PWA] Service Worker registered: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/
+universal-auth.ts:487 [Universal Auth] ✅ Session verified
+universal-auth.ts:491 [Universal Auth] 📦 Fetching fresh profile...
+profileService.ts:196 [ProfileService] 🔍 Looking up profile for userId: 86a26ae5-178d-4491-b4f1-540c9af8026d
+admin-whitelist.ts:31 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+profileService.ts:231 [ProfileService] ✅ Profile found by UUID {email: 'maf@thrivewealthylife.com', role: 'owner', plan: 'lifetime', isAdmin: true}
+admin-whitelist.ts:31 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+admin-whitelist.ts:31 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+admin-whitelist.ts:31 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+profileService.ts:287 [ProfileService] ⚡ Admin profile already correct, skipping repair
+universal-auth.ts:503 [Universal Auth] ✅ Fresh profile loaded
+universal-auth.ts:100 [UAC] State updated: {hasUser: true, hasProfile: true, email: 'maf@thrivewealthylife.com', role: 'owner', plan: 'lifetime', …}
+universal-auth.ts:81 [UAC] 💾 Saved auth state to localStorage
+UniversalAuthContext.tsx:40 [UAC Provider] State updated from listener: {hasUser: true, loading: false}
+universal-auth.ts:534 [Universal Auth] ✅ Initialization complete
+_app.tsx:26 [Auth] Initialized in background
+_app.tsx:26 [Auth] Initialized in background
+ai-coach.tsx:386 [AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...
+ai-coach.tsx:391 [AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice: default
+voiceCoachOrchestrator.ts:50 [Orchestrator] 🎬 Initializing services...
+voiceCoachOrchestrator.ts:54 [Orchestrator] ⏳ Loading voice personas from database...
+aiResponseService.ts:70 [AI Voice] User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
+voiceCoachOrchestrator.ts:259 [Orchestrator] 👤 User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
+voiceCoachOrchestrator.ts:56 [Orchestrator] ✅ Voice personas loaded
+voiceCoachOrchestrator.ts:79 [Orchestrator] 🔄 No voice ID provided, using language/gender
+voiceCoachOrchestrator.ts:83 [Orchestrator] 🎙️ Voice persona loaded: {id: 'en-female-female-coach', name: 'Female Coach', voiceId: 'Atp5cNFg1Wj5gyKD7HWV', language: 'en', gender: 'female', …}
+ttsStreamingService.ts:56 [TTS] 🎙️ Voice ID set: Atp5cNFg1Wj5gyKD7HWV
+voiceCoachOrchestrator.ts:109 [Orchestrator] ✅ TTS configured with voice ID: Atp5cNFg1Wj5gyKD7HWV
+voiceConfigService.ts:199 [VoiceConfig] 🔍 Fetching context settings from DB: general
+voiceConfigService.ts:213 [VoiceConfig] ✅ Settings loaded from DB: {context: 'general', speed: 1, speedType: 'number', speedIsNull: false, stability: 0.55, …}
+voiceConfigService.ts:229 [VoiceConfig] 📊 Final settings with fallback applied: {speed: 1, usingFallback: false}
+ttsStreamingService.ts:64 [TTS] 🎚️ Context settings updated: {context: 'general', speed: 1, stability: 0.55, style: 0.4, similarity_boost: 0.75, …}
+voiceCoachOrchestrator.ts:114 [Orchestrator] ✅ TTS context settings applied: {context: 'general', speed: 1, stability: 0.55, hasToneInstruction: true, tonePreview: 'Speak naturally and conversationally with a warm, friendly tone.'}
+voiceCoachOrchestrator.ts:139 [Orchestrator] 🎧 Event listeners configured
+voiceCoachOrchestrator.ts:123 [Orchestrator] ✅ Initialized
+ai-coach.tsx:405 [AI Coach] ✅ Orchestrator Lifecycle: Ready
+voiceConfigService.ts:190 [VoiceConfig] 📦 Returning cached settings for general: {speed: 1, stability: 0.55, style: 0.4}
+ttsStreamingService.ts:64 [TTS] 🎚️ Context settings updated: {context: 'general', speed: 1, stability: 0.55, style: 0.4, similarity_boost: 0.75, …}
+voiceEventBus.ts:97 [VoiceEventBus] pillar.switched ✓
+ai-coach.tsx:578 [AI Coach] Context switched: general
+voiceCoachOrchestrator.ts:297 [Orchestrator] 🎯 Context switched: {from: 'general', to: 'general'}
+ai-coach.tsx:236 [AI Coach] Voice active: false
+ai-coach.tsx:264 [AI Coach] 🌊 Starting agent chat stream...
+agentChatService.ts:42 [AgentChat] 🌊 Starting stream: {url: '/api/agent/chat', messageCount: 1, userId: '86a26ae5'}
+forward-logs-shared.ts:95 [Fast Refresh] rebuilding
+forward-logs-shared.ts:95 [Fast Refresh] done in 450ms
+agentChatService.ts:62 [AgentChat] 📥 Response status: 200
+agentChatService.ts:77 [AgentChat] ✅ Stream connection established
+agentChatService.ts:111 [AgentChat] ✅ Received [DONE] signal
+agentChatService.ts:94 [AgentChat] ✅ Stream complete: {chunks: 30, length: 165}
+ai-coach.tsx:291 [AI Coach] ✅ Agent chat stream completed
+ai-coach.tsx:306 [AI Coach] 📝 Final message length: 165
+ai-coach.tsx:236 [AI Coach] Voice active: false
+ai-coach.tsx:264 [AI Coach] 🌊 Starting agent chat stream...
+agentChatService.ts:42 [AgentChat] 🌊 Starting stream: {url: '/api/agent/chat', messageCount: 3, userId: '86a26ae5'}
+agentChatService.ts:49  POST https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/api/agent/chat 502 (Bad Gateway)
+sendMessageStream @ agentChatService.ts:49
+AICoachPage.useCallback[handleSendMessage] @ ai-coach.tsx:266
+onSend @ ai-coach.tsx:765
+handleKeyDown @ ChatComposer.tsx:43
+callCallback @ react-dom.development.js:4164
+invokeGuardedCallbackDev @ react-dom.development.js:4213
+invokeGuardedCallback @ react-dom.development.js:4277
+invokeGuardedCallbackAndCatchFirstError @ react-dom.development.js:4291
+executeDispatch @ react-dom.development.js:9041
+processDispatchQueueItemsInOrder @ react-dom.development.js:9073
+processDispatchQueue @ react-dom.development.js:9086
+dispatchEventsForPlugins @ react-dom.development.js:9097
+(anonymous) @ react-dom.development.js:9288
+batchedUpdates$1 @ react-dom.development.js:26179
+batchedUpdates @ react-dom.development.js:3991
+dispatchEventForPluginEventSystem @ react-dom.development.js:9287
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
+dispatchEvent @ react-dom.development.js:6457
+dispatchDiscreteEvent @ react-dom.development.js:6430
+agentChatService.ts:62 [AgentChat] 📥 Response status: 502
+agentChatService.ts:66 [AgentChat] ❌ API error: {status: 502, body: '<!DOCTYPE html>\n\x3C!--[if lt IE 7]> <html class="no-…ror-footer -->\n\n    </div>\n</div>\n</body>\n</html>'}
+nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:85
+sendMessageStream @ agentChatService.ts:66
+await in sendMessageStream
+AICoachPage.useCallback[handleSendMessage] @ ai-coach.tsx:266
+onSend @ ai-coach.tsx:765
+handleKeyDown @ ChatComposer.tsx:43
+callCallback @ react-dom.development.js:4164
+invokeGuardedCallbackDev @ react-dom.development.js:4213
+invokeGuardedCallback @ react-dom.development.js:4277
+invokeGuardedCallbackAndCatchFirstError @ react-dom.development.js:4291
+executeDispatch @ react-dom.development.js:9041
+processDispatchQueueItemsInOrder @ react-dom.development.js:9073
+processDispatchQueue @ react-dom.development.js:9086
+dispatchEventsForPlugins @ react-dom.development.js:9097
+(anonymous) @ react-dom.development.js:9288
+batchedUpdates$1 @ react-dom.development.js:26179
+batchedUpdates @ react-dom.development.js:3991
+dispatchEventForPluginEventSystem @ react-dom.development.js:9287
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
+dispatchEvent @ react-dom.development.js:6457
+dispatchDiscreteEvent @ react-dom.development.js:6430
+ai-coach.tsx:291 [AI Coach] ✅ Agent chat stream completed
+ai-coach.tsx:306 [AI Coach] 📝 Final message length: 70
+ai-coach.tsx:318 [AI Coach] Error: API error: 502
+nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:85
+AICoachPage.useCallback[handleSendMessage] @ ai-coach.tsx:318
+await in AICoachPage.useCallback[handleSendMessage]
+onSend @ ai-coach.tsx:765
+handleKeyDown @ ChatComposer.tsx:43
+callCallback @ react-dom.development.js:4164
+invokeGuardedCallbackDev @ react-dom.development.js:4213
+invokeGuardedCallback @ react-dom.development.js:4277
+invokeGuardedCallbackAndCatchFirstError @ react-dom.development.js:4291
+executeDispatch @ react-dom.development.js:9041
+processDispatchQueueItemsInOrder @ react-dom.development.js:9073
+processDispatchQueue @ react-dom.development.js:9086
+dispatchEventsForPlugins @ react-dom.development.js:9097
+(anonymous) @ react-dom.development.js:9288
+batchedUpdates$1 @ react-dom.development.js:26179
+batchedUpdates @ react-dom.development.js:3991
+dispatchEventForPluginEventSystem @ react-dom.development.js:9287
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
+dispatchEvent @ react-dom.development.js:6457
+dispatchDiscreteEvent @ react-dom.development.js:6430
