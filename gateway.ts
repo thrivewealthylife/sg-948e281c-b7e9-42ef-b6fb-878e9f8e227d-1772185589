@@ -78,8 +78,10 @@ export class GatewayConfig {
     const modelName = customModel || this.config.model;
     
     console.log(`[Gateway] 🎯 Using model: ${modelName}`);
+    console.log(`[Gateway] 🔧 Gateway enabled: ${this.isGatewayEnabled()}`);
     
-    // Vercel AI SDK automatically uses AI Gateway when AI_GATEWAY_API_KEY is set
+    // Vercel AI SDK will use direct OpenAI if gateway is disabled
+    // or route through AI Gateway if VERCEL_AI_GATEWAY_ENABLED=true
     return openai(modelName);
   }
   
