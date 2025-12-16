@@ -47,15 +47,17 @@ export default async function handler(
       return res.status(400).json({ error: "Messages array required" });
     }
 
+    const modelName = process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-3.5-turbo";
+
     console.log("[ai/chat] 🚀 Starting AI SDK request:", {
       messageCount: messages.length,
       userId: userId?.substring(0, 8),
       stream,
-      model: "gpt-4o-mini"
+      model: modelName
     });
 
     // Configure model using AI SDK provider
-    const model = openai("gpt-4o-mini");
+    const model = openai(modelName);
 
     if (stream) {
       // Set SSE headers for streaming

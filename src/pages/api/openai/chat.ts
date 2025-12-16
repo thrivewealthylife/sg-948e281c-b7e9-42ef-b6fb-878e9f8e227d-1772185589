@@ -54,7 +54,7 @@ export default async function handler(
 
     const selectedModel = model || 
                           process.env.NEXT_PUBLIC_OPENAI_MODEL || 
-                          'gpt-4o-mini';
+                          'gpt-3.5-turbo';
 
     console.log('[chat] 📝 Request:', {
       model: selectedModel,

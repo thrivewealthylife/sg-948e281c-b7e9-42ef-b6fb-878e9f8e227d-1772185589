@@ -17,7 +17,7 @@ const aiGatewayConfig = process.env.VERCEL_AI_GATEWAY_ENABLED === "true"
 /**
  * Get configured OpenAI model with AI Gateway support
  */
-export function getAIModel(modelName = "gpt-4o-mini") {
+export function getAIModel(modelName = "gpt-3.5-turbo") {
   return openai(modelName);
 }
 
@@ -27,7 +27,7 @@ export function getAIModel(modelName = "gpt-4o-mini") {
 export const defaultChatConfig = {
   temperature: 0.7,
   maxTokens: 800,
-  model: "gpt-4o-mini",
+  model: "gpt-3.5-turbo",
 };
 
 /**
