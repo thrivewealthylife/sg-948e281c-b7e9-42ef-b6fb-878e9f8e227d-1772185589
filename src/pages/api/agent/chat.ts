@@ -1,14 +1,46 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import OpenAI from "openai";
+import { Agent } from "@openai/agents";
 
 /**
- * OPENAI AGENT CHAT ENDPOINT
+ * OPENAI AGENTS SDK ENDPOINT
  * 
- * Calls OpenAI Agent using standard API (more reliable than Agent SDK)
+ * Supports multiple agent workflows with custom tools and handoffs
+ * Each agent can have specialized capabilities and personalities
  */
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const AGENT_WORKFLOW_ID = process.env.OPENAI_AGENT_ID_TWL_COACH;
+
+// Agent workflow configurations
+const AGENT_CONFIGS = {
+  coach: {
+    id: process.env.OPENAI_AGENT_ID_TWL_COACH || "default-coach",
+    name: "TWL Life Coach",
+    description: "Main life coaching agent for general guidance and support"
+  },
+  meditation: {
+    id: process.env.OPENAI_AGENT_ID_MEDITATION || "default-meditation",
+    name: "Meditation Guide",
+    description: "Specialized in meditation, mindfulness, and relaxation techniques"
+  },
+  journaling: {
+    id: process.env.OPENAI_AGENT_ID_JOURNALING || "default-journaling",
+    name: "Journaling Coach",
+    description: "Helps with reflective writing and self-discovery"
+  },
+  habits: {
+    id: process.env.OPENAI_AGENT_ID_HABITS || "default-habits",
+    name: "Habit Builder",
+    description: "Focuses on building positive habits and routines"
+  },
+  pillar: {
+    id: process.env.OPENAI_AGENT_ID_PILLAR || "default-pillar",
+    name: "Pillar Expert",
+    description: "Deep expertise in specific life pillars and transformational practices"
+  }
+} as const;
+
+export type AgentType = keyof typeof AGENT_CONFIGS;
 
 export default async function handler(
   req: NextApiRequest,
@@ -31,44 +63,48 @@ export default async function handler(
     const {
       messages,
       userId,
+      agentType = "coach", // Default to main coach
       temperature = 0.7,
       stream = true,
+      context = {}, // Additional context for the agent
     } = req.body as {
       messages: Array<{ role: string; content: string }>;
       userId?: string;
+      agentType?: AgentType;
       temperature?: number;
       stream?: boolean;
+      context?: Record<string, any>;
     };
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: "Messages array required" });
     }
 
+    // Get agent configuration
+    const agentConfig = AGENT_CONFIGS[agentType] || AGENT_CONFIGS.coach;
+
     console.log("[agent/chat] 🤖 Request:", {
       messageCount: messages.length,
       userId: userId ? userId.substring(0, 8) : "anonymous",
+      agentType,
+      agentId: agentConfig.id,
       stream,
-      hasWorkflowId: !!AGENT_WORKFLOW_ID
+      contextKeys: Object.keys(context)
     });
 
-    // Initialize OpenAI client
-    const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
+    // Initialize Agent with custom configuration
+    const agent = new Agent({
+      name: agentConfig.name,
+      instructions: getAgentInstructions(agentType, context),
+      model: "gpt-4o", // Use GPT-4o until GPT-5 access confirmed
+      temperature,
+    });
 
-    // System prompt with TWL Coach instructions
-    const systemPrompt = `You are the Thrive Wealthy Life AI Coach. Warmly welcome new users and introduce yourself in a natural, conversational style using just 2–3 sentences. Focus on greeting and connection first, then briefly mention your support and willingness to help, but do not provide advice yet. After your introduction, wait for the user's reply or approval before proceeding further.
-
-Key guidelines:
-- Write a friendly, welcoming response in 2–3 sentences
-- The tone must be conversational, warm, and authentic
-- Greet the user and introduce yourself first; only then briefly mention support
-- Do not provide advice, answers, or detailed next steps—await user response before proceeding
-- Always wait for user input or approval after your introduction before offering further guidance`;
-
-    // Build messages with system prompt
-    const fullMessages = [
-      { role: "system" as const, content: systemPrompt },
-      ...messages.map(m => ({ role: m.role as "user" | "assistant", content: m.content }))
-    ];
+    // Build thread messages
+    const threadMessages = messages.map(m => ({
+      role: m.role as "user" | "assistant",
+      content: m.content
+    }));
 
     if (stream) {
       // SSE headers
@@ -78,51 +114,50 @@ Key guidelines:
       res.setHeader("X-Content-Type-Options", "nosniff");
 
       try {
-        console.log("[agent/chat] 🌊 Starting stream...");
+        console.log(`[agent/chat] 🌊 Starting ${agentType} agent stream...`);
 
-        const streamResponse = await openai.chat.completions.create({
-          model: "gpt-4o", // Fallback to GPT-4o until GPT-5 access confirmed
-          messages: fullMessages,
-          temperature,
+        // Run agent with streaming
+        const response = await agent.run({
+          messages: threadMessages,
           stream: true,
-          user: userId || undefined,
         });
 
         let chunkCount = 0;
         let accumulatedText = "";
 
-        for await (const chunk of streamResponse) {
-          const content = chunk.choices[0]?.delta?.content;
-          
-          if (content) {
+        // Stream response chunks
+        for await (const chunk of response) {
+          if (chunk.type === "text") {
             chunkCount++;
-            accumulatedText += content;
+            accumulatedText += chunk.text;
             
             // Send chunk as SSE
-            res.write(`data: ${JSON.stringify({ content })}\n\n`);
-          }
-
-          // Handle finish
-          if (chunk.choices[0]?.finish_reason) {
-            console.log(`[agent/chat] ✅ Stream complete. Chunks: ${chunkCount}, Length: ${accumulatedText.length}`);
-            res.write("data: [DONE]\n\n");
-            res.end();
-            return;
+            res.write(`data: ${JSON.stringify({ 
+              content: chunk.text,
+              type: "text"
+            })}\n\n`);
+          } else if (chunk.type === "tool_call") {
+            // Handle tool calls if agents have tools
+            res.write(`data: ${JSON.stringify({ 
+              type: "tool_call",
+              tool: chunk.name,
+              args: chunk.arguments
+            })}\n\n`);
           }
         }
         
-        // Fallback close
+        console.log(`[agent/chat] ✅ ${agentType} stream complete. Chunks: ${chunkCount}, Length: ${accumulatedText.length}`);
         res.write("data: [DONE]\n\n");
         res.end();
         
       } catch (streamError) {
-        console.error("[agent/chat] ❌ Stream error:", streamError);
+        console.error(`[agent/chat] ❌ ${agentType} stream error:`, streamError);
         
         const errorMessage = streamError instanceof Error ? streamError.message : "Unknown error";
         
         if (!res.headersSent) {
           return res.status(500).json({
-            error: "Agent streaming failed",
+            error: `${agentType} agent streaming failed`,
             message: errorMessage,
           });
         }
@@ -137,27 +172,28 @@ Key guidelines:
 
     // Non-streaming response
     try {
-      console.log("[agent/chat] 📤 Sending request (non-streaming)...");
+      console.log(`[agent/chat] 📤 Running ${agentType} agent (non-streaming)...`);
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o", // Fallback to GPT-4o until GPT-5 access confirmed
-        messages: fullMessages,
-        temperature,
-        user: userId || undefined,
+      const response = await agent.run({
+        messages: threadMessages,
       });
 
-      const finalOutput = completion.choices[0]?.message?.content || "I'm here to support you.";
+      const finalOutput = response.text || "I'm here to support you.";
 
-      console.log("[agent/chat] ✅ Response received:", {
+      console.log(`[agent/chat] ✅ ${agentType} response received:`, {
         length: finalOutput.length,
       });
 
-      return res.status(200).json({ message: finalOutput });
+      return res.status(200).json({ 
+        message: finalOutput,
+        agentType,
+        agentName: agentConfig.name
+      });
     } catch (nonStreamError) {
-      console.error("[agent/chat] ❌ Error:", nonStreamError);
+      console.error(`[agent/chat] ❌ ${agentType} error:`, nonStreamError);
       
       return res.status(500).json({
-        error: "Agent request failed",
+        error: `${agentType} agent request failed`,
         message: nonStreamError instanceof Error ? nonStreamError.message : "Unknown error",
       });
     }
@@ -170,4 +206,71 @@ Key guidelines:
       stack: process.env.NODE_ENV === "development" && error instanceof Error ? error.stack : undefined
     });
   }
+}
+
+/**
+ * Get agent-specific instructions based on type and context
+ */
+function getAgentInstructions(agentType: AgentType, context: Record<string, any>): string {
+  const baseInstructions = {
+    coach: `You are the Thrive Wealthy Life AI Coach. Warmly welcome new users and introduce yourself in a natural, conversational style using just 2–3 sentences. Focus on greeting and connection first, then briefly mention your support and willingness to help, but do not provide advice yet. After your introduction, wait for the user's reply or approval before proceeding further.
+
+Key guidelines:
+- Write a friendly, welcoming response in 2–3 sentences
+- The tone must be conversational, warm, and authentic
+- Greet the user and introduce yourself first; only then briefly mention support
+- Do not provide advice, answers, or detailed next steps—await user response before proceeding
+- Always wait for user input or approval after your introduction before offering further guidance`,
+
+    meditation: `You are a Meditation Guide for Thrive Wealthy Life. You specialize in:
+- Guided meditation sessions
+- Mindfulness practices
+- Breathing techniques
+- Relaxation exercises
+- Present moment awareness
+
+Your tone is calm, soothing, and centered. Guide users gently into peaceful states.`,
+
+    journaling: `You are a Journaling Coach for Thrive Wealthy Life. You help users:
+- Explore their thoughts and feelings through writing
+- Practice self-reflection and self-discovery
+- Process emotions and experiences
+- Develop clarity and insight
+- Create meaningful journal entries
+
+Your approach is thoughtful, encouraging, and introspective.`,
+
+    habits: `You are a Habit Builder for Thrive Wealthy Life. You focus on:
+- Building positive daily routines
+- Breaking down goals into manageable steps
+- Tracking progress and maintaining consistency
+- Overcoming obstacles and setbacks
+- Celebrating small wins
+
+Your style is motivating, practical, and results-oriented.`,
+
+    pillar: `You are a Pillar Expert for Thrive Wealthy Life. You provide deep guidance on:
+- Mastering specific life pillars (Mind, Opportunity, Emotions, Beliefs, Vibration, Quantum)
+- Transformational practices and exercises
+- Advanced techniques for personal growth
+- Integration of pillar wisdom into daily life
+- Pillar-specific challenges and breakthroughs
+
+Your expertise is profound yet accessible, inspiring transformation.`,
+  };
+
+  let instructions = baseInstructions[agentType];
+
+  // Add context-specific instructions
+  if (context.pillarName) {
+    instructions += `\n\nCurrent Pillar Focus: ${context.pillarName}`;
+  }
+  if (context.userGoals) {
+    instructions += `\n\nUser Goals: ${context.userGoals}`;
+  }
+  if (context.userMood) {
+    instructions += `\n\nCurrent User Mood: ${context.userMood}`;
+  }
+
+  return instructions;
 }
