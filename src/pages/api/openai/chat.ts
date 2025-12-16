@@ -7,39 +7,27 @@ export const config = {
 };
 
 // 🚫 RESPONSE FILTER: Block unwanted meditation suggestion patterns
-function filterUnwantedResponse(text: string): { shouldBlock: boolean; replacement?: string } {
+function shouldBlockResponse(text: string): boolean {
   const lowerText = text.toLowerCase();
   
-  // Forbidden phrases that indicate meditation suggestions
-  const forbiddenPatterns = [
+  // Only block if we see clear evidence of content suggestions
+  const actionPhrases = [
     "i've selected",
     "i've chosen",
-    "i have selected",
+    "i have selected", 
     "i have chosen",
-    "here are some",
-    "based on what you need",
-    "these meditations",
-    "these practices",
-    "i recommend",
-    "would you like to try",
-    "let me suggest",
-    "found some",
     "selected for you",
-    "chosen for you"
+    "chosen for you",
+    "here are some practices",
+    "here are some meditations",
+    "these meditations",
+    "these practices"
   ];
   
-  // Check if response contains forbidden patterns AND keywords related to content
-  const hasForbiddenPattern = forbiddenPatterns.some(pattern => lowerText.includes(pattern));
-  const hasContentKeyword = ["meditation", "practice", "exercise", "session"].some(kw => lowerText.includes(kw));
+  const hasAction = actionPhrases.some(phrase => lowerText.includes(phrase));
+  const hasContentKeyword = ["meditation", "practice", "exercise"].some(kw => lowerText.includes(kw));
   
-  if (hasForbiddenPattern && hasContentKeyword) {
-    return {
-      shouldBlock: true,
-      replacement: "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and help you work through it."
-    };
-  }
-  
-  return { shouldBlock: false };
+  return hasAction && hasContentKeyword;
 }
 
 export default async function handler(req: NextRequest) {
@@ -55,7 +43,8 @@ export default async function handler(req: NextRequest) {
   }
 
   try {
-    const { messages, model, temperature, max_tokens, user } = await req.json();
+    const body = await req.json();
+    const { messages, model, temperature, max_tokens, user } = body;
 
     if (!messages || !Array.isArray(messages)) {
       return new Response(
@@ -88,7 +77,7 @@ export default async function handler(req: NextRequest) {
                           process.env.NEXT_PUBLIC_OPENAI_MODEL || 
                           'gpt-4o-mini';
 
-    console.log('[chat] 📝 Non-streaming request:', {
+    console.log('[chat] 📝 Request:', {
       model: selectedModel,
       messageCount: messages.length,
       user: user || 'anonymous',
@@ -105,24 +94,21 @@ export default async function handler(req: NextRequest) {
     const responseMessage = completion.choices[0]?.message?.content || '';
     
     // 🚫 FILTER UNWANTED RESPONSES
-    const filterResult = filterUnwantedResponse(responseMessage);
+    const blocked = shouldBlockResponse(responseMessage);
     
-    const finalMessage = filterResult.shouldBlock 
-      ? filterResult.replacement! 
+    const finalMessage = blocked 
+      ? "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you."
       : responseMessage;
     
-    if (filterResult.shouldBlock) {
-      console.log('[chat] 🚫 BLOCKED unwanted meditation suggestion response');
+    if (blocked) {
+      console.log('[chat] 🚫 BLOCKED unwanted content suggestion');
     }
     
-    console.log('[chat] ✅ Response generated:', {
+    console.log('[chat] ✅ Response:', {
       length: finalMessage.length,
       usage: completion.usage,
-      filtered: filterResult.shouldBlock
+      filtered: blocked
     });
-
-    const cacheMaxAge = 300;
-    const cacheControl = `public, max-age=${cacheMaxAge}, s-maxage=${cacheMaxAge}, stale-while-revalidate=${cacheMaxAge * 2}`;
 
     return new Response(
       JSON.stringify({
@@ -135,9 +121,7 @@ export default async function handler(req: NextRequest) {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'Cache-Control': cacheControl,
-          'X-Vercel-AI-Gateway': 'enabled',
-          'X-Request-ID': crypto.randomUUID(),
+          'Cache-Control': 'no-cache',
         },
       }
     );
@@ -145,7 +129,10 @@ export default async function handler(req: NextRequest) {
   } catch (error: any) {
     console.error('[chat] ❌ Error:', error);
     
-    if (error?.status === 429) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const statusCode = error?.status || 500;
+    
+    if (statusCode === 429) {
       return new Response(
         JSON.stringify({ error: 'Rate limit exceeded. Please try again shortly.' }),
         { 
@@ -158,7 +145,7 @@ export default async function handler(req: NextRequest) {
       );
     }
 
-    if (error?.status === 401) {
+    if (statusCode === 401) {
       return new Response(
         JSON.stringify({ error: 'Authentication failed. Please check API configuration.' }),
         { 
@@ -170,11 +157,11 @@ export default async function handler(req: NextRequest) {
 
     return new Response(
       JSON.stringify({ 
-        error: error instanceof Error ? error.message : 'Unknown error occurred',
-        status: error?.status
+        error: errorMessage,
+        status: statusCode
       }),
       { 
-        status: error?.status || 500,
+        status: statusCode,
         headers: { 'Content-Type': 'application/json' }
       }
     );

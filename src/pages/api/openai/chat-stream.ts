@@ -7,39 +7,28 @@ export const config = {
 };
 
 // 🚫 RESPONSE FILTER: Block unwanted meditation suggestion patterns
-function filterUnwantedResponse(text: string): { shouldBlock: boolean; replacement?: string } {
+function shouldBlockResponse(text: string): boolean {
   const lowerText = text.toLowerCase();
   
-  // Forbidden phrases that indicate meditation suggestions
-  const forbiddenPatterns = [
+  // Only block if we see clear evidence of content suggestions
+  // Must have BOTH a forbidden action phrase AND content keywords
+  const actionPhrases = [
     "i've selected",
-    "i've chosen",
+    "i've chosen", 
     "i have selected",
     "i have chosen",
-    "here are some",
-    "based on what you need",
-    "these meditations",
-    "these practices",
-    "i recommend",
-    "would you like to try",
-    "let me suggest",
-    "found some",
     "selected for you",
-    "chosen for you"
+    "chosen for you",
+    "here are some practices",
+    "here are some meditations",
+    "these meditations",
+    "these practices"
   ];
   
-  // Check if response contains forbidden patterns AND keywords related to content
-  const hasForbiddenPattern = forbiddenPatterns.some(pattern => lowerText.includes(pattern));
-  const hasContentKeyword = ["meditation", "practice", "exercise", "session"].some(kw => lowerText.includes(kw));
+  const hasAction = actionPhrases.some(phrase => lowerText.includes(phrase));
+  const hasContentKeyword = ["meditation", "practice", "exercise"].some(kw => lowerText.includes(kw));
   
-  if (hasForbiddenPattern && hasContentKeyword) {
-    return {
-      shouldBlock: true,
-      replacement: "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and help you work through it."
-    };
-  }
-  
-  return { shouldBlock: false };
+  return hasAction && hasContentKeyword;
 }
 
 export default async function handler(req: NextRequest) {
@@ -55,7 +44,8 @@ export default async function handler(req: NextRequest) {
   }
 
   try {
-    const { messages, model, temperature, user } = await req.json();
+    const body = await req.json();
+    const { messages, model, temperature, user } = body;
 
     if (!messages || !Array.isArray(messages)) {
       return new Response(
@@ -88,7 +78,7 @@ export default async function handler(req: NextRequest) {
                           process.env.NEXT_PUBLIC_OPENAI_MODEL || 
                           'gpt-4o-mini';
 
-    console.log('[chat-stream] 🌊 Starting stream request:', {
+    console.log('[chat-stream] 🌊 Starting stream:', {
       model: selectedModel,
       messageCount: messages.length,
       user: user || 'anonymous',
@@ -104,7 +94,7 @@ export default async function handler(req: NextRequest) {
 
     const encoder = new TextEncoder();
     let chunkCount = 0;
-    let accumulatedResponse = '';
+    let accumulatedText = '';
 
     const readableStream = new ReadableStream({
       async start(controller) {
@@ -114,62 +104,70 @@ export default async function handler(req: NextRequest) {
             
             if (content) {
               chunkCount++;
-              accumulatedResponse += content;
+              accumulatedText += content;
               
-              // 🚫 CHECK FOR FORBIDDEN PATTERNS in accumulated response
-              const filterResult = filterUnwantedResponse(accumulatedResponse);
-              
-              if (filterResult.shouldBlock) {
-                console.log('[chat-stream] 🚫 BLOCKED unwanted meditation suggestion response');
-                
-                // Send replacement message instead
-                const replacementData = `data: ${JSON.stringify({ content: filterResult.replacement })}\n\n`;
-                controller.enqueue(encoder.encode(replacementData));
-                controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-                controller.close();
-                return;
-              }
-              
-              if (chunkCount <= 3 || chunkCount % 10 === 0) {
-                console.log(`[chat-stream] 📦 Chunk ${chunkCount}: "${content.substring(0, 30)}..."`);
+              // Check accumulated text periodically (every 50 chars)
+              if (accumulatedText.length % 50 === 0 || accumulatedText.length > 200) {
+                if (shouldBlockResponse(accumulatedText)) {
+                  console.log('[chat-stream] 🚫 BLOCKED unwanted content suggestion');
+                  
+                  // Send replacement message
+                  const replacement = "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you.";
+                  const data = `data: ${JSON.stringify({ content: replacement })}\n\n`;
+                  controller.enqueue(encoder.encode(data));
+                  controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+                  controller.close();
+                  return;
+                }
               }
 
-              // Send as Server-Sent Events format
+              // Send chunk as SSE
               const data = `data: ${JSON.stringify({ content })}\n\n`;
               controller.enqueue(encoder.encode(data));
             }
 
-            // Handle finish reason
+            // Handle finish
             if (chunk.choices[0]?.finish_reason) {
-              console.log(`[chat-stream] ✅ Stream finished. Total chunks: ${chunkCount}`);
+              console.log(`[chat-stream] ✅ Stream complete. Chunks: ${chunkCount}`);
               controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+              controller.close();
+              return;
             }
           }
+          
+          // Fallback close
+          controller.close();
+          
         } catch (error) {
           console.error('[chat-stream] ❌ Stream error:', error);
-          controller.error(error);
-        } finally {
+          const errorData = `data: ${JSON.stringify({ 
+            error: error instanceof Error ? error.message : 'Stream error'
+          })}\n\n`;
+          controller.enqueue(encoder.encode(errorData));
           controller.close();
         }
       },
     });
 
     return new Response(readableStream, {
+      status: 200,
       headers: {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive',
         'X-Content-Type-Options': 'nosniff',
-        'X-Vercel-AI-Gateway': 'enabled',
-        'X-Request-ID': crypto.randomUUID(),
       },
     });
 
   } catch (error) {
-    console.error('[chat-stream] ❌ Error:', error);
+    console.error('[chat-stream] ❌ Setup error:', error);
+    
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    
     return new Response(
       JSON.stringify({ 
-        error: error instanceof Error ? error.message : 'Unknown error occurred' 
+        error: errorMessage,
+        details: 'Failed to initialize stream'
       }),
       { 
         status: 500,

@@ -89,6 +89,12 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         content: message
       });
       
+      console.log("[SimpleChat] 📤 Sending request:", {
+        url: `${this.baseUrl}/chat`,
+        messageCount: messages.length,
+        userId: userId.substring(0, 8)
+      });
+      
       // Call OpenAI API
       const response = await fetch(`${this.baseUrl}/chat`, {
         method: "POST",
@@ -104,18 +110,28 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         }),
       });
 
+      console.log("[SimpleChat] 📥 Response status:", response.status);
+
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        console.error("[SimpleChat] API error:", response.status, errorData);
+        const errorText = await response.text();
+        console.error("[SimpleChat] ❌ API error:", {
+          status: response.status,
+          statusText: response.statusText,
+          body: errorText
+        });
         
         return {
           message: "I'm experiencing technical difficulties. Please try again.",
-          error: errorData.error || "API error"
+          error: `API error: ${response.status}`
         };
       }
 
       const data = await response.json();
       const aiMessage = data.message || "I'm here to support you.";
+      
+      console.log("[SimpleChat] ✅ Response received:", {
+        length: aiMessage.length
+      });
       
       // Update conversation history
       history.push(
@@ -138,7 +154,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
       };
       
     } catch (error) {
-      console.error("[SimpleChat] Error:", error);
+      console.error("[SimpleChat] ❌ Error:", error);
       return {
         message: "Unable to connect. Please check your internet connection and try again.",
         error: error instanceof Error ? error.message : "Unknown error"
@@ -178,7 +194,11 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         content: message
       });
       
-      console.log("[SimpleChat] 🌊 Starting stream request...");
+      console.log("[SimpleChat] 🌊 Starting stream:", {
+        url: `${this.baseUrl}/chat-stream`,
+        messageCount: messages.length,
+        userId: userId.substring(0, 8)
+      });
       
       // Call streaming API
       const response = await fetch(`${this.baseUrl}/chat-stream`, {
@@ -195,9 +215,15 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         }),
       });
 
+      console.log("[SimpleChat] 📥 Stream status:", response.status);
+
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("[SimpleChat] Stream error:", response.status, errorText);
+        console.error("[SimpleChat] ❌ Stream error:", {
+          status: response.status,
+          statusText: response.statusText,
+          body: errorText
+        });
         
         return {
           message: "I'm experiencing technical difficulties. Please try again.",
@@ -216,12 +242,16 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
       const decoder = new TextDecoder();
       let buffer = "";
       let fullResponse = "";
+      let chunkCount = 0;
 
       while (true) {
         const { done, value } = await reader.read();
         
         if (done) {
-          console.log("[SimpleChat] ✅ Stream completed, total length:", fullResponse.length);
+          console.log("[SimpleChat] ✅ Stream complete:", {
+            chunks: chunkCount,
+            length: fullResponse.length
+          });
           break;
         }
 
@@ -239,14 +269,22 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
 
             try {
               const parsed = JSON.parse(data);
+              
+              // Handle errors in stream
+              if (parsed.error) {
+                console.error("[SimpleChat] ❌ Stream error:", parsed.error);
+                continue;
+              }
+              
               const content = parsed.content || parsed.choices?.[0]?.delta?.content;
               
               if (content) {
+                chunkCount++;
                 fullResponse += content;
                 onChunk(content);
               }
             } catch (parseError) {
-              // Ignore parse errors
+              console.warn("[SimpleChat] ⚠️ Parse error (ignoring):", data.substring(0, 50));
             }
           }
         }
@@ -272,7 +310,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
       };
       
     } catch (error) {
-      console.error("[SimpleChat] Stream error:", error);
+      console.error("[SimpleChat] ❌ Stream error:", error);
       return {
         message: "Unable to connect. Please check your internet connection and try again.",
         error: error instanceof Error ? error.message : "Unknown error"
@@ -285,7 +323,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
    */
   clearHistory(userId: string): void {
     this.conversationHistory.delete(userId);
-    console.log("[SimpleChat] ✅ History cleared for user:", userId);
+    console.log("[SimpleChat] ✅ History cleared for user:", userId.substring(0, 8));
   }
 
   /**
@@ -310,7 +348,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
       });
     } catch (error) {
       // Log but don't throw - this is non-critical
-      console.warn("[SimpleChat] Failed to log message:", error);
+      console.warn("[SimpleChat] ⚠️ Failed to log message:", error);
     }
   }
 }
