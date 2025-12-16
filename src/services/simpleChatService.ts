@@ -150,19 +150,25 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         }
 
         buffer += decoder.decode(value, { stream: true });
+        console.log("[SimpleChat] 📦 Raw buffer chunk:", buffer.substring(0, 100));
+        
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
 
         for (const line of lines) {
+          console.log("[SimpleChat] 📄 Processing line:", line.substring(0, 100));
+          
           if (line.startsWith("data: ")) {
             const data = line.slice(6).trim();
             
             if (data === "[DONE]") {
+              console.log("[SimpleChat] ✅ Received [DONE] signal");
               continue;
             }
             
             try {
               const parsed = JSON.parse(data);
+              console.log("[SimpleChat] 📦 Parsed chunk:", parsed);
               const content = parsed.content;
               
               if (content) {
@@ -171,7 +177,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
                 onChunk(content);
               }
             } catch (e) {
-              // Ignore parse errors for non-JSON lines
+              console.warn("[SimpleChat] ⚠️ Failed to parse line:", line, e);
             }
           }
         }
