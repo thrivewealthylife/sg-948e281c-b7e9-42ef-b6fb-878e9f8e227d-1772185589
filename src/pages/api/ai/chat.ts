@@ -88,6 +88,7 @@ export default async function handler(
       try {
         console.log("[ai/chat] 📡 Calling streamText with model:", gatewayConfig.getCurrentModel());
         
+        // @ts-ignore - maxTokens type definition mismatch in SDK
         const result = streamText({
           model,
           messages: coreMessages,
