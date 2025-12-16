@@ -59,8 +59,9 @@ export default async function handler(
       return res.status(400).json({ error: "Messages array required" });
     }
 
-    // Use Agent ID if available, otherwise fallback to gpt-4o
-    const modelToUse = AGENT_MODEL_ID || "gpt-4o";
+    // Use Agent ID if available, otherwise use NEXT_PUBLIC_OPENAI_MODEL or fallback to gpt-4o
+    const envModel = process.env.NEXT_PUBLIC_OPENAI_MODEL;
+    const modelToUse = AGENT_MODEL_ID || envModel || "gpt-4o";
 
     // Cast messages to OpenAI format - forward exactly as received
     // NO EXTRA SYSTEM PROMPT - Agent owns all behavior
