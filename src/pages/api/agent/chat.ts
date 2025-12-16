@@ -5,23 +5,20 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 /**
  * OPENAI AGENT CHAT ENDPOINT
  *
- * Pure proxy to OpenAI Agent. All behavior, rules, and tone
- * are defined in the Agent Builder - not here.
- * 
- * This endpoint simply:
- * 1. Receives messages from frontend
- * 2. Forwards to Agent via Chat Completions API
- * 3. Streams response back in SSE format
+ * Calls OpenAI Agent using the workflow ID from env.
+ * The Agent ID (wf_...) is used as the model parameter.
  */
 
-const AGENT_MODEL_ID = process.env.OPENAI_AGENT_ID_TWL_COACH;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const AGENT_WORKFLOW_ID = process.env.OPENAI_AGENT_ID_TWL_COACH;
 
 function validateConfig() {
   if (!OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
-  // Allow fallback - will use default model if Agent ID not set
+  if (!AGENT_WORKFLOW_ID) {
+    throw new Error("OPENAI_AGENT_ID_TWL_COACH is not configured");
+  }
 }
 
 export default async function handler(
@@ -37,7 +34,7 @@ export default async function handler(
   } catch (configError) {
     console.error("[agent/chat] ❌ Config error:", configError);
     return res.status(500).json({
-      error: "Agent configuration error",
+      error: "Configuration error",
       message: configError instanceof Error ? configError.message : "Unknown config error",
     });
   }
@@ -59,12 +56,10 @@ export default async function handler(
       return res.status(400).json({ error: "Messages array required" });
     }
 
-    // Use Agent ID if available, otherwise use NEXT_PUBLIC_OPENAI_MODEL or fallback to gpt-4o
-    const envModel = process.env.NEXT_PUBLIC_OPENAI_MODEL;
-    const modelToUse = AGENT_MODEL_ID || envModel || "gpt-4o";
+    // Use the Agent Workflow ID as the model
+    const modelToUse = AGENT_WORKFLOW_ID!;
 
-    // Cast messages to OpenAI format - forward exactly as received
-    // NO EXTRA SYSTEM PROMPT - Agent owns all behavior
+    // Cast messages to OpenAI format
     const chatMessages: ChatCompletionMessageParam[] = messages.map((m) => ({
       role: m.role as "system" | "user" | "assistant",
       content: m.content,
@@ -75,13 +70,12 @@ export default async function handler(
       baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
     });
 
-    console.log("[agent/chat] 🤖 Agent request:", {
+    console.log("[agent/chat] 🤖 Calling Agent Workflow:", {
+      workflowId: modelToUse,
       messageCount: chatMessages.length,
       userId: userId ? userId.substring(0, 8) : "anonymous",
       stream,
       temperature,
-      model: modelToUse,
-      isAgent: !!AGENT_MODEL_ID,
     });
 
     if (stream) {
@@ -115,20 +109,19 @@ export default async function handler(
           chunkCount += 1;
           accumulatedText += content;
 
-          // Send chunk in SSE format: data: {"content":"..."}
+          // Send chunk in SSE format
           res.write(`data: ${JSON.stringify({ content })}\n\n`);
         }
 
-        console.log("[agent/chat] ✅ Stream complete:", {
+        console.log("[agent/chat] ✅ Agent stream complete:", {
           chunks: chunkCount,
           length: accumulatedText.length,
         });
 
-        // Send completion signal
         res.write("data: [DONE]\n\n");
         res.end();
       } catch (streamError) {
-        console.error("[agent/chat] ❌ Stream error:", streamError);
+        console.error("[agent/chat] ❌ Agent stream error:", streamError);
         
         if (!res.headersSent) {
           return res.status(500).json({
@@ -137,7 +130,6 @@ export default async function handler(
           });
         }
 
-        // If headers already sent, send error as SSE
         res.write(
           `data: ${JSON.stringify({
             error: streamError instanceof Error ? streamError.message : "Unknown stream error",
@@ -161,13 +153,13 @@ export default async function handler(
 
       const responseMessage = completion.choices[0]?.message?.content || "";
       
-      console.log("[agent/chat] ✅ Non-streaming response:", {
+      console.log("[agent/chat] ✅ Agent non-streaming response:", {
         length: responseMessage.length,
       });
 
       return res.status(200).json({ message: responseMessage });
     } catch (nonStreamError) {
-      console.error("[agent/chat] ❌ Non-streaming error:", nonStreamError);
+      console.error("[agent/chat] ❌ Agent non-streaming error:", nonStreamError);
       
       return res.status(500).json({
         error: "Agent request failed",
