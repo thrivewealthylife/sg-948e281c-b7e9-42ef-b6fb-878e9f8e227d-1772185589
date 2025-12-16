@@ -97,6 +97,10 @@ export default function AICoachPage() {
 
   const handleSendMessageRef = useRef<((message: string) => Promise<void>) | null>(null);
 
+  // 🆕 NEW: Track workflow events to show agent reasoning
+  const [workflowEvents, setWorkflowEvents] = useState<AgentWorkflowEvent[]>([]);
+  const [showWorkflow, setShowWorkflow] = useState(false);
+
   useEffect(() => {
     if (!isLoading) {
       setLoadingDuration(0);
@@ -186,10 +190,6 @@ export default function AICoachPage() {
   const handleHistoryOpen = () => {
     setHistoryOpen(true);
   };
-
-  // 🆕 NEW: Track workflow events to show agent reasoning
-  const [workflowEvents, setWorkflowEvents] = useState<AgentWorkflowEvent[]>([]);
-  const [showWorkflow, setShowWorkflow] = useState(false);
 
   const handleSendMessage = useCallback(
     async (message: string) => {
@@ -305,8 +305,6 @@ export default function AICoachPage() {
               setVoiceStatus("thinking");
             } else if (event.type === "tool") {
               setVoiceStatus("thinking");
-            } else if (event.type === "status") {
-              // Status updates
             }
           }
         );
