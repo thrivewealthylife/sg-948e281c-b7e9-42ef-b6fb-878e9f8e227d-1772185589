@@ -27,8 +27,8 @@ export interface GatewayModelConfig {
  * MAIN CONFIGURATION - CHANGE MODELS HERE
  */
 const GATEWAY_CONFIG: GatewayModelConfig = {
-  // 🎯 CHANGE MODEL HERE
-  model: "gpt-3.5-turbo", // Options: gpt-3.5-turbo, gpt-4, gpt-4o, gpt-4o-mini
+  // 🎯 CHANGE MODEL HERE - Using real model that works with your OpenAI API key
+  model: "gpt-4o-mini", // Fast, affordable, good quality
   
   // Default chat parameters
   temperature: 0.7,
@@ -40,19 +40,21 @@ const GATEWAY_CONFIG: GatewayModelConfig = {
 
 /**
  * Available Models
- * Reference for easy switching
+ * Reference for easy switching - ONLY REAL MODELS
  */
 export const AVAILABLE_MODELS = {
   // Fast & Cheap
   TURBO: "gpt-3.5-turbo",
   
+  // Best Balance (RECOMMENDED)
+  GPT4O_MINI: "gpt-4o-mini",
+  
   // Standard Quality
   GPT4: "gpt-4",
   GPT4_TURBO: "gpt-4-turbo",
   
-  // Latest & Best
+  // Latest & Best (expensive)
   GPT4O: "gpt-4o",
-  GPT4O_MINI: "gpt-4o-mini",
   
   // Realtime (for voice)
   GPT4O_REALTIME: "gpt-4o-realtime-preview-2024-12-17",
