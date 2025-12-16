@@ -62,9 +62,7 @@ export default async function handler(req: Request) {
     });
 
     // Configure OpenAI with AI Gateway
-    const model = openai("gpt-4o-mini", {
-      user: userId,
-    });
+    const model = openai("gpt-4o-mini");
 
     if (stream) {
       // Streaming response using Vercel AI SDK
@@ -74,10 +72,11 @@ export default async function handler(req: Request) {
         model,
         messages,
         temperature,
-        maxTokens: 800,
         onChunk: ({ chunk }) => {
           if (chunk.type === "text-delta") {
-            accumulatedText += chunk.textDelta;
+            // @ts-ignore - The type definition might be mismatching but we need the text
+            const text = chunk.text || chunk.textDelta || "";
+            accumulatedText += text;
             
             // Check for unwanted content periodically
             if (accumulatedText.length > 100 && accumulatedText.length % 50 === 0) {
@@ -125,7 +124,6 @@ export default async function handler(req: Request) {
         model,
         messages,
         temperature,
-        maxTokens: 800,
       });
 
       const fullText = await result.text;

@@ -18,7 +18,7 @@ const aiGatewayConfig = process.env.VERCEL_AI_GATEWAY_ENABLED === "true"
  * Get configured OpenAI model with AI Gateway support
  */
 export function getAIModel(modelName = "gpt-4o-mini") {
-  return openai(modelName, aiGatewayConfig);
+  return openai(modelName);
 }
 
 /**
