@@ -1,16 +1,19 @@
 import OpenAI from "openai";
 import type { NextApiRequest, NextApiResponse } from "next";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
 /**
  * OPENAI AGENT CHAT ENDPOINT
  *
  * Proxies AI Coach chat to a Platform Agent Builder agent.
- * Supports SSE streaming in the same format as /api/ai/chat:
+ * Uses Chat Completions with the Agent's model/ID so the
+ * rest of the app can keep its existing SSE protocol:
+ *
  *   data: {"content":"..."}
  *   data: [DONE]
  */
 
-const AGENT_ID = process.env.OPENAI_AGENT_ID_TWL_COACH;
+const AGENT_MODEL_ID = process.env.OPENAI_AGENT_ID_TWL_COACH;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
 // Basic guard to avoid hard-to-debug 500s
@@ -18,7 +21,7 @@ function validateConfig() {
   if (!OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
-  if (!AGENT_ID) {
+  if (!AGENT_MODEL_ID) {
     throw new Error("OPENAI_AGENT_ID_TWL_COACH is not configured");
   }
 }
@@ -42,7 +45,13 @@ export default async function handler(
   }
 
   try {
-    const { messages, userId, temperature = 0.7, stream = true, metadata } = req.body as {
+    const {
+      messages,
+      userId,
+      temperature = 0.7,
+      stream = true,
+      metadata,
+    } = req.body as {
       messages: Array<{ role: string; content: string }>;
       userId?: string;
       temperature?: number;
@@ -54,24 +63,24 @@ export default async function handler(
       return res.status(400).json({ error: "Messages array required" });
     }
 
+    // Cast incoming messages to ChatCompletionMessageParam[]
+    const chatMessages: ChatCompletionMessageParam[] = messages.map((m) => ({
+      role: m.role as "system" | "user" | "assistant",
+      content: m.content,
+    }));
+
     const openai = new OpenAI({
       apiKey: OPENAI_API_KEY,
       baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
     });
 
     console.log("[agent/chat] 🚀 Incoming request:", {
-      messageCount: messages.length,
+      messageCount: chatMessages.length,
       userId: userId ? userId.substring(0, 8) : "anonymous",
       stream,
       temperature,
+      model: AGENT_MODEL_ID,
     });
-
-    /**
-     * NOTE: The exact Agent API shape may evolve; this code assumes
-     * an Assistants-like beta API where you can stream text events.
-     * If your Agent Builder uses a different SDK surface, only this
-     * block needs adjusting – the SSE plumbing can stay the same.
-     */
 
     if (stream) {
       // SSE headers
@@ -81,15 +90,13 @@ export default async function handler(
       res.setHeader("X-Content-Type-Options", "nosniff");
 
       try {
-        // Example using a hypothetical agents.stream API.
-        // Adjust to the exact Agent Builder streaming method you have.
-        const streamResponse = await openai.beta.chat.completions.stream({
-          // The model/agent identifier – Agent Builder may map this internally.
-          model: AGENT_ID,
-          messages,
+        const streamResponse = await openai.chat.completions.create({
+          model: AGENT_MODEL_ID as string,
+          messages: chatMessages,
           temperature,
+          stream: true,
           user: userId || undefined,
-          // You can pass metadata if the Agent supports it:
+          // You can pass metadata via "metadata" if your agent uses it
           // metadata,
         });
 
@@ -122,19 +129,25 @@ export default async function handler(
       } catch (streamError) {
         console.error("[agent/chat] ❌ Stream error:", streamError);
         if (!res.headersSent) {
-          res.status(500).json({
+          return res.status(500).json({
             error: "Agent streaming failed",
-            message: streamError instanceof Error ? streamError.message : "Unknown stream error",
+            message:
+              streamError instanceof Error
+                ? streamError.message
+                : "Unknown stream error",
           });
-        } else {
-          res.write(
-            `data: ${JSON.stringify({
-              error: streamError instanceof Error ? streamError.message : "Unknown stream error",
-            })}\n\n`
-          );
-          res.write("data: [DONE]\n\n");
-          res.end();
         }
+
+        res.write(
+          `data: ${JSON.stringify({
+            error:
+              streamError instanceof Error
+                ? streamError.message
+                : "Unknown stream error",
+          })}\n\n`
+        );
+        res.write("data: [DONE]\n\n");
+        res.end();
       }
 
       return;
@@ -143,8 +156,8 @@ export default async function handler(
     // Non-streaming fallback
     try {
       const completion = await openai.chat.completions.create({
-        model: AGENT_ID,
-        messages,
+        model: AGENT_MODEL_ID as string,
+        messages: chatMessages,
         temperature,
         user: userId || undefined,
       });
