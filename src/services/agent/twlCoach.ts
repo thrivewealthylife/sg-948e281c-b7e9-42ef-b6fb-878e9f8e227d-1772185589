@@ -37,22 +37,26 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
       // Convert history
       if (workflow.history) {
         for (const item of workflow.history) {
+          // Cast to any to handle the discriminated union type safely
+          // (some types like tool calls don't have role/content in the same way)
+          const msg = item as any;
+
           // Only support user and assistant roles for history
-          if (item.role === 'user' || item.role === 'assistant') {
+          if (msg.role === 'user' || msg.role === 'assistant') {
             let content = '';
             
             // Handle different content formats from AgentInputItem
-            if (typeof item.content === 'string') {
-              content = item.content;
-            } else if (Array.isArray(item.content)) {
-              content = item.content
+            if (typeof msg.content === 'string') {
+              content = msg.content;
+            } else if (Array.isArray(msg.content)) {
+              content = msg.content
                 .map((c: any) => c.type === 'input_text' || c.type === 'output_text' || c.type === 'text' ? (c.text || '') : '')
                 .join('');
             }
 
             if (content.trim()) {
               messages.push({
-                role: item.role,
+                role: msg.role,
                 content: content
               });
             }
