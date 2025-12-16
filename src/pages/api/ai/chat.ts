@@ -9,10 +9,6 @@ import type { NextApiRequest, NextApiResponse } from "next";
  * Battle-tested infrastructure that handles all edge cases.
  */
 
-export const config = {
-  runtime: "edge",
-};
-
 // 🚫 RESPONSE FILTER: Block unwanted content suggestions
 function shouldBlockResponse(text: string): boolean {
   const lowerText = text.toLowerCase();
@@ -36,88 +32,88 @@ function shouldBlockResponse(text: string): boolean {
   return hasAction && hasContentKeyword;
 }
 
-export default async function handler(req: Request) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers: { "Content-Type": "application/json" }
-    });
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const body = await req.json();
-    const { messages, userId, temperature = 0.7, stream = true } = body;
+    const { messages, userId, temperature = 0.7, stream = true } = req.body;
 
     if (!messages || !Array.isArray(messages)) {
-      return new Response(JSON.stringify({ error: "Messages array required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" }
-      });
+      return res.status(400).json({ error: "Messages array required" });
     }
 
-    console.log("[ai/chat] 🚀 Starting AI SDK stream:", {
+    console.log("[ai/chat] 🚀 Starting AI SDK request:", {
       messageCount: messages.length,
       userId: userId?.substring(0, 8),
       stream
     });
 
-    // Configure OpenAI with AI Gateway
+    // Configure OpenAI model
     const model = openai("gpt-4o-mini");
 
     if (stream) {
-      // Streaming response using Vercel AI SDK
+      // Set SSE headers for streaming
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+
       let accumulatedText = "";
-      
-      const result = await streamText({
-        model,
-        messages,
-        temperature,
-        onChunk: ({ chunk }) => {
-          if (chunk.type === "text-delta") {
-            // @ts-ignore - The type definition might be mismatching but we need the text
-            const text = chunk.text || chunk.textDelta || "";
-            accumulatedText += text;
-            
-            // Check for unwanted content periodically
-            if (accumulatedText.length > 100 && accumulatedText.length % 50 === 0) {
-              if (shouldBlockResponse(accumulatedText)) {
-                console.log("[ai/chat] 🚫 BLOCKED unwanted content suggestion");
-                // Note: We'll handle this in the stream below
-              }
+      let blocked = false;
+
+      try {
+        const result = await streamText({
+          model,
+          messages,
+          temperature,
+        });
+
+        // Stream chunks as they arrive
+        for await (const chunk of result.textStream) {
+          if (blocked) break;
+          
+          accumulatedText += chunk;
+          
+          // Check for unwanted content periodically
+          if (accumulatedText.length > 100 && accumulatedText.length % 50 === 0) {
+            if (shouldBlockResponse(accumulatedText)) {
+              console.log("[ai/chat] 🚫 BLOCKED unwanted content");
+              blocked = true;
+              
+              const replacement = "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you.";
+              res.write(`data: ${JSON.stringify({ content: replacement })}\n\n`);
+              res.write("data: [DONE]\n\n");
+              res.end();
+              return;
             }
           }
-        },
-      });
 
-      // Check if we should block the response
-      const fullText = await result.text;
-      
-      if (shouldBlockResponse(fullText)) {
-        const replacement = "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you.";
-        
-        return new Response(
-          new ReadableStream({
-            start(controller) {
-              controller.enqueue(
-                new TextEncoder().encode(`data: ${JSON.stringify({ content: replacement })}\n\n`)
-              );
-              controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
-              controller.close();
-            },
-          }),
-          {
-            headers: {
-              "Content-Type": "text/event-stream",
-              "Cache-Control": "no-cache",
-              "Connection": "keep-alive",
-            },
-          }
-        );
+          // Send chunk in SSE format
+          res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`);
+        }
+
+        // Send completion
+        if (!blocked) {
+          res.write("data: [DONE]\n\n");
+        }
+        res.end();
+
+        console.log("[ai/chat] ✅ Stream complete:", {
+          length: accumulatedText.length,
+          blocked
+        });
+
+      } catch (streamError) {
+        console.error("[ai/chat] ❌ Stream error:", streamError);
+        res.write(`data: ${JSON.stringify({ 
+          error: streamError instanceof Error ? streamError.message : "Stream error"
+        })}\n\n`);
+        res.end();
       }
-
-      // Return the AI SDK stream response
-      // @ts-ignore - toDataStreamResponse exists in runtime for ai SDK v5+
-      return result.toDataStreamResponse();
       
     } else {
       // Non-streaming response
@@ -139,13 +135,7 @@ export default async function handler(req: Request) {
         filtered: shouldBlockResponse(fullText)
       });
 
-      return new Response(
-        JSON.stringify({ message: finalText }),
-        {
-          status: 200,
-          headers: { "Content-Type": "application/json" }
-        }
-      );
+      return res.status(200).json({ message: finalText });
     }
 
   } catch (error) {
@@ -153,15 +143,9 @@ export default async function handler(req: Request) {
     
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     
-    return new Response(
-      JSON.stringify({ 
-        error: "Failed to process chat request",
-        message: errorMessage 
-      }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" }
-      }
-    );
+    return res.status(500).json({ 
+      error: "Failed to process chat request",
+      message: errorMessage 
+    });
   }
 }
