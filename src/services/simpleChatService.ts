@@ -1,8 +1,8 @@
 /**
- * SIMPLE CHAT SERVICE - FRESH START
+ * SIMPLE CHAT SERVICE - VERCEL AI SDK VERSION
  * 
- * Clean, minimal OpenAI chat implementation
- * No contamination, no complexity, just works
+ * Clean, minimal implementation using Vercel AI SDK
+ * Battle-tested infrastructure, no custom streaming complexity
  */
 
 import { supabase } from "@/integrations/supabase/client";
@@ -18,8 +18,7 @@ export interface SimpleChatResponse {
 }
 
 class SimpleChatService {
-  private baseUrl = "/api/openai";
-  private model = "gpt-4o-mini";
+  private baseUrl = "/api/ai";
   private conversationHistory: Map<string, SimpleChatMessage[]> = new Map();
 
   /**
@@ -59,7 +58,164 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
   }
 
   /**
-   * Send a message and get a response - that's it!
+   * Send a message - streaming version using Vercel AI SDK
+   */
+  async sendMessageStream(
+    message: string,
+    userId: string,
+    userName: string | undefined,
+    onChunk: (chunk: string) => void
+  ): Promise<SimpleChatResponse> {
+    try {
+      // Get or create conversation history
+      let history = this.conversationHistory.get(userId) || [];
+      
+      // Build messages array
+      const messages: SimpleChatMessage[] = [];
+      
+      // Add system prompt
+      messages.push({
+        role: "system",
+        content: this.getSystemPrompt(userName)
+      });
+      
+      // Add recent history (last 10 messages)
+      const recentHistory = history.slice(-10);
+      messages.push(...recentHistory);
+      
+      // Add current message
+      messages.push({
+        role: "user",
+        content: message
+      });
+      
+      console.log("[SimpleChat] 🌊 Starting Vercel AI SDK stream:", {
+        url: `${this.baseUrl}/chat`,
+        messageCount: messages.length,
+        userId: userId.substring(0, 8)
+      });
+      
+      // Call Vercel AI SDK endpoint
+      const response = await fetch(`${this.baseUrl}/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messages,
+          userId,
+          temperature: 0.7,
+          stream: true,
+        }),
+      });
+
+      console.log("[SimpleChat] 📥 Stream status:", response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("[SimpleChat] ❌ API error:", {
+          status: response.status,
+          statusText: response.statusText,
+          body: errorText
+        });
+        
+        return {
+          message: "I'm experiencing technical difficulties. Please try again.",
+          error: `API error: ${response.status}`
+        };
+      }
+
+      console.log("[SimpleChat] ✅ Stream connection established");
+
+      // Read Vercel AI SDK stream
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error("Response body is not readable");
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let fullResponse = "";
+      let chunkCount = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          console.log("[SimpleChat] ✅ Stream complete:", {
+            chunks: chunkCount,
+            length: fullResponse.length
+          });
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (line.startsWith("0:")) {
+            // Vercel AI SDK data format: 0:"chunk text"
+            try {
+              const content = JSON.parse(line.slice(2));
+              if (content) {
+                chunkCount++;
+                fullResponse += content;
+                onChunk(content);
+              }
+            } catch (parseError) {
+              // Try alternative format: data: {"content":"..."}
+              if (line.startsWith("data: ")) {
+                const data = line.slice(6).trim();
+                if (data === "[DONE]") continue;
+                
+                try {
+                  const parsed = JSON.parse(data);
+                  const content = parsed.content || parsed.choices?.[0]?.delta?.content;
+                  if (content) {
+                    chunkCount++;
+                    fullResponse += content;
+                    onChunk(content);
+                  }
+                } catch (e) {
+                  // Ignore parse errors
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Update history
+      history.push(
+        { role: "user", content: message },
+        { role: "assistant", content: fullResponse }
+      );
+      
+      if (history.length > 20) {
+        history = history.slice(-20);
+      }
+      
+      this.conversationHistory.set(userId, history);
+      
+      // Log to database (optional, non-blocking)
+      this.logMessage(userId, message, fullResponse).catch(console.error);
+      
+      return {
+        message: fullResponse
+      };
+      
+    } catch (error) {
+      console.error("[SimpleChat] ❌ Stream error:", error);
+      return {
+        message: "Unable to connect. Please check your internet connection and try again.",
+        error: error instanceof Error ? error.message : "Unknown error"
+      };
+    }
+  }
+
+  /**
+   * Send a message - non-streaming version
    */
   async sendMessage(
     message: string,
@@ -95,7 +251,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         userId: userId.substring(0, 8)
       });
       
-      // Call OpenAI API
+      // Call Vercel AI SDK API
       const response = await fetch(`${this.baseUrl}/chat`, {
         method: "POST",
         headers: {
@@ -103,10 +259,9 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         },
         body: JSON.stringify({
           messages,
-          model: this.model,
+          userId,
           temperature: 0.7,
-          max_tokens: 800,
-          user: userId,
+          stream: false,
         }),
       });
 
@@ -163,162 +318,6 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
   }
 
   /**
-   * Send message with streaming response
-   */
-  async sendMessageStream(
-    message: string,
-    userId: string,
-    userName: string | undefined,
-    onChunk: (chunk: string) => void
-  ): Promise<SimpleChatResponse> {
-    try {
-      // Get or create conversation history for this user
-      let history = this.conversationHistory.get(userId) || [];
-      
-      // Build messages array
-      const messages: SimpleChatMessage[] = [];
-      
-      // Add clean system prompt
-      messages.push({
-        role: "system",
-        content: this.getSystemPrompt(userName)
-      });
-      
-      // Add recent history
-      const recentHistory = history.slice(-10);
-      messages.push(...recentHistory);
-      
-      // Add current message
-      messages.push({
-        role: "user",
-        content: message
-      });
-      
-      console.log("[SimpleChat] 🌊 Starting stream:", {
-        url: `${this.baseUrl}/chat-stream`,
-        messageCount: messages.length,
-        userId: userId.substring(0, 8)
-      });
-      
-      // Call streaming API
-      const response = await fetch(`${this.baseUrl}/chat-stream`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          messages,
-          model: this.model,
-          temperature: 0.7,
-          stream: true,
-          user: userId,
-        }),
-      });
-
-      console.log("[SimpleChat] 📥 Stream status:", response.status);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("[SimpleChat] ❌ Stream error:", {
-          status: response.status,
-          statusText: response.statusText,
-          body: errorText
-        });
-        
-        return {
-          message: "I'm experiencing technical difficulties. Please try again.",
-          error: `API error: ${response.status}`
-        };
-      }
-
-      console.log("[SimpleChat] ✅ Stream connection established");
-
-      // Read stream
-      const reader = response.body?.getReader();
-      if (!reader) {
-        throw new Error("Response body is not readable");
-      }
-
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let fullResponse = "";
-      let chunkCount = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        
-        if (done) {
-          console.log("[SimpleChat] ✅ Stream complete:", {
-            chunks: chunkCount,
-            length: fullResponse.length
-          });
-          break;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6).trim();
-            
-            if (data === "[DONE]") {
-              continue;
-            }
-
-            try {
-              const parsed = JSON.parse(data);
-              
-              // Handle errors in stream
-              if (parsed.error) {
-                console.error("[SimpleChat] ❌ Stream error:", parsed.error);
-                continue;
-              }
-              
-              const content = parsed.content || parsed.choices?.[0]?.delta?.content;
-              
-              if (content) {
-                chunkCount++;
-                fullResponse += content;
-                onChunk(content);
-              }
-            } catch (parseError) {
-              console.warn("[SimpleChat] ⚠️ Parse error (ignoring):", data.substring(0, 50));
-            }
-          }
-        }
-      }
-
-      // Update history
-      history.push(
-        { role: "user", content: message },
-        { role: "assistant", content: fullResponse }
-      );
-      
-      if (history.length > 20) {
-        history = history.slice(-20);
-      }
-      
-      this.conversationHistory.set(userId, history);
-      
-      // Log to database (optional, non-blocking)
-      this.logMessage(userId, message, fullResponse).catch(console.error);
-      
-      return {
-        message: fullResponse
-      };
-      
-    } catch (error) {
-      console.error("[SimpleChat] ❌ Stream error:", error);
-      return {
-        message: "Unable to connect. Please check your internet connection and try again.",
-        error: error instanceof Error ? error.message : "Unknown error"
-      };
-    }
-  }
-
-  /**
    * Clear conversation history for a user
    */
   clearHistory(userId: string): void {
@@ -342,8 +341,8 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         session_date: new Date().toISOString(),
         metadata: {
           provider: "openai",
-          model: this.model,
-          service: "simple-chat"
+          model: "gpt-4o-mini",
+          service: "vercel-ai-sdk"
         }
       });
     } catch (error) {
