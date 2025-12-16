@@ -5,7 +5,7 @@ import { MessageList, ChatMessage as UIMessage } from "@/components/chat/Message
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, MessageSquare } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, MessageSquare, Brain } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
@@ -22,7 +22,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { agentChatService } from "@/services/agentChatService";
+import { agentChatService, type AgentWorkflowEvent } from "@/services/agentChatService";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -187,6 +187,10 @@ export default function AICoachPage() {
     setHistoryOpen(true);
   };
 
+  // 🆕 NEW: Track workflow events to show agent reasoning
+  const [workflowEvents, setWorkflowEvents] = useState<AgentWorkflowEvent[]>([]);
+  const [showWorkflow, setShowWorkflow] = useState(false);
+
   const handleSendMessage = useCallback(
     async (message: string) => {
       if (!message.trim() || !user || !profile) return;
@@ -225,6 +229,10 @@ export default function AICoachPage() {
       setVoiceStatus("thinking");
       setShowSlowWarning(false);
       setConnectionError(null);
+      
+      // 🆕 Clear previous workflow events
+      setWorkflowEvents([]);
+      setShowWorkflow(true);
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
@@ -258,7 +266,7 @@ export default function AICoachPage() {
             .catch(err => console.error("[AI Coach] TTS error:", err));
         }
 
-        // 🆕 USE NEW AGENT CHAT SERVICE
+        // 🆕 USE AGENT CHAT SERVICE WITH WORKFLOW CALLBACK
         let accumulatedResponse = "";
         
         console.log("[AI Coach] 🌊 Starting agent chat stream...");
@@ -284,6 +292,21 @@ export default function AICoachPage() {
             // Send to voice if active
             if (voiceStreamAdapter && isVoiceActive) {
               voiceStreamAdapter.push(chunk);
+            }
+          },
+          // 🆕 Workflow event callback - shows agent reasoning!
+          (event: AgentWorkflowEvent) => {
+            console.log("[AI Coach] 🔍 Workflow event:", event.type, event.content?.substring(0, 50));
+            
+            setWorkflowEvents(prev => [...prev, event]);
+            
+            // Show workflow indicator in UI
+            if (event.type === "reasoning") {
+              setStatus("thinking");
+            } else if (event.type === "tool") {
+              setStatus("thinking");
+            } else if (event.type === "status") {
+              // Status updates
             }
           }
         );
@@ -313,6 +336,9 @@ export default function AICoachPage() {
           }
           return newMessages;
         });
+        
+        // 🆕 Hide workflow after completion
+        setTimeout(() => setShowWorkflow(false), 2000);
         
         if (response.error) {
           console.error("[AI Coach] Error:", response.error);
@@ -907,6 +933,34 @@ export default function AICoachPage() {
               The AI is taking longer than usual ({loadingDuration}s). Your request is still processing...
             </AlertDescription>
           </Alert>
+        </div>
+      )}
+      
+      {/* 🆕 NEW: Agent Workflow Display */}
+      {showWorkflow && workflowEvents.length > 0 && (
+        <div className="flex-shrink-0 px-4 py-2">
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+                <Brain className="h-4 w-4 animate-pulse" />
+                Agent Workflow
+              </div>
+              <div className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                {workflowEvents.map((event, idx) => (
+                  <div key={idx} className="flex items-start gap-2">
+                    {event.type === "reasoning" && <span className="text-purple-500">🧠</span>}
+                    {event.type === "tool" && <span className="text-blue-500">🔧</span>}
+                    {event.type === "status" && <span className="text-green-500">✓</span>}
+                    {event.type === "error" && <span className="text-red-500">✗</span>}
+                    <span className="flex-1">
+                      {event.step && <span className="text-slate-400">Step {event.step}: </span>}
+                      {event.content}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

@@ -17,17 +17,26 @@ export interface AgentChatResponse {
   error?: string;
 }
 
+// 🆕 NEW: Agent workflow event types
+export interface AgentWorkflowEvent {
+  type: "reasoning" | "tool" | "status" | "final" | "error";
+  content: string;
+  step?: number;
+  tool?: string;
+}
+
 class AgentChatService {
   private baseUrl = "/api/agent";
   private conversationHistory: Map<string, AgentMessage[]> = new Map();
 
   /**
-   * Send message with streaming
+   * Send message with streaming and workflow visibility
    */
   async sendMessageStream(
     message: string,
     userId: string,
-    onChunk: (chunk: string) => void
+    onChunk: (chunk: string) => void,
+    onWorkflowEvent?: (event: AgentWorkflowEvent) => void
   ): Promise<AgentChatResponse> {
     try {
       // Get conversation history
@@ -114,12 +123,45 @@ class AgentChatService {
             
             try {
               const parsed = JSON.parse(data);
-              const content = parsed.content;
               
-              if (content) {
+              // 🆕 Handle different event types from agent workflow
+              if (parsed.type === "reasoning" || parsed.type === "tool" || parsed.type === "status") {
+                console.log(`[AgentChat] 🔍 Workflow event:`, parsed.type, parsed.content?.substring(0, 50));
+                
+                // Send workflow event to callback
+                if (onWorkflowEvent) {
+                  onWorkflowEvent({
+                    type: parsed.type,
+                    content: parsed.content,
+                    step: parsed.step,
+                    tool: parsed.tool
+                  });
+                }
+                
+                // Also append to response for context
+                if (parsed.content) {
+                  fullResponse += `\n[${parsed.type.toUpperCase()}] ${parsed.content}\n`;
+                }
+              } else if (parsed.type === "final") {
+                // Final response from agent
+                console.log("[AgentChat] ✅ Final response received:", parsed.content?.substring(0, 50));
+                const content = parsed.content || "";
                 chunkCount++;
-                fullResponse += content;
+                fullResponse = content; // Replace accumulated workflow with final answer
                 onChunk(content);
+              } else if (parsed.type === "error") {
+                console.error("[AgentChat] ❌ Agent error:", parsed.content);
+                if (onWorkflowEvent) {
+                  onWorkflowEvent({
+                    type: "error",
+                    content: parsed.content
+                  });
+                }
+              } else if (parsed.content) {
+                // Fallback for simple content streaming
+                chunkCount++;
+                fullResponse += parsed.content;
+                onChunk(parsed.content);
               }
             } catch (e) {
               console.warn("[AgentChat] ⚠️ Failed to parse line:", line);
