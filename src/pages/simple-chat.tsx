@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Send, Loader2 } from "lucide-react";
+import { Send, Loader2, Brain } from "lucide-react";
+import { agentChatService, type AgentWorkflowEvent } from "@/services/agentChatService";
 
 interface Message {
   role: "user" | "assistant";
@@ -13,11 +14,14 @@ export default function SimpleChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [streamingResponse, setStreamingResponse] = useState("");
+  const [workflowEvents, setWorkflowEvents] = useState<AgentWorkflowEvent[]>([]);
+  const [showWorkflow, setShowWorkflow] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, streamingResponse, workflowEvents]);
 
   const sendMessage = async () => {
     if (!input.trim() || loading) return;
@@ -30,40 +34,47 @@ export default function SimpleChat() {
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setLoading(true);
+    setStreamingResponse("");
+    setWorkflowEvents([]);
+    setShowWorkflow(true);
 
     try {
-      const response = await fetch("/api/agent/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      // Use the agent chat service with streaming
+      await agentChatService.sendMessageStream(
+        userMessage.content,
+        "simple-chat-user", // Simple user ID for embedded chat
+        // Chunk callback - builds up the streaming response
+        (chunk: string) => {
+          setStreamingResponse((prev) => prev + chunk);
         },
-        body: JSON.stringify({
-          messages: [...messages, userMessage],
-          userId: "test-user-123",
-        }),
-      });
+        // Workflow event callback - shows agent reasoning
+        (event: AgentWorkflowEvent) => {
+          setWorkflowEvents((prev) => [...prev, event]);
+          
+          // Keep workflow visible during processing
+          if (event.type === "final") {
+            // Hide workflow 2 seconds after completion
+            setTimeout(() => setShowWorkflow(false), 2000);
+          }
+        }
+      );
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error("API Error:", errorData);
-        throw new Error(errorData.message || "Failed to get response");
-      }
-
-      const data = await response.json();
-
-      const assistantMessage: Message = {
+      // Add final message to history
+      const finalMessage: Message = {
         role: "assistant",
-        content: data.message,
+        content: streamingResponse,
       };
+      setMessages((prev) => [...prev, finalMessage]);
+      setStreamingResponse("");
 
-      setMessages((prev) => [...prev, assistantMessage]);
     } catch (error) {
       console.error("Error:", error);
       const errorMessage: Message = {
         role: "assistant",
-        content: `Sorry, I encountered an error: ${error instanceof Error ? error.message : "Unknown error"}. Please try again.`,
+        content: `Sorry, I encountered an error. Please try again.`,
       };
       setMessages((prev) => [...prev, errorMessage]);
+      setShowWorkflow(false);
     } finally {
       setLoading(false);
     }
@@ -83,14 +94,41 @@ export default function SimpleChat() {
           {/* Header */}
           <div className="p-6 border-b bg-white">
             <h1 className="text-2xl font-bold text-gray-900">TWL AI Coach</h1>
-            <p className="text-sm text-gray-600">Simple chat interface</p>
+            <p className="text-sm text-gray-600">Simple embedded chat interface</p>
           </div>
+
+          {/* Agent Workflow Display */}
+          {showWorkflow && workflowEvents.length > 0 && (
+            <div className="p-4 bg-slate-50 border-b">
+              <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <Brain className="h-4 w-4 animate-pulse" />
+                  Agent Workflow
+                </div>
+                <div className="space-y-1 text-xs text-slate-600">
+                  {workflowEvents.map((event, idx) => (
+                    <div key={idx} className="flex items-start gap-2">
+                      {event.type === "reasoning" && <span className="text-purple-500">🧠</span>}
+                      {event.type === "tool" && <span className="text-blue-500">🔧</span>}
+                      {event.type === "status" && <span className="text-green-500">✓</span>}
+                      {event.type === "error" && <span className="text-red-500">✗</span>}
+                      <span className="flex-1">
+                        {event.step && <span className="text-slate-400">Step {event.step}: </span>}
+                        {event.content}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            {messages.length === 0 && (
+            {messages.length === 0 && !streamingResponse && (
               <div className="text-center text-gray-500 mt-8">
                 <p className="text-lg">Start a conversation with your AI Coach</p>
+                <p className="text-sm mt-2">Ask anything - I'll show you my thinking process!</p>
               </div>
             )}
 
@@ -113,7 +151,17 @@ export default function SimpleChat() {
               </div>
             ))}
 
-            {loading && (
+            {/* Streaming Response */}
+            {streamingResponse && (
+              <div className="flex justify-start">
+                <div className="max-w-[80%] bg-gray-100 text-gray-900 rounded-lg p-4">
+                  <p className="whitespace-pre-wrap">{streamingResponse}</p>
+                  <span className="inline-block w-2 h-4 bg-gray-400 animate-pulse ml-1"></span>
+                </div>
+              </div>
+            )}
+
+            {loading && !streamingResponse && (
               <div className="flex justify-start">
                 <div className="bg-gray-100 rounded-lg p-4">
                   <Loader2 className="w-5 h-5 animate-spin text-gray-600" />
@@ -143,6 +191,9 @@ export default function SimpleChat() {
                 )}
               </Button>
             </div>
+            <p className="text-xs text-gray-500 mt-2 text-center">
+              Powered by TWL AI Coach with OpenAI Agents
+            </p>
           </div>
         </Card>
       </div>
