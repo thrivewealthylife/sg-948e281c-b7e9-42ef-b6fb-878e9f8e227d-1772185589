@@ -58,7 +58,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
   }
 
   /**
-   * Send a message - streaming version using Vercel AI SDK
+   * Send a message - streaming version using Vercel AI SDK via AI Gateway
    */
   async sendMessageStream(
     message: string,
@@ -89,13 +89,13 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         content: message
       });
       
-      console.log("[SimpleChat] 🌊 Starting Vercel AI SDK stream:", {
+      console.log("[SimpleChat] 🌊 Starting AI Gateway stream:", {
         url: `${this.baseUrl}/chat`,
         messageCount: messages.length,
         userId: userId.substring(0, 8)
       });
       
-      // Call Vercel AI SDK endpoint
+      // Call AI Gateway endpoint
       const response = await fetch(`${this.baseUrl}/chat`, {
         method: "POST",
         headers: {
@@ -127,7 +127,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
 
       console.log("[SimpleChat] ✅ Stream connection established");
 
-      // Read Vercel AI SDK stream
+      // Read SSE stream
       const reader = response.body?.getReader();
       if (!reader) {
         throw new Error("Response body is not readable");
@@ -154,33 +154,24 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         buffer = lines.pop() || "";
 
         for (const line of lines) {
-          if (line.startsWith("0:")) {
-            // Vercel AI SDK data format: 0:"chunk text"
+          if (line.startsWith("data: ")) {
+            const data = line.slice(6).trim();
+            
+            if (data === "[DONE]") {
+              continue;
+            }
+            
             try {
-              const content = JSON.parse(line.slice(2));
+              const parsed = JSON.parse(data);
+              const content = parsed.content;
+              
               if (content) {
                 chunkCount++;
                 fullResponse += content;
                 onChunk(content);
               }
-            } catch (parseError) {
-              // Try alternative format: data: {"content":"..."}
-              if (line.startsWith("data: ")) {
-                const data = line.slice(6).trim();
-                if (data === "[DONE]") continue;
-                
-                try {
-                  const parsed = JSON.parse(data);
-                  const content = parsed.content || parsed.choices?.[0]?.delta?.content;
-                  if (content) {
-                    chunkCount++;
-                    fullResponse += content;
-                    onChunk(content);
-                  }
-                } catch (e) {
-                  // Ignore parse errors
-                }
-              }
+            } catch (e) {
+              // Ignore parse errors for non-JSON lines
             }
           }
         }
