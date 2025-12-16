@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService, UserContext, ChatMessage } from "@/services/openAiService";
-import { aiCoachingService } from "@/services/aiCoachingService";
+import { agentChatService } from "@/services/agentChatService";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
 import { supabase } from "@/integrations/supabase/client";
@@ -250,7 +250,17 @@ export default function AIValidationPage() {
         
         // Test database logging
         try {
-          await aiCoachingService.logConversation(user!.id, testMessage, response.message);
+          await supabase.from("ai_coaching_sessions").insert({
+            user_id: user!.id,
+            user_message: testMessage,
+            ai_response: response.message,
+            session_date: new Date().toISOString(),
+            metadata: {
+              provider: "openai",
+              model: "agent",
+              service: "validation-test"
+            }
+          });
           updateCheck("db_logging", "success", "Conversation logged to database", 
             "History saved successfully");
         } catch (dbError) {

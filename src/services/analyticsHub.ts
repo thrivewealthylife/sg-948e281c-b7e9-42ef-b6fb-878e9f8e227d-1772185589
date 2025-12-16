@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import { unifiedAIBrain } from "./unifiedAIBrain";
 
 // Define simplified CoachingTask type
 export type CoachingTask = "general_chat" | "content_recommendation" | "guided_exercise";

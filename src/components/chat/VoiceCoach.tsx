@@ -11,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Mic, MicOff, Volume2, Loader2, AlertCircle, Settings, Heart, Globe, Brain } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { unifiedAIBrain } from '@/services/unifiedAIBrain';
 import { useToast } from '@/hooks/use-toast';
 import { MeditationPicker } from './MeditationPicker';
 import { MeditationMiniPlayer } from './MeditationMiniPlayer';

@@ -1,12 +1,12 @@
 /**
  * AI Response Service
- * Delegates to UnifiedAIBrain for intelligent, context-aware responses
+ * Delegates to AgentChatService for intelligent, context-aware responses
  * Streams responses for TTS integration
  * Only activates in full-conversation mode
  */
 
 import { voiceEventBus } from '../voiceEventBus';
-import { unifiedAIBrain } from '@/services/unifiedAIBrain';
+import { agentChatService } from '@/services/agentChatService';
 import type { SupportedLanguage } from './languageDetectionService';
 
 export class AIResponseService {
@@ -144,33 +144,25 @@ export class AIResponseService {
       let streamedText = '';
       let chunkCount = 0;
       
-      console.log('[AI Voice] 🌊 Calling unifiedAIBrain.processMessage with streaming...');
+      console.log('[AI Voice] 🌊 Calling agentChatService.sendMessageStream...');
       
-      const response = await unifiedAIBrain.processMessage(
+      const response = await agentChatService.sendMessageStream(
         text,
         this.userId,
-        {
-          useStreaming: true,
-          language: this.currentLanguage,
-          onChunk: (chunk: string) => {
-            chunkCount++;
-            streamedText += chunk;
-            
-            // 🎯 FIX: Emit chunk with BOTH parameters for TTS
-            console.log(`[AI Voice] 📤 Emitting ai.chunk #${chunkCount}:`, chunk.substring(0, 30));
-            voiceEventBus.emit('ai.chunk', { text: chunk, isComplete: false });
-          }
+        (chunk: string) => {
+          chunkCount++;
+          streamedText += chunk;
+          
+          // 🎯 FIX: Emit chunk with BOTH parameters for TTS
+          console.log(`[AI Voice] 📤 Emitting ai.chunk #${chunkCount}:`, chunk.substring(0, 30));
+          voiceEventBus.emit('ai.chunk', { text: chunk, isComplete: false });
         }
       );
 
       console.log('[AI Voice] ✅ Streaming complete, total chunks:', chunkCount);
 
-      // Fallback: if streaming produced nothing, use non-streaming response
-      if (!streamedText && response.message) {
-        console.log('[AI Voice] ⚠️ No streamed text, using fallback response');
-        streamedText = response.message;
-        voiceEventBus.emit('ai.chunk', { text: streamedText, isComplete: false });
-      }
+      // Use the response message
+      streamedText = response.message || streamedText;
 
       // 🎯 FIX: Emit final completion chunk for TTS
       console.log('[AI Voice] 🏁 Emitting final ai.chunk (isComplete: true)');

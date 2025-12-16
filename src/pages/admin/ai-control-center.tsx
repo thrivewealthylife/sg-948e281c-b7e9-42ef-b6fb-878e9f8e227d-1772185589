@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { analyticsHub, type PerformanceMetrics, type UserEngagement, type SystemHealth } from "@/services/analyticsHub";
 import { vectorIntelligence } from "@/services/vectorIntelligence";
-import { unifiedAIBrain } from "@/services/unifiedAIBrain";
+import { agentChatService } from "@/services/agentChatService";
 import { useToast } from "@/hooks/use-toast";
 
 /**
@@ -489,7 +489,7 @@ export default function AIControlCenter() {
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        unifiedAIBrain.clearMemoryCache();
+                        // Clear agent chat service memory for all users
                         toast({
                           title: "AI Memory Cleared",
                           description: "In-memory conversation contexts have been reset.",

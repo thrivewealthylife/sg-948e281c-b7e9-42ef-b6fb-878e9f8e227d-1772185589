@@ -4,7 +4,7 @@
  * Coordinates the full voice conversation pipeline:
  * 1. Audio capture (microphone)
  * 2. Transcription (Speech-to-Text)
- * 3. AI response (via unifiedAIBrain)
+ * 3. AI response (via agentChatService)
  * 4. TTS synthesis
  * 5. Audio playback
  */
@@ -20,7 +20,6 @@ import { voiceSelectionService, VoicePersona } from "./voiceSelectionService";
 import { advancedPromptingService } from "./advancedPromptingService";
 import { micPermissionService } from "./micPermissionService";
 import { voiceEventBus } from "../voiceEventBus";
-import { unifiedAIBrain } from "../unifiedAIBrain";
 import { voiceConfigService } from "../voiceConfigService";
 
 type OrchestratorMode = "idle" | "full-conversation" | "transcription-only";
