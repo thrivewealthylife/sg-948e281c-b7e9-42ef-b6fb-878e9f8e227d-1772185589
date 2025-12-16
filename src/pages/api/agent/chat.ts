@@ -1,6 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { runWorkflow } from "@/services/agent/twlCoach";
-import { AgentInputItem } from "@openai/agents";
 
 /**
  * OPENAI AGENTS SDK ENDPOINT
@@ -38,21 +37,9 @@ export default async function handler(
     // The last message is the current user input
     const lastMessage = messages[messages.length - 1];
     
-    // Convert previous messages to AgentInputItem format for history
-    const historyMessages: AgentInputItem[] = messages.slice(0, -1).map(m => {
-      if (m.role === "user") {
-        return {
-          role: "user" as const,
-          content: [{ type: "input_text" as const, text: m.content }]
-        };
-      } else {
-        return {
-          role: "assistant" as const,
-          status: "completed" as const,
-          content: [{ type: "output_text" as const, text: m.content }]
-        };
-      }
-    });
+    // Get history (all messages except the last one)
+    // We pass them as simple objects now, matching WorkflowInput type
+    const historyMessages = messages.slice(0, -1);
 
     console.log("[agent/chat] 📝 Prepared workflow input:", {
       historyCount: historyMessages.length,
