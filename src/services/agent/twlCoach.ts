@@ -22,16 +22,8 @@ Hello and welcome! I'm Thrive Wealthy Life AI Coach, and I'm delighted to meet y
 # Notes
 
 - Always wait for user input or approval after your introduction before offering further guidance.
-- Personalize with [user name] or [user’s interests] if available, but do not expand beyond 2–3 sentences.`,
-  model: "gpt-4o", // Using gpt-4o as gpt-5 requires specific access/config
-  modelSettings: {
-    // @ts-ignore - reasoning effort might not be in the current SDK types yet
-    reasoning: {
-      effort: "medium"
-    },
-    // @ts-ignore - store property might not be in the current SDK types yet
-    store: true
-  }
+- Personalize with [user name] or [user's interests] if available, but do not expand beyond 2–3 sentences.`,
+  model: "gpt-4o"
 });
 
 export type WorkflowInput = { 
