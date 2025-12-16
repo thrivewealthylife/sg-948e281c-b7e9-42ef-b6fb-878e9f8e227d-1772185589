@@ -28,7 +28,7 @@ export interface GatewayModelConfig {
  */
 const GATEWAY_CONFIG: GatewayModelConfig = {
   // 🎯 CHANGE MODEL HERE - Using real model that works with your OpenAI API key
-  model: "gpt-4o", // Flagship Omni model
+  model: "gpt-5.2-chat-latest", // Primary chat model
   
   // Default chat parameters
   temperature: 0.7,

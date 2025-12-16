@@ -60,7 +60,7 @@ export default async function handler(
     const modelEnv = process.env.NEXT_PUBLIC_OPENAI_MODEL;
     const model = modelEnv && typeof modelEnv === "string" && modelEnv.trim().length > 0 
       ? modelEnv.trim()
-      : "gpt-4o";
+      : "gpt-5.2-chat-latest";
 
     console.log("[ai/chat] 🚀 Request:", {
       model,
