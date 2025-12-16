@@ -1,12 +1,12 @@
 import { streamText } from "ai";
-import { openai } from "@ai-sdk/openai";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { gatewayConfig } from "../../../../gateway";
 
 /**
  * VERCEL AI SDK CHAT ENDPOINT
  * 
  * Uses Vercel AI SDK with AI Gateway for reliable streaming.
- * Battle-tested infrastructure that handles all edge cases.
+ * Model configuration is centralized in gateway.ts
  */
 
 // 🚫 RESPONSE FILTER: Block unwanted content suggestions
@@ -41,23 +41,23 @@ export default async function handler(
   }
 
   try {
-    const { messages, userId, temperature = 0.7, stream = true } = req.body;
+    const { messages, userId, temperature, stream = true } = req.body;
 
     if (!messages || !Array.isArray(messages)) {
       return res.status(400).json({ error: "Messages array required" });
     }
 
-    const modelName = process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-3.5-turbo";
-
+    // Get model from gateway config
+    const model = gatewayConfig.getModel();
+    const defaults = gatewayConfig.getChatDefaults();
+    
     console.log("[ai/chat] 🚀 Starting AI SDK request:", {
       messageCount: messages.length,
       userId: userId?.substring(0, 8),
       stream,
-      model: modelName
+      model: gatewayConfig.getCurrentModel(),
+      gatewayStatus: gatewayConfig.getStatus()
     });
-
-    // Configure model using AI SDK provider
-    const model = openai(modelName);
 
     if (stream) {
       // Set SSE headers for streaming
@@ -72,7 +72,8 @@ export default async function handler(
         const result = streamText({
           model,
           messages,
-          temperature,
+          temperature: temperature ?? defaults.temperature,
+          maxTokens: defaults.maxTokens,
         });
 
         console.log("[ai/chat] 📡 Stream initialized");
@@ -132,7 +133,8 @@ export default async function handler(
       const result = streamText({
         model,
         messages,
-        temperature,
+        temperature: temperature ?? defaults.temperature,
+        maxTokens: defaults.maxTokens,
       });
 
       const fullText = await result.text;
