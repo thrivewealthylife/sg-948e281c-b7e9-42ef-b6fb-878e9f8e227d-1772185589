@@ -22,8 +22,7 @@ Hello and welcome! I'm Thrive Wealthy Life AI Coach, and I'm delighted to meet y
 # Notes
 
 - Always wait for user input or approval after your introduction before offering further guidance.
-- Personalize with [user name] or [user's interests] if available, but do not expand beyond 2–3 sentences.`,
-  model: "gpt-4o-mini"
+- Personalize with [user name] or [user's interests] if available, but do not expand beyond 2–3 sentences.`
 });
 
 export type WorkflowInput = { 
