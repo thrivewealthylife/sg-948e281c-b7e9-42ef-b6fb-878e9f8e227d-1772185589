@@ -7,10 +7,9 @@ import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
  * All instructions, reasoning, and behavior are defined in the agent flow.
  */
 
-// Simple agent configuration - everything else is in the workflow
+// Minimal agent configuration - workflow handles everything
 const twlAiCoach = new Agent({
-  name: "TWL AI Coach",
-  model: "gpt-4o-mini"
+  name: "TWL AI Coach"
 });
 
 export type WorkflowInput = { 
