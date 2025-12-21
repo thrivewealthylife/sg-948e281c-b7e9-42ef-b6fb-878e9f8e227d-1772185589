@@ -9,6 +9,12 @@ import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
  * Agent Builder maintains conversation history internally via workflow state.
  */
 
+// Validate OpenAI API key is available
+if (!process.env.OPENAI_API_KEY) {
+  console.error("❌ OPENAI_API_KEY is not configured in environment variables");
+  throw new Error("OpenAI API key is required for TWL AI Coach");
+}
+
 const twlAiCoach = new Agent({
   name: "TWL AI Coach",
   instructions: `Greet the user as the TWL Agent and determine what the user is looking for.  
@@ -43,7 +49,7 @@ Greetings! I'm your TWL Agent. Please let me know what you're searching for or h
 
 **Important:**  
 Your role is to greet and prompt for the user's needs only. Do not provide information or solutions until you know what the user wants.`,
-  model: "gpt-5",
+  model: "gpt-4o",
   modelSettings: {
     reasoning: {
       effort: "medium"
@@ -78,6 +84,8 @@ export const runWorkflow = async (
   onStream?: StreamCallback
 ) => {
   return await withTrace("TWL AI Coach", async () => {
+    console.log("[TWL Coach] 🚀 Starting workflow with input:", workflow.input_as_text.substring(0, 50));
+    
     // Create conversation input with ONLY the current message
     // Agent Builder maintains history internally via workflow state
     const conversationHistory: AgentInputItem[] = [
@@ -87,7 +95,7 @@ export const runWorkflow = async (
     const runner = new Runner({
       traceMetadata: {
         __trace_source__: "agent-builder",
-        workflow_id: "wf_691bcec0b5a88190950b1b5e54f01d6e08f24c65846a4c8b"
+        workflow_id: process.env.OPENAI_AGENT_ID_TWL_COACH || "wf_691bcec0b5a88190950b1b5e54f01d6e08f24c65846a4c8b"
       }
     });
     
@@ -99,35 +107,60 @@ export const runWorkflow = async (
       });
     }
 
-    // Run agent - SDK handles streaming internally
-    const twlAiCoachResultTemp = await runner.run(
-      twlAiCoach,
-      conversationHistory
-    );
-    
-    // Stream intermediate progress
-    if (onStream) {
-      onStream({
-        type: "reasoning",
-        content: "Agent is processing your request..."
-      });
-    }
-    
-    if (!twlAiCoachResultTemp.finalOutput) {
-      throw new Error("Agent result is undefined");
-    }
+    try {
+      console.log("[TWL Coach] 🔄 Running agent with OpenAI SDK...");
+      
+      // Run agent - SDK handles streaming internally
+      const twlAiCoachResultTemp = await runner.run(
+        twlAiCoach,
+        conversationHistory
+      );
+      
+      console.log("[TWL Coach] ✅ Agent run completed");
+      
+      // Stream intermediate progress
+      if (onStream) {
+        onStream({
+          type: "reasoning",
+          content: "Agent processed your request successfully"
+        });
+      }
+      
+      if (!twlAiCoachResultTemp.finalOutput) {
+        console.error("[TWL Coach] ❌ No final output from agent");
+        throw new Error("Agent result is undefined");
+      }
 
-    const twlAiCoachResult = {
-      output_text: twlAiCoachResultTemp.finalOutput ?? ""
-    };
-    
-    if (onStream) {
-      onStream({
-        type: "progress",
-        content: "✅ Workflow completed!"
+      const twlAiCoachResult = {
+        output_text: twlAiCoachResultTemp.finalOutput ?? ""
+      };
+      
+      console.log("[TWL Coach] 📤 Returning result:", twlAiCoachResult.output_text.substring(0, 100));
+      
+      if (onStream) {
+        onStream({
+          type: "progress",
+          content: "✅ Workflow completed!"
+        });
+      }
+      
+      return twlAiCoachResult;
+      
+    } catch (error) {
+      console.error("[TWL Coach] ❌ Workflow error:", error);
+      console.error("[TWL Coach] ❌ Error details:", {
+        message: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined
       });
+      
+      if (onStream) {
+        onStream({
+          type: "progress",
+          content: `❌ Error: ${error instanceof Error ? error.message : "Unknown error"}`
+        });
+      }
+      
+      throw error;
     }
-    
-    return twlAiCoachResult;
   });
 };
