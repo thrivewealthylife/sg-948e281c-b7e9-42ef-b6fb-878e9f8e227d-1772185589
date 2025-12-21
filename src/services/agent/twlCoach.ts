@@ -59,9 +59,6 @@ Greetings! I'm your TWL Agent. Please let me know what you're searching for or h
 Your role is to greet and prompt for the user's needs only. Do not provide information or solutions until you know what the user wants.`,
   model: "gpt-4o",
   modelSettings: {
-    reasoning: {
-      effort: "medium"
-    },
     store: true
   }
 });
