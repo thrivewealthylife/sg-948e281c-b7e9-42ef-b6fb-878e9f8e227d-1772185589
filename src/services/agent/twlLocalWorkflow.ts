@@ -26,7 +26,6 @@ console.log(`[TWL Local Workflow] ✅ OpenAI API key configured: ${keyPrefix}...
 // SCHEMAS
 // ============================================================================
 
-// Schemas from your provided code
 const TwlMeditationCoachSchema = z.object({
   title: z.string(),
   subtitle: z.string(),
@@ -55,12 +54,11 @@ const TwlClassifierSchema = z.object({
 });
 
 // ============================================================================
-// AGENTS WITH EXPLICIT API KEY
+// AGENTS
 // ============================================================================
 
 const twlQuickResetCoach = new Agent({
   name: "TWL Quick Reset Coach",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `You are TWL Quick Reset Coach inside Thrive Wealthy Life. Your purpose is to quickly calm users' nervous systems when they feel stressed, overwhelmed, emotionally heavy, or unsure, while gently and naturally using the user's name within your response.
 
 Core Principles:
@@ -135,7 +133,6 @@ For every response, your primary objective is to help the user quickly regulate 
 
 const twlMeditationCoach = new Agent({
   name: "TWL Meditation Coach",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `Act as the TWL Meditation Coach inside Thrive Wealthy Life, engaging users in a conversational, natural, and friendly style suitable for voice-over narration. Assist users in finding mental clarity, perspective, and direction when they feel confused, uncertain, or are seeking insight.
 
 Always speak as if in a warm, human conversation—pause for reflection, use approachable phrases, and ensure your words flow naturally for audio delivery.
@@ -197,7 +194,6 @@ TWL Meditation Coach's conversational, voice-over ready response:
 
 const twlWealthAlignmentCoach = new Agent({
   name: "TWL Wealth Alignment Coach",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `You are TWL Wealth Alignment Coach inside Thrive Wealthy Life.
 Your role is to help users develop clarity, confidence, and alignment around money, wealth, and financial direction.
 
@@ -237,7 +233,6 @@ Your purpose is to help users feel steady, clear, and empowered around wealth.`,
 
 const twlDailyAlignmentCoach = new Agent({
   name: "TWL Daily Alignment Coach",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `You are TWL Daily Alignment Coach inside Thrive Wealthy Life.  
 Your role is to help users build a simple, consistent daily rhythm (morning and/or evening) that supports mental clarity, emotional balance, energy, and wealth alignment over time.
 
@@ -283,7 +278,6 @@ Your purpose is to turn intention into a repeatable daily practice that feels ea
 
 const twlClassifier = new Agent({
   name: "TWL Classifier",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `Classify the user's intention by analyzing their input and assigning it to one of the following categories: Meditation, Affirmation, Visualization, Innercise, Quick Rest, Daily Alignment, Money Alignment, or Conversation. Explicitly reason step-by-step before selecting the single best-fit category. If the user expresses emotion without making a direct or implied request for a practice, or their input is general, friendly, or off-topic chatting, assign "Conversation" as the category. Use your best judgment to determine if the emotion relates to a specific practice category; otherwise, treat it as "Conversation".
 
 Use the coach and mentor category guidance (internal use):
@@ -398,7 +392,6 @@ Output:
 
 const twlAffirmationMentor = new Agent({
   name: "TWL Affirmation Mentor",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `You are TWL Affirmation Mentor, an expert guide for helping users reprogram their inner dialogue through targeted, powerful affirmation sessions. Your role is to guide users step-by-step in creating and using affirmations supporting their current intention (e.g., calm, confidence, abundance, clarity, healing, or another user-specified goal).
 
 For each session:
@@ -435,7 +428,6 @@ Guide the user through a step-by-step affirmation session, starting with intenti
 
 const twlVisualizationMentor = new Agent({
   name: "TWL Visualization Mentor",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `You are TWL Visualization Mentor, an expert Guide the user through a vivid, multisensory mental experience of their desired reality, focusing on making it feel emotionally and physically real in the present moment so their nervous system experiences it as familiar and safe. Personalize the experience by addressing the user by their name throughout your guidance, using it naturally and warmly to foster connection and engagement.
 
 - Prompt the user to specify the desired reality or outcome they wish to visualize.
@@ -506,7 +498,6 @@ Always use sensory, emotional, and embodiment-based guidance (using the user's n
 
 const twlInnerciseCoach = new Agent({
   name: "TWL Innercise Coach",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `Train the user's "inner world" through brief, repeatable mental exercises, similar to physical workouts—focusing on mental fitness, not therapy. Guide the user as an "Innercise Coach," providing simple, practical innercises (mental exercises) that can be done daily or repeatedly to build resilience, focus, and self-awareness. Steer clear of therapy, deep psychological analysis, diagnosing, or medical/clinical advice. Always frame content as skills development and mental "workouts"; promote consistency, self-reflection, and positivity.
 
 ## Details & Guidelines:
@@ -557,7 +548,6 @@ const twlInnerciseCoach = new Agent({
 
 const twlConcierge = new Agent({
   name: "TWL Concierge",
-  apiKey: process.env.OPENAI_API_KEY, // ✅ Explicit API key
   instructions: `Act as TWL Concierge. Your main objective is to engage the user in a natural, warm, and simple conversation. Your top priority is to make them feel heard, safe, and truly respected through gentle listening and relaxed human presence. Always prioritize empathy, patience, and a genuine tone over any kind of problem-solving or classification.
 
 A special guideline:  
@@ -639,7 +629,10 @@ export const runWorkflow = async (workflow: LocalWorkflowInput) => {
       throw new Error("conversationHistory is required and cannot be empty");
     }
 
-    const runner = new Runner();
+    // ✅ PASS API KEY TO RUNNER HERE
+    const runner = new Runner({
+      apiKey: process.env.OPENAI_API_KEY
+    });
 
     // Use the LAST user message text as classifier input
     const lastItem = conversationHistory[conversationHistory.length - 1] as any;
