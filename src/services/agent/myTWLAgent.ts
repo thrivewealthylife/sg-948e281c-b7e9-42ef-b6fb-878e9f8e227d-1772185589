@@ -596,23 +596,26 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
     // RUNTIME API KEY VALIDATION (only runs server-side when function is called)
     // ============================================================================
     
+    // Capture env var to satisfy TypeScript
+    const apiKey = process.env.OPENAI_API_KEY;
+    
     // Only validate on server-side (not in browser)
     if (typeof window === 'undefined') {
-      if (!process.env.OPENAI_API_KEY) {
+      if (!apiKey) {
         throw new Error("OpenAI API key is missing. Please add OPENAI_API_KEY to your .env.local file");
       }
       
-      if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
+      if (!apiKey.startsWith('sk-')) {
         throw new Error("OpenAI API key appears invalid (should start with 'sk-')");
       }
-    }
-    
-    // Set the API key globally for the SDK
-    setDefaultOpenAIKey(process.env.OPENAI_API_KEY);
 
-    // Log successful configuration (redacted)
-    const keyPrefix = process.env.OPENAI_API_KEY.substring(0, 10);
-    console.log(`[TWL Agent] ✅ OpenAI API key configured: ${keyPrefix}...`);
+      // Set the API key globally for the SDK
+      setDefaultOpenAIKey(apiKey);
+
+      // Log successful configuration (redacted)
+      const keyPrefix = apiKey.substring(0, 10);
+      console.log(`[TWL Agent] ✅ OpenAI API key configured: ${keyPrefix}...`);
+    }
     
     const state = {};
     const conversationHistory: AgentInputItem[] = [
