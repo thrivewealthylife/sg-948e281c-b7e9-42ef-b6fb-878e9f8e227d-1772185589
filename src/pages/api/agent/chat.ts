@@ -43,8 +43,9 @@ export default async function handler(
 
     // Set up SSE streaming
     res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
 
     // Prepare workflow input
     const workflowInput: WorkflowInput = {
@@ -57,12 +58,16 @@ export default async function handler(
     // Send initial status
     res.write(`data: ${JSON.stringify({
       type: "status",
-      content: "🤖 Agent is thinking..."
+      content: "🤖 Connecting to AI Coach..."
     })}\n\n`);
+
+    console.log("[agent/chat] 🌊 Starting workflow execution...");
 
     // Run the workflow with streaming callback
     const result = await runWorkflow(workflowInput, (event) => {
       stepCount++;
+      
+      console.log(`[agent/chat] 📤 Streaming event ${stepCount}:`, event.type, event.content?.substring(0, 50));
       
       // Stream each workflow step
       if (event.type === "reasoning") {
@@ -87,14 +92,14 @@ export default async function handler(
     });
 
     console.log("[agent/chat] ✅ Workflow completed:", {
-      responseLength: result.output_text.length,
+      responseLength: result.output_text?.length || 0,
       stepsShown: stepCount
     });
 
     // Send final response
     res.write(`data: ${JSON.stringify({
       type: "final",
-      content: result.output_text,
+      content: result.output_text || "I'm here to support you.",
       agentType: "coach",
       agentName: "TWL AI Coach"
     })}\n\n`);
@@ -105,13 +110,19 @@ export default async function handler(
 
   } catch (error) {
     console.error("[agent/chat] ❌ Error:", error);
+    console.error("[agent/chat] ❌ Error name:", error instanceof Error ? error.name : "Unknown");
+    console.error("[agent/chat] ❌ Error message:", error instanceof Error ? error.message : "Unknown error");
     console.error("[agent/chat] ❌ Stack:", error instanceof Error ? error.stack : "No stack");
     
     // Send error in stream format
+    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+    
     res.write(`data: ${JSON.stringify({
       type: "error",
-      content: error instanceof Error ? error.message : "Unknown error"
+      content: `❌ ${errorMessage}. Please check your OpenAI API key and workflow configuration.`
     })}\n\n`);
+    
+    res.write('data: [DONE]\n\n');
     res.end();
   }
 }

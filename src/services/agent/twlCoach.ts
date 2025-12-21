@@ -104,6 +104,16 @@ export const runWorkflow = async (
       throw new Error(errorMsg);
     }
     
+    // Validate API key format
+    if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
+      const errorMsg = "OpenAI API key appears to be invalid (should start with 'sk-')";
+      console.error("[TWL Coach] ❌", errorMsg);
+      if (onStream) {
+        onStream({ type: "progress", content: `❌ ${errorMsg}` });
+      }
+      throw new Error(errorMsg);
+    }
+    
     // Create conversation input with ONLY the current message
     // Agent Builder maintains history internally via workflow state
     const conversationHistory: AgentInputItem[] = [
@@ -114,7 +124,8 @@ export const runWorkflow = async (
     
     console.log("[TWL Coach] 🔧 Runner configuration:", {
       workflowId,
-      messageLength: workflow.input_as_text.length
+      messageLength: workflow.input_as_text.length,
+      apiKeyValid: process.env.OPENAI_API_KEY.startsWith('sk-')
     });
     
     const runner = new Runner({
@@ -195,15 +206,31 @@ export const runWorkflow = async (
       
       // Check for common error types
       if (error instanceof Error) {
-        if (error.message.includes("API key")) {
+        if (error.message.includes("API key") || error.message.includes("401") || error.message.includes("authentication")) {
           console.error("[TWL Coach] 🔑 API Key Error - Check your OPENAI_API_KEY environment variable");
-        } else if (error.message.includes("workflow")) {
+          const helpfulMsg = "Authentication failed. Please verify your OpenAI API key is correct and has sufficient credits.";
+          if (onStream) {
+            onStream({ type: "progress", content: `❌ ${helpfulMsg}` });
+          }
+          throw new Error(helpfulMsg);
+        } else if (error.message.includes("workflow") || error.message.includes("not found")) {
           console.error("[TWL Coach] 🔄 Workflow Error - Check your OPENAI_AGENT_ID_TWL_COACH configuration");
-        } else if (error.message.includes("network") || error.message.includes("fetch")) {
+          const helpfulMsg = "Workflow not found. Please verify your workflow ID in OpenAI Agent Builder.";
+          if (onStream) {
+            onStream({ type: "progress", content: `❌ ${helpfulMsg}` });
+          }
+          throw new Error(helpfulMsg);
+        } else if (error.message.includes("network") || error.message.includes("fetch") || error.message.includes("ECONNREFUSED")) {
           console.error("[TWL Coach] 🌐 Network Error - Check your internet connection and OpenAI API status");
+          const helpfulMsg = "Network error. Please check your internet connection and try again.";
+          if (onStream) {
+            onStream({ type: "progress", content: `❌ ${helpfulMsg}` });
+          }
+          throw new Error(helpfulMsg);
         }
       }
       
+      // Generic error handling
       if (onStream) {
         onStream({
           type: "progress",
