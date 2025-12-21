@@ -637,7 +637,7 @@ export const runWorkflow = async (workflow: WorkflowInput, onStream?: StreamCall
 
     // 2. Route to appropriate coach
     let finalResult: any;
-    let selectedCoach: Agent;
+    let selectedCoach: Agent<any, any>;
 
     switch (category) {
         case "Meditation":
