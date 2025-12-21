@@ -750,8 +750,11 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
     const lastItem = conversationHistory[conversationHistory.length - 1];
     let finalText = "";
     
-    if (lastItem && lastItem.content && Array.isArray(lastItem.content)) {
-      const outputPart = lastItem.content.find((c: any) => c.type === "output_text");
+    // Cast to any to avoid TS union type errors since we know the structure
+    const item = lastItem as any;
+    
+    if (item && item.content && Array.isArray(item.content)) {
+      const outputPart = item.content.find((c: any) => c.type === "output_text");
       if (outputPart) {
         finalText = (outputPart as any).text || "";
       }
