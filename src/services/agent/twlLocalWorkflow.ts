@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
+import { Agent, AgentInputItem, Runner, withTrace, setDefaultOpenAIKey } from "@openai/agents";
 
 // ============================================================================
 // API KEY VALIDATION
@@ -17,6 +17,9 @@ if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
   console.error("❌ OPENAI_API_KEY appears invalid (should start with 'sk-')");
   throw new Error("Invalid OPENAI_API_KEY format");
 }
+
+// Set the API key globally for the SDK
+setDefaultOpenAIKey(process.env.OPENAI_API_KEY);
 
 // Log successful configuration (redacted)
 const keyPrefix = process.env.OPENAI_API_KEY.substring(0, 10);
@@ -629,10 +632,8 @@ export const runWorkflow = async (workflow: LocalWorkflowInput) => {
       throw new Error("conversationHistory is required and cannot be empty");
     }
 
-    // ✅ PASS API KEY TO RUNNER HERE
-    const runner = new Runner({
-      apiKey: process.env.OPENAI_API_KEY
-    });
+    // Runner execution uses the global API key set above
+    const runner = new Runner({});
 
     // Use the LAST user message text as classifier input
     const lastItem = conversationHistory[conversationHistory.length - 1] as any;
