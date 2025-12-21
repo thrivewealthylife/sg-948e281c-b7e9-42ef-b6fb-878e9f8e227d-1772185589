@@ -2,30 +2,6 @@ import { z } from "zod";
 import { Agent, AgentInputItem, Runner, withTrace, setDefaultOpenAIKey } from "@openai/agents";
 
 // ============================================================================
-// API KEY VALIDATION
-// ============================================================================
-
-// Validate that OPENAI_API_KEY is available
-if (!process.env.OPENAI_API_KEY) {
-  console.error("❌ OPENAI_API_KEY is not set in environment variables");
-  console.error("📝 Please add OPENAI_API_KEY=sk-... to your .env.local file");
-  throw new Error("OPENAI_API_KEY is required for TWL AI Coach agents");
-}
-
-// Validate API key format
-if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
-  console.error("❌ OPENAI_API_KEY appears invalid (should start with 'sk-')");
-  throw new Error("Invalid OPENAI_API_KEY format");
-}
-
-// Set the API key globally for the SDK
-setDefaultOpenAIKey(process.env.OPENAI_API_KEY);
-
-// Log successful configuration (redacted)
-const keyPrefix = process.env.OPENAI_API_KEY.substring(0, 10);
-console.log(`[TWL Local Workflow] ✅ OpenAI API key configured: ${keyPrefix}...`);
-
-// ============================================================================
 // SCHEMAS
 // ============================================================================
 
@@ -626,6 +602,35 @@ export type LocalWorkflowInput = {
  */
 export const runWorkflow = async (workflow: LocalWorkflowInput) => {
   return await withTrace("TWL AI Coach (Local TS Workflow)", async () => {
+    // ============================================================================
+    // API KEY VALIDATION (Runtime - only runs server-side)
+    // ============================================================================
+    
+    // Validate that OPENAI_API_KEY is available
+    if (!process.env.OPENAI_API_KEY) {
+      const errorMsg = "OpenAI API key is missing. Please add OPENAI_API_KEY=sk-... to your .env.local file";
+      console.error("❌", errorMsg);
+      throw new Error(errorMsg);
+    }
+
+    // Validate API key format
+    if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
+      const errorMsg = "OpenAI API key appears invalid (should start with 'sk-')";
+      console.error("❌", errorMsg);
+      throw new Error(errorMsg);
+    }
+
+    // Set the API key globally for the SDK
+    setDefaultOpenAIKey(process.env.OPENAI_API_KEY);
+
+    // Log successful configuration (redacted)
+    const keyPrefix = process.env.OPENAI_API_KEY.substring(0, 10);
+    console.log(`[TWL Local Workflow] ✅ OpenAI API key configured: ${keyPrefix}...`);
+    
+    // ============================================================================
+    // WORKFLOW EXECUTION
+    // ============================================================================
+    
     const conversationHistory = workflow.conversationHistory;
 
     if (!conversationHistory || conversationHistory.length === 0) {
