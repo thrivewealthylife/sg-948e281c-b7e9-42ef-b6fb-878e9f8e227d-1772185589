@@ -5,286 +5,91 @@
  * Zero complexity - just message passing.
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { type AgentInputItem } from "@openai/agents";
+import { runWorkflow as runLocalWorkflow, type LocalWorkflowInput } from "@/services/agent/twlLocalWorkflow";
 
-export interface AgentMessage {
-  role: "user" | "assistant";
-  content: string;
-}
-
-export interface AgentChatResponse {
-  message: string;
-  error?: string;
-}
-
-export interface AgentWorkflowEvent {
-  type: "reasoning" | "tool" | "status" | "final" | "error";
-  content: string;
+export type AgentWorkflowEvent = {
+  type: "reasoning" | "tool" | "status" | "error";
   step?: number;
-  tool?: string;
-}
+  content: string;
+};
 
 class AgentChatService {
-  private baseUrl = "/api/agent";
-  private conversationHistory: Map<string, AgentMessage[]> = new Map();
+  private histories: Map<string, AgentInputItem[]> = new Map();
 
-  private getHistory(userId: string): AgentMessage[] {
-    return this.conversationHistory.get(userId) || [];
+  private getHistory(userId: string): AgentInputItem[] {
+    if (!this.histories.has(userId)) {
+      this.histories.set(userId, []);
+    }
+    return this.histories.get(userId)!;
   }
 
   async sendMessageStream(
     message: string,
     userId: string,
-    onChunk: (chunk: string) => void,
+    onToken: (chunk: string) => void,
     onWorkflowEvent?: (event: AgentWorkflowEvent) => void
-  ): Promise<AgentChatResponse> {
+  ): Promise<{ message: string; error?: string }> {
     try {
-      // Get conversation history for context
-      let history = this.getHistory(userId);
-      
-      // Format history as Agent Builder expects: array of {role, content} objects
-      const conversationHistory = history.map((msg: AgentMessage) => ({
-        role: msg.role,
-        content: msg.content
-      }));
-      
-      // Add current message
-      conversationHistory.push({
-        role: 'user',
-        content: message
-      });
+      const history = this.getHistory(userId);
 
-      const response = await fetch('/api/agent/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: conversationHistory, // Send full history
-          userId
-        })
-      });
-
-      console.log("[AgentChat] 📥 Response status:", response.status);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("[AgentChat] ❌ API error:", {
-          status: response.status,
-          body: errorText
-        });
-        
-        return {
-          message: "I'm having trouble connecting right now. Please try again in a moment.",
-          error: `API error: ${response.status}`
-        };
-      }
-
-      console.log("[AgentChat] ✅ Stream connection established");
-
-      const reader = response.body?.getReader();
-      if (!reader) {
-        throw new Error("Response body is not readable");
-      }
-
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let fullResponse = "";
-      let chunkCount = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        
-        if (done) {
-          console.log("[AgentChat] ✅ Stream complete:", {
-            chunks: chunkCount,
-            length: fullResponse.length
-          });
-          break;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6).trim();
-            
-            if (data === "[DONE]") {
-              console.log("[AgentChat] ✅ Received [DONE] signal");
-              continue;
-            }
-            
-            try {
-              const parsed = JSON.parse(data);
-              
-              if (parsed.type === "reasoning" || parsed.type === "tool" || parsed.type === "status") {
-                console.log(`[AgentChat] 🔍 Workflow event:`, parsed.type, parsed.content?.substring(0, 50));
-                
-                if (onWorkflowEvent) {
-                  onWorkflowEvent({
-                    type: parsed.type,
-                    content: parsed.content,
-                    step: parsed.step,
-                    tool: parsed.tool
-                  });
-                }
-              } else if (parsed.type === "final") {
-                console.log("[AgentChat] ✅ Final response received:", parsed.content?.substring(0, 50));
-                const content = parsed.content || "";
-                chunkCount++;
-                fullResponse = content;
-                onChunk(content);
-              } else if (parsed.type === "error") {
-                console.error("[AgentChat] ❌ Agent error:", parsed.content);
-                if (onWorkflowEvent) {
-                  onWorkflowEvent({
-                    type: "error",
-                    content: parsed.content
-                  });
-                }
-              } else if (parsed.content) {
-                chunkCount++;
-                fullResponse += parsed.content;
-                onChunk(parsed.content);
-              }
-            } catch (e) {
-              console.warn("[AgentChat] ⚠️ Failed to parse line:", line);
-            }
-          }
-        }
-      }
-
-      history.push(
-        { role: "user", content: message },
-        { role: "assistant", content: fullResponse }
-      );
-      
-      if (history.length > 20) {
-        history = history.slice(-20);
-      }
-      
-      this.conversationHistory.set(userId, history);
-      
-      this.logMessage(userId, message, fullResponse).catch(console.error);
-      
-      return {
-        message: fullResponse
+      // Push new user message into history
+      const userItem: AgentInputItem = {
+        role: "user",
+        content: [{ type: "input_text", text: message }]
       };
-      
+      history.push(userItem);
+
+      onWorkflowEvent?.({
+        type: "status",
+        content: "Routing to TWL local TypeScript workflow..."
+      });
+
+      const workflowInput: LocalWorkflowInput = {
+        conversationHistory: history
+      };
+
+      const result = await runLocalWorkflow(workflowInput);
+
+      const assistantText = result.output_text || "";
+
+      const assistantItem: AgentInputItem = {
+        // minimal shape that satisfies the AgentInputItem union
+        type: "message",
+        status: "completed",
+        role: "assistant",
+        content: [{ type: "output_text", text: assistantText }]
+      } as AgentInputItem;
+      history.push(assistantItem);
+
+      if (assistantText) {
+        onToken(assistantText);
+      }
+
+      onWorkflowEvent?.({
+        type: "status",
+        content: "Local workflow completed."
+      });
+
+      return { message: assistantText };
     } catch (error) {
-      console.error("[AgentChat] ❌ Stream error:", error);
+      const messageText =
+        error instanceof Error ? error.message : "Unknown agent error";
+
+      onWorkflowEvent?.({
+        type: "error",
+        content: messageText
+      });
+
       return {
-        message: "Unable to connect. Please check your internet connection and try again.",
-        error: error instanceof Error ? error.message : "Unknown error"
+        message: "",
+        error: messageText
       };
     }
   }
 
-  async sendMessage(
-    message: string,
-    userId: string
-  ): Promise<AgentChatResponse> {
-    try {
-      let history = this.conversationHistory.get(userId) || [];
-      
-      const messages: AgentMessage[] = [
-        ...history.slice(-10),
-        { role: "user", content: message }
-      ];
-      
-      console.log("[AgentChat] 📤 Sending request:", {
-        url: `${this.baseUrl}/chat`,
-        messageCount: messages.length,
-        userId: userId.substring(0, 8)
-      });
-      
-      const response = await fetch(`${this.baseUrl}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          messages,
-          userId,
-          temperature: 0.7,
-          stream: false,
-        }),
-      });
-
-      console.log("[AgentChat] 📥 Response status:", response.status);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("[AgentChat] ❌ API error:", {
-          status: response.status,
-          body: errorText
-        });
-        
-        return {
-          message: "I'm having trouble connecting right now. Please try again in a moment.",
-          error: `API error: ${response.status}`
-        };
-      }
-
-      const data = await response.json();
-      const aiMessage = data.message || "I'm here to support you.";
-      
-      console.log("[AgentChat] ✅ Response received:", {
-        length: aiMessage.length
-      });
-      
-      history.push(
-        { role: "user", content: message },
-        { role: "assistant", content: aiMessage }
-      );
-      
-      if (history.length > 20) {
-        history = history.slice(-20);
-      }
-      
-      this.conversationHistory.set(userId, history);
-      
-      this.logMessage(userId, message, aiMessage).catch(console.error);
-      
-      return {
-        message: aiMessage
-      };
-      
-    } catch (error) {
-      console.error("[AgentChat] ❌ Error:", error);
-      return {
-        message: "Unable to connect. Please check your internet connection and try again.",
-        error: error instanceof Error ? error.message : "Unknown error"
-      };
-    }
-  }
-
-  clearHistory(userId: string): void {
-    this.conversationHistory.delete(userId);
-    console.log("[AgentChat] ✅ History cleared for user:", userId.substring(0, 8));
-  }
-
-  private async logMessage(
-    userId: string,
-    userMessage: string,
-    aiResponse: string
-  ): Promise<void> {
-    try {
-      await supabase.from("ai_coaching_sessions").insert({
-        user_id: userId,
-        user_message: userMessage,
-        ai_response: aiResponse,
-        session_date: new Date().toISOString(),
-        metadata: {
-          provider: "openai",
-          model: "agent",
-          service: "agent-chat-direct"
-        }
-      });
-    } catch (error) {
-      console.warn("[AgentChat] ⚠️ Failed to log message:", error);
-    }
+  clearHistory(userId: string) {
+    this.histories.delete(userId);
   }
 }
 

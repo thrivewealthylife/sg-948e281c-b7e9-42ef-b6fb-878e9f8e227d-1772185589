@@ -605,12 +605,16 @@ export const runWorkflow = async (workflow: LocalWorkflowInput) => {
     const runner = new Runner();
 
     // Use the LAST user message text as classifier input
-    const lastItem = conversationHistory[conversationHistory.length - 1];
+    const lastItem = conversationHistory[conversationHistory.length - 1] as any;
     let lastUserText = "";
 
-    if (lastItem.role === "user" && Array.isArray(lastItem.content)) {
-      const textPart = lastItem.content.find(
-        (c) => (c as any).type === "input_text"
+    if (
+      lastItem &&
+      lastItem.role === "user" &&
+      Array.isArray(lastItem.content)
+    ) {
+      const textPart = (lastItem.content as any[]).find(
+        (c) => c && (c as any).type === "input_text"
       ) as any;
       lastUserText = textPart?.text || "";
     }

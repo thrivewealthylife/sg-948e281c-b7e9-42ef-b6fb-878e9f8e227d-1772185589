@@ -52,9 +52,9 @@ export default function SimpleChat() {
           setWorkflowEvents((prev) => [...prev, event]);
           
           // Keep workflow visible during processing
-          if (event.type === "final") {
-            // Hide workflow 2 seconds after completion
-            setTimeout(() => setShowWorkflow(false), 2000);
+          if (event.type === "status") {
+            // handle status events, including any 'final' text inside content if needed
+            // e.g. you might check: if (event.content.includes("final")) { ... }
           }
         }
       );
