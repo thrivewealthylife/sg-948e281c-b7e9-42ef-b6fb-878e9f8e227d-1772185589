@@ -12,10 +12,6 @@ import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
 
 // Safe logging only - absolutely no throws at module load time
 console.log("[TWL Coach Init] 🔧 Configuration:", {
-  apiKeyPresent: !!process.env.OPENAI_API_KEY,
-  apiKeyPrefix: process.env.OPENAI_API_KEY
-    ? process.env.OPENAI_API_KEY.substring(0, 10) + "..."
-    : "missing",
   workflowId:
     process.env.OPENAI_AGENT_ID_TWL_COACH ||
     "wf_691bcec0b5a88190950b1b5e54f01d6e08f24c65846a4c8b",
