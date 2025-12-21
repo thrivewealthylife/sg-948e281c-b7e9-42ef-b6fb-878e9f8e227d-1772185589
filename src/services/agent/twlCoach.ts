@@ -30,7 +30,7 @@ const twlAiCoach = new Agent({
 });
 
 export type WorkflowInput = { 
-  input_as_text: string;
+  conversationHistory: AgentInputItem[];
 };
 
 export type WorkflowEvent = 
@@ -44,9 +44,9 @@ export type StreamCallback = (event: WorkflowEvent) => void;
  * Run the TWL AI Coach workflow with streaming support
  * 
  * Agent Builder maintains conversation state via workflow_id.
- * We only pass the current user message - Agent Builder handles history.
+ * We pass the FULL conversation history so the agent has complete context.
  * 
- * @param workflow - The workflow input containing the user's message
+ * @param workflow - The workflow input containing the full conversation history
  * @param onStream - Optional callback to receive streaming events
  */
 export const runWorkflow = async (
@@ -54,7 +54,16 @@ export const runWorkflow = async (
   onStream?: StreamCallback
 ) => {
   return await withTrace("TWL AI Coach", async () => {
-    console.log("[TWL Coach] 🚀 Starting workflow with input:", workflow.input_as_text.substring(0, 50));
+    const messageCount = workflow.conversationHistory.length;
+    const lastMessage = workflow.conversationHistory[messageCount - 1];
+    const lastMessageText = lastMessage.content[0].type === "input_text" 
+      ? lastMessage.content[0].text 
+      : "";
+    
+    console.log("[TWL Coach] 🚀 Starting workflow with conversation:", {
+      totalMessages: messageCount,
+      lastMessage: lastMessageText.substring(0, 50)
+    });
     
     // Validate API key at runtime
     if (!process.env.OPENAI_API_KEY) {
@@ -76,17 +85,11 @@ export const runWorkflow = async (
       throw new Error(errorMsg);
     }
     
-    // Create conversation input with ONLY the current message
-    // Agent Builder maintains history internally via workflow state
-    const conversationHistory: AgentInputItem[] = [
-      { role: "user", content: [{ type: "input_text", text: workflow.input_as_text }] }
-    ];
-    
     const workflowId = process.env.OPENAI_AGENT_ID_TWL_COACH || "wf_691bcec0b5a88190950b1b5e54f01d6e08f24c65846a4c8b";
     
     console.log("[TWL Coach] 🔧 Runner configuration:", {
       workflowId,
-      messageLength: workflow.input_as_text.length,
+      conversationLength: workflow.conversationHistory.length,
       apiKeyValid: process.env.OPENAI_API_KEY.startsWith('sk-')
     });
     
@@ -106,13 +109,13 @@ export const runWorkflow = async (
     }
 
     try {
-      console.log("[TWL Coach] 🔄 Running agent with OpenAI SDK...");
-      console.log("[TWL Coach] 📝 Conversation history:", JSON.stringify(conversationHistory, null, 2));
+      console.log("[TWL Coach] 🔄 Running agent with full conversation history...");
+      console.log("[TWL Coach] 📝 History length:", workflow.conversationHistory.length);
       
-      // Run agent - SDK handles streaming internally
+      // Run agent with FULL conversation history
       const twlAiCoachResultTemp = await runner.run(
         twlAiCoach,
-        conversationHistory
+        workflow.conversationHistory
       );
       
       console.log("[TWL Coach] ✅ Agent run completed");

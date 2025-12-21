@@ -35,30 +35,28 @@ class AgentChatService {
     onWorkflowEvent?: (event: AgentWorkflowEvent) => void
   ): Promise<AgentChatResponse> {
     try {
-      let history = this.conversationHistory.get(userId) || [];
+      // Get conversation history for context
+      const history = this.getHistory(userId);
       
-      const messages: AgentMessage[] = [
-        ...history.slice(-10),
-        { role: "user", content: message }
-      ];
+      // Format history as Agent Builder expects: array of {role, content} objects
+      const conversationHistory = history.map(msg => ({
+        role: msg.role,
+        content: msg.content
+      }));
       
-      console.log("[AgentChat] 🌊 Starting stream:", {
-        url: `${this.baseUrl}/chat`,
-        messageCount: messages.length,
-        userId: userId.substring(0, 8)
+      // Add current message
+      conversationHistory.push({
+        role: 'user',
+        content: message
       });
-      
-      const response = await fetch(`${this.baseUrl}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+
+      const response = await fetch('/api/agent/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages,
-          userId,
-          temperature: 0.7,
-          stream: true,
-        }),
+          messages: conversationHistory, // Send full history
+          userId
+        })
       });
 
       console.log("[AgentChat] 📥 Response status:", response.status);

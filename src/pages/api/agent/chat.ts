@@ -34,6 +34,17 @@ export default async function handler(
       userId: userId ? userId.substring(0, 8) : "anonymous"
     });
 
+    // Convert full conversation history to Agent Builder format
+    const conversationHistory: AgentInputItem[] = messages.map(msg => ({
+      role: msg.role === "user" ? "user" : "assistant",
+      content: [{ type: "input_text", text: msg.content }]
+    }));
+
+    console.log("[agent/chat] 📝 Prepared conversation history:", {
+      messageCount: conversationHistory.length,
+      lastMessage: messages[messages.length - 1].content.substring(0, 50) + "..."
+    });
+
     // Get the last message as current input
     const lastMessage = messages[messages.length - 1];
 
@@ -47,9 +58,9 @@ export default async function handler(
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
 
-    // Prepare workflow input
+    // Prepare workflow input with FULL conversation history
     const workflowInput: WorkflowInput = {
-      input_as_text: lastMessage.content
+      conversationHistory: conversationHistory
     };
 
     // Stream workflow execution
