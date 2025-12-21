@@ -1,12 +1,12 @@
 /**
- * AGENT CHAT SERVICE - CLEAN IMPLEMENTATION
+ * AGENT CHAT SERVICE - REMOTE WORKFLOW
  * 
- * Direct proxy to OpenAI Agent endpoint.
- * Zero complexity - just message passing.
+ * Routes to OpenAI Agent Builder workflow.
+ * Uses your configured agent from Agent Builder (no local TypeScript logic).
  */
 
 import { type AgentInputItem } from "@openai/agents";
-import { runWorkflow as runLocalWorkflow, type LocalWorkflowInput } from "@/services/agent/twlLocalWorkflow";
+import { runWorkflow, type WorkflowInput } from "@/services/agent/twlCoach";
 
 export type AgentWorkflowEvent = {
   type: "reasoning" | "tool" | "status" | "error";
@@ -42,19 +42,26 @@ class AgentChatService {
 
       onWorkflowEvent?.({
         type: "status",
-        content: "Routing to TWL local TypeScript workflow..."
+        content: "🌐 Connecting to OpenAI Agent Builder workflow..."
       });
 
-      const workflowInput: LocalWorkflowInput = {
+      const workflowInput: WorkflowInput = {
         conversationHistory: history
       };
 
-      const result = await runLocalWorkflow(workflowInput);
+      // Call remote workflow (OpenAI Agent Builder)
+      const result = await runWorkflow(workflowInput, (event) => {
+        // Map workflow events to our format
+        onWorkflowEvent?.({
+          type: event.type as "reasoning" | "tool_use" | "progress",
+          content: event.content
+        });
+      });
 
       const assistantText = result.output_text || "";
 
+      // Store assistant response in history
       const assistantItem: AgentInputItem = {
-        // minimal shape that satisfies the AgentInputItem union
         type: "message",
         status: "completed",
         role: "assistant",
@@ -62,13 +69,20 @@ class AgentChatService {
       } as AgentInputItem;
       history.push(assistantItem);
 
+      // Stream the response token by token for smooth UI
       if (assistantText) {
-        onToken(assistantText);
+        // Simulate streaming for better UX (since remote workflow returns full response)
+        const words = assistantText.split(" ");
+        for (const word of words) {
+          onToken(word + " ");
+          // Small delay to simulate streaming
+          await new Promise(resolve => setTimeout(resolve, 30));
+        }
       }
 
       onWorkflowEvent?.({
         type: "status",
-        content: "Local workflow completed."
+        content: "✅ Agent Builder workflow completed successfully"
       });
 
       return { message: assistantText };
@@ -76,9 +90,11 @@ class AgentChatService {
       const messageText =
         error instanceof Error ? error.message : "Unknown agent error";
 
+      console.error("[Agent Chat Service] Error:", messageText);
+
       onWorkflowEvent?.({
         type: "error",
-        content: messageText
+        content: `❌ ${messageText}`
       });
 
       return {
@@ -90,6 +106,7 @@ class AgentChatService {
 
   clearHistory(userId: string) {
     this.histories.delete(userId);
+    console.log(`[Agent Chat Service] Cleared history for user: ${userId}`);
   }
 }
 
