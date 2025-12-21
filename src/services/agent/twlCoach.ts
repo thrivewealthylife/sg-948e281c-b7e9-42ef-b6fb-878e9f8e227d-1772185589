@@ -10,16 +10,12 @@ import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
  * in OpenAI Agent Builder. This code only handles the workflow execution.
  */
 
-// Validate OpenAI API key is available
-if (!process.env.OPENAI_API_KEY) {
-  console.error("❌ OPENAI_API_KEY is not configured in environment variables");
-  throw new Error("OpenAI API key is required for TWL AI Coach");
-}
-
-// Log configuration for debugging
+// Safe logging only - no throws at module load time
 console.log("[TWL Coach Init] 🔧 Configuration:", {
   apiKeyPresent: !!process.env.OPENAI_API_KEY,
-  apiKeyPrefix: process.env.OPENAI_API_KEY?.substring(0, 10) + "...",
+  apiKeyPrefix: process.env.OPENAI_API_KEY
+    ? process.env.OPENAI_API_KEY.substring(0, 10) + "..."
+    : "missing",
   workflowId: process.env.OPENAI_AGENT_ID_TWL_COACH || "wf_691bcec0b5a88190950b1b5e54f01d6e08f24c65846a4c8b",
   nodeEnv: process.env.NODE_ENV
 });
