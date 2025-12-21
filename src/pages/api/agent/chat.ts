@@ -36,10 +36,20 @@ export default async function handler(
     });
 
     // Convert full conversation history to Agent Builder format
-    const conversationHistory: AgentInputItem[] = messages.map(msg => ({
-      role: msg.role === "user" ? "user" : "assistant",
-      content: [{ type: "input_text", text: msg.content }]
-    }));
+    const conversationHistory: AgentInputItem[] = messages.map(msg => {
+      if (msg.role === "user") {
+        return {
+          role: "user",
+          content: [{ type: "input_text", text: msg.content }]
+        };
+      } else {
+        return {
+          role: "assistant",
+          status: "completed",
+          content: [{ type: "output_text", text: msg.content }]
+        };
+      }
+    });
 
     console.log("[agent/chat] 📝 Prepared conversation history:", {
       messageCount: conversationHistory.length,
