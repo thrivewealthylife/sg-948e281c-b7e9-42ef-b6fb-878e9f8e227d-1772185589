@@ -596,20 +596,17 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
     // RUNTIME API KEY VALIDATION (only runs server-side when function is called)
     // ============================================================================
     
-    // Validate that OPENAI_API_KEY is available
-    if (!process.env.OPENAI_API_KEY) {
-      const errorMsg = "OpenAI API key is missing. Please add OPENAI_API_KEY to your .env.local file";
-      console.error("❌", errorMsg);
-      throw new Error(errorMsg);
+    // Only validate on server-side (not in browser)
+    if (typeof window === 'undefined') {
+      if (!process.env.OPENAI_API_KEY) {
+        throw new Error("OpenAI API key is missing. Please add OPENAI_API_KEY to your .env.local file");
+      }
+      
+      if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
+        throw new Error("OpenAI API key appears invalid (should start with 'sk-')");
+      }
     }
-
-    // Validate API key format
-    if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
-      const errorMsg = "OpenAI API key appears invalid (should start with 'sk-')";
-      console.error("❌", errorMsg);
-      throw new Error(errorMsg);
-    }
-
+    
     // Set the API key globally for the SDK
     setDefaultOpenAIKey(process.env.OPENAI_API_KEY);
 
