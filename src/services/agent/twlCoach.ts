@@ -19,6 +19,9 @@ export type StreamCallback = (event: WorkflowEvent) => void;
 // SCHEMAS (From TWL_agent_json.txt)
 // ============================================================================
 
+// Remove any top-level API key validation here
+// API key validation will happen inside runWorkflow at runtime
+
 const TwlMeditationCoachSchema = z.object({ 
   title: z.string(), 
   subtitle: z.string(), 
@@ -595,6 +598,21 @@ REMINDER: Your main goal is to remain relaxed, empathic, and genuine—just as y
 
 export const runWorkflow = async (workflow: WorkflowInput, onStream?: StreamCallback) => {
   return await withTrace("TWL AI Coach", async () => {
+    
+    // ============================================================================
+    // RUNTIME API KEY VALIDATION (only runs server-side when function is called)
+    // ============================================================================
+    
+    // Only validate on server-side (not in browser)
+    if (typeof window === 'undefined') {
+      if (!process.env.OPENAI_API_KEY) {
+        throw new Error("OpenAI API key is missing. Please add OPENAI_API_KEY to your .env.local file");
+      }
+      
+      if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
+        throw new Error("OpenAI API key appears invalid (should start with 'sk-')");
+      }
+    }
     
     // Setup runner
     const runner = new Runner({
