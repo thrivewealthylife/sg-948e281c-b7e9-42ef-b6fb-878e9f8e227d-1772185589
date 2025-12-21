@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
+import { Agent, AgentInputItem, Runner, withTrace, setDefaultOpenAIKey } from "@openai/agents";
 
 // ============================================================================
 // SCHEMAS (From your agent)
@@ -591,6 +591,32 @@ type WorkflowInput = {
 
 export const runWorkflow = async (workflow: WorkflowInput) => {
   return await withTrace("TWL AI Coach", async () => {
+    
+    // ============================================================================
+    // RUNTIME API KEY VALIDATION (only runs server-side when function is called)
+    // ============================================================================
+    
+    // Validate that OPENAI_API_KEY is available
+    if (!process.env.OPENAI_API_KEY) {
+      const errorMsg = "OpenAI API key is missing. Please add OPENAI_API_KEY to your .env.local file";
+      console.error("❌", errorMsg);
+      throw new Error(errorMsg);
+    }
+
+    // Validate API key format
+    if (!process.env.OPENAI_API_KEY.startsWith('sk-')) {
+      const errorMsg = "OpenAI API key appears invalid (should start with 'sk-')";
+      console.error("❌", errorMsg);
+      throw new Error(errorMsg);
+    }
+
+    // Set the API key globally for the SDK
+    setDefaultOpenAIKey(process.env.OPENAI_API_KEY);
+
+    // Log successful configuration (redacted)
+    const keyPrefix = process.env.OPENAI_API_KEY.substring(0, 10);
+    console.log(`[TWL Agent] ✅ OpenAI API key configured: ${keyPrefix}...`);
+    
     const state = {};
     const conversationHistory: AgentInputItem[] = [
       { role: "user", content: [{ type: "input_text", text: workflow.input_as_text }] }
