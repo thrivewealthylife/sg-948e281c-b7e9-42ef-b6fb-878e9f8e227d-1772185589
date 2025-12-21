@@ -52,8 +52,18 @@ class AgentChatService {
       // Call remote workflow (OpenAI Agent Builder)
       const result = await runWorkflow(workflowInput, (event) => {
         // Map workflow events to our format
+        let type: "reasoning" | "tool" | "status" | "error" = "status";
+        
+        if (event.type === "reasoning") {
+          type = "reasoning";
+        } else if (event.type === "tool_use") {
+          type = "tool";
+        } else if (event.type === "progress") {
+          type = "status";
+        }
+
         onWorkflowEvent?.({
-          type: event.type as "reasoning" | "tool_use" | "progress",
+          type,
           content: event.content
         });
       });
