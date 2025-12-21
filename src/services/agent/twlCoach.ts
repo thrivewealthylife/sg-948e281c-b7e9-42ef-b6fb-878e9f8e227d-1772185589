@@ -61,7 +61,7 @@ export const runWorkflow = async (
       lastMessage: lastMessageText.substring(0, 50)
     });
     
-    // Validate API key at runtime
+    // Validate API key at runtime (server-side only)
     if (!process.env.OPENAI_API_KEY) {
       const errorMsg = "OpenAI API key is missing. Please check your environment variables.";
       console.error("[TWL Coach] ❌", errorMsg);
