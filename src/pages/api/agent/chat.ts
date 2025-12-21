@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { runWorkflow, type WorkflowInput } from "@/services/agent/twlCoach";
+import { AgentInputItem } from "@openai/agents";
 
 /**
  * OPENAI AGENTS SDK ENDPOINT

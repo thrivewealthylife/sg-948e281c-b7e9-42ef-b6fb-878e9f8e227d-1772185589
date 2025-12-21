@@ -55,8 +55,8 @@ export const runWorkflow = async (
 ) => {
   return await withTrace("TWL AI Coach", async () => {
     const messageCount = workflow.conversationHistory.length;
-    const lastMessage = workflow.conversationHistory[messageCount - 1];
-    const lastMessageText = lastMessage.content[0].type === "input_text" 
+    const lastMessage = workflow.conversationHistory[messageCount - 1] as any;
+    const lastMessageText = lastMessage?.content?.[0]?.type === "input_text" 
       ? lastMessage.content[0].text 
       : "";
     

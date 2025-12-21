@@ -28,6 +28,10 @@ class AgentChatService {
   private baseUrl = "/api/agent";
   private conversationHistory: Map<string, AgentMessage[]> = new Map();
 
+  private getHistory(userId: string): AgentMessage[] {
+    return this.conversationHistory.get(userId) || [];
+  }
+
   async sendMessageStream(
     message: string,
     userId: string,
@@ -36,10 +40,10 @@ class AgentChatService {
   ): Promise<AgentChatResponse> {
     try {
       // Get conversation history for context
-      const history = this.getHistory(userId);
+      let history = this.getHistory(userId);
       
       // Format history as Agent Builder expects: array of {role, content} objects
-      const conversationHistory = history.map(msg => ({
+      const conversationHistory = history.map((msg: AgentMessage) => ({
         role: msg.role,
         content: msg.content
       }));
