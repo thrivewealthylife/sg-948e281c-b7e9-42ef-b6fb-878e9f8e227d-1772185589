@@ -1,0 +1,192 @@
+react-dom.development.js:29895 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [UAC Provider] Cleaning up auth listener...
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [Vercel Speed Insights] Debug mode is enabled by default in development. No requests will be sent to the server.
+3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/:1 Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner.
+forward-logs-shared.ts:95 [Universal Auth] 🚀 Starting OPTIMIZED initialization...
+forward-logs-shared.ts:95 [UAC] State updated: Object
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [Universal Auth] Already initializing, waiting...
+forward-logs-shared.ts:95 [PWA] Service Worker registered: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/
+forward-logs-shared.ts:95 [PWA] Service Worker registered: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/
+forward-logs-shared.ts:95 [Universal Auth] ✅ Session verified
+forward-logs-shared.ts:95 [Universal Auth] 📦 Fetching fresh profile...
+forward-logs-shared.ts:95 [ProfileService] 🔍 Looking up profile for userId: 86a26ae5-178d-4491-b4f1-540c9af8026d
+forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+forward-logs-shared.ts:95 [ProfileService] ✅ Profile found by UUID Object
+forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+forward-logs-shared.ts:95 [ProfileService] ⚡ Admin profile already correct, skipping repair
+forward-logs-shared.ts:95 [Universal Auth] ✅ Fresh profile loaded
+forward-logs-shared.ts:95 [UAC] State updated: Object
+forward-logs-shared.ts:95 [UAC] 💾 Saved auth state to localStorage
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [Universal Auth] ✅ Initialization complete
+forward-logs-shared.ts:95 [Auth] Initialized in background
+forward-logs-shared.ts:95 [Auth] Initialized in background
+forward-logs-shared.ts:95 [ProfileService] 📥 Raw tts_preferences from DB: Object
+forward-logs-shared.ts:95 [ProfileService] 📥 Retrieved preferences from DB: Object
+forward-logs-shared.ts:95 [HMR] connected
+forward-logs-shared.ts:95 [TTS] 🎤 ========== TTS STREAMING SERVICE INITIALIZED ==========
+forward-logs-shared.ts:95 [TTS] 📡 Subscribing to voice event bus...
+forward-logs-shared.ts:95 [TTS] ✅ Event subscriptions complete
+forward-logs-shared.ts:95 [TTS] 🎙️ Default voice ID: EXAVITQu4vr4xnSDxMaL
+forward-logs-shared.ts:95 [AudioPlayback] 🎧 ========== SERVICE INITIALIZED ==========
+forward-logs-shared.ts:95 [AudioPlayback] 🎧 Event listeners attached
+forward-logs-shared.ts:95 [Voice Selection] 🎬 Initializing with: Object
+forward-logs-shared.ts:95 [Voice Selection] 📥 Loading voices from voice_profiles table...
+forward-logs-shared.ts:95 [Vercel Speed Insights] [vitals] Object
+forward-logs-shared.ts:95 [AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...
+forward-logs-shared.ts:95 [AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice: default
+forward-logs-shared.ts:95 [Orchestrator] 🎬 Initializing services...
+forward-logs-shared.ts:95 [Orchestrator] ⏳ Loading voice personas from database...
+forward-logs-shared.ts:95 [AI Voice] User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
+forward-logs-shared.ts:95 [Orchestrator] 👤 User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
+forward-logs-shared.ts:95 [AI Coach] 🧹 Orchestrator Lifecycle: Cleaning up
+forward-logs-shared.ts:95 [Orchestrator] 🧹 Cleaning up...
+forward-logs-shared.ts:95 [Orchestrator] 🛑 Stopping conversation...
+forward-logs-shared.ts:95 [AudioCapture] Stop requested. isRecording: false mediaRecorder: false
+forward-logs-shared.ts:95 [AudioCapture] Nothing to stop - already inactive
+warn @ forward-logs-shared.ts:95
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 STOP (public) called
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 ========== HANDLE STOP ==========
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 Was playing: false
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 Queue had: 0 items
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 Playback stopped and queue cleared
+forward-logs-shared.ts:95 [VoiceEventBus] playback.stopped 
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 ========== HANDLE STOP ==========
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 Was playing: false
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 Queue had: 0 items
+forward-logs-shared.ts:95 [AudioPlayback] 🛑 Playback stopped and queue cleared
+forward-logs-shared.ts:95 [VoiceEventBus] conversation.stopped 
+forward-logs-shared.ts:95 [AI Voice] ❌ DISABLED - Conversation stopped
+forward-logs-shared.ts:95 [VoiceEventBus] state.changed ✓
+forward-logs-shared.ts:95 [AI Voice] 🔄 State changed: Object
+forward-logs-shared.ts:95 [AI Voice] ⏸️ Idle - staying disabled
+forward-logs-shared.ts:95 [Orchestrator] ✅ Conversation stopped
+forward-logs-shared.ts:95 [VoiceEventBus] history.cleared 
+forward-logs-shared.ts:95 [Orchestrator] 🧹 History cleared
+forward-logs-shared.ts:95 [Orchestrator] ✅ Cleanup complete
+forward-logs-shared.ts:95 [AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...
+forward-logs-shared.ts:95 [AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice: default
+forward-logs-shared.ts:95 [Orchestrator] 🎬 Initializing services...
+forward-logs-shared.ts:95 [Orchestrator] ⏳ Loading voice personas from database...
+forward-logs-shared.ts:95 [AI Voice] User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
+forward-logs-shared.ts:95 [Orchestrator] 👤 User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
+forward-logs-shared.ts:95 [Voice Selection] ✅ Loaded 3 voices from voice_profiles
+forward-logs-shared.ts:95 [Voice Selection] 🎤 Loaded voice: Object
+forward-logs-shared.ts:95 [Voice Selection] 🎤 Loaded voice: Object
+forward-logs-shared.ts:95 [Voice Selection] 🎤 Loaded voice: Object
+forward-logs-shared.ts:95 [Voice Selection] ✅ Found voice: Female Coach
+forward-logs-shared.ts:95 [Voice Selection] ✅ Using default persona: Female Coach
+forward-logs-shared.ts:95 [Voice Selection] ✅ Initialization complete
+forward-logs-shared.ts:95 [Orchestrator] ✅ Voice personas loaded
+forward-logs-shared.ts:95 [Orchestrator] 🔄 No voice ID provided, using language/gender
+forward-logs-shared.ts:95 [Orchestrator] 🎙️ Voice persona loaded: Object
+forward-logs-shared.ts:95 [TTS] 🎙️ Voice ID set: Atp5cNFg1Wj5gyKD7HWV
+forward-logs-shared.ts:95 [Orchestrator] ✅ TTS configured with voice ID: Atp5cNFg1Wj5gyKD7HWV
+forward-logs-shared.ts:95 [VoiceConfig] 🔍 Fetching context settings from DB: general
+forward-logs-shared.ts:95 [Orchestrator] ✅ Voice personas loaded
+forward-logs-shared.ts:95 [Orchestrator] 🔄 No voice ID provided, using language/gender
+forward-logs-shared.ts:95 [Orchestrator] 🎙️ Voice persona loaded: Object
+forward-logs-shared.ts:95 [TTS] 🎙️ Voice ID set: Atp5cNFg1Wj5gyKD7HWV
+forward-logs-shared.ts:95 [Orchestrator] ✅ TTS configured with voice ID: Atp5cNFg1Wj5gyKD7HWV
+forward-logs-shared.ts:95 [VoiceConfig] 🔍 Fetching context settings from DB: general
+forward-logs-shared.ts:95 [VoiceConfig] ✅ Settings loaded from DB: Object
+forward-logs-shared.ts:95 [VoiceConfig] 📊 Final settings with fallback applied: Object
+forward-logs-shared.ts:95 [TTS] 🎚️ Context settings updated: Object
+forward-logs-shared.ts:95 [Orchestrator] ✅ TTS context settings applied: Object
+forward-logs-shared.ts:95 [Orchestrator] 🎧 Event listeners configured
+forward-logs-shared.ts:95 [Orchestrator] ✅ Initialized
+forward-logs-shared.ts:95 [AI Coach] ✅ Orchestrator Lifecycle: Ready
+forward-logs-shared.ts:95 [VoiceConfig] 📦 Returning cached settings for general: Object
+forward-logs-shared.ts:95 [TTS] 🎚️ Context settings updated: Object
+forward-logs-shared.ts:95 [VoiceEventBus] pillar.switched ✓
+forward-logs-shared.ts:95 [AI Coach] Context switched: general
+forward-logs-shared.ts:95 [Orchestrator] 🎯 Context switched: Object
+forward-logs-shared.ts:95 [VoiceConfig] ✅ Settings loaded from DB: Object
+forward-logs-shared.ts:95 [VoiceConfig] 📊 Final settings with fallback applied: Object
+forward-logs-shared.ts:95 [TTS] 🎚️ Context settings updated: Object
+forward-logs-shared.ts:95 [Orchestrator] ✅ TTS context settings applied: Object
+forward-logs-shared.ts:95 [Orchestrator] 🎧 Event listeners configured
+forward-logs-shared.ts:95 [Orchestrator] ✅ Initialized
+forward-logs-shared.ts:95 [AI Coach] ✅ Orchestrator Lifecycle: Ready
+forward-logs-shared.ts:95 [VoiceConfig] 📦 Returning cached settings for general: Object
+forward-logs-shared.ts:95 [TTS] 🎚️ Context settings updated: Object
+forward-logs-shared.ts:95 [VoiceEventBus] pillar.switched ✓
+forward-logs-shared.ts:95 [AI Coach] Context switched: general
+forward-logs-shared.ts:95 [Orchestrator] 🎯 Context switched: Object
+ai-coach.tsx:283 [AI Coach] Voice active: false
+ai-coach.tsx:313 [AI Coach] 🌊 Starting simple chat stream...
+simpleChatService.ts:96 [SimpleChat] 🌊 Starting AI Gateway stream: {url: '/api/ai/chat', messageCount: 2, userId: '86a26ae5'}
+forward-logs-shared.ts:95 [Fast Refresh] rebuilding
+forward-logs-shared.ts:95 [Fast Refresh] done in 118ms
+simpleChatService.ts:104  POST https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/api/ai/chat 404 (Not Found)
+sendMessageStream @ simpleChatService.ts:104
+AICoachPage.useCallback[handleSendMessage] @ ai-coach.tsx:314
+onSend @ ai-coach.tsx:817
+handleKeyDown @ ChatComposer.tsx:43
+callCallback @ react-dom.development.js:4164
+invokeGuardedCallbackDev @ react-dom.development.js:4213
+invokeGuardedCallback @ react-dom.development.js:4277
+invokeGuardedCallbackAndCatchFirstError @ react-dom.development.js:4291
+executeDispatch @ react-dom.development.js:9041
+processDispatchQueueItemsInOrder @ react-dom.development.js:9073
+processDispatchQueue @ react-dom.development.js:9086
+dispatchEventsForPlugins @ react-dom.development.js:9097
+(anonymous) @ react-dom.development.js:9288
+batchedUpdates$1 @ react-dom.development.js:26179
+batchedUpdates @ react-dom.development.js:3991
+dispatchEventForPluginEventSystem @ react-dom.development.js:9287
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
+dispatchEvent @ react-dom.development.js:6457
+dispatchDiscreteEvent @ react-dom.development.js:6430
+simpleChatService.ts:117 [SimpleChat] 📥 Stream status: 404
+simpleChatService.ts:120 [SimpleChat] ❌ API error: {status: 404, statusText: '', body: '<!DOCTYPE html><html lang="en" dir="ltr"><head><st…":false,"scriptLoader":[]}\x3C/script></body></html>'}body: "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><style data-next-hide-fouc=\"true\">body{display:none}</style><noscript data-next-hide-fouc=\"true\"><style>body{display:block}</style></noscript><meta charSet=\"utf-8\" data-next-head=\"\"/><meta name=\"viewport\" content=\"width=device-width\" data-next-head=\"\"/><link rel=\"icon\" href=\"/favicon.ico\" data-next-head=\"\"/><meta property=\"og:title\" content=\"Thrive Wealthy Life\" data-next-head=\"\"/><meta property=\"og:description\" content=\"\" data-next-head=\"\"/><meta property=\"og:image\" content=\"/og-image.png\" data-next-head=\"\"/><meta name=\"twitter:card\" content=\"summary_large_image\" data-next-head=\"\"/><meta name=\"twitter:title\" content=\"Thrive Wealthy Life\" data-next-head=\"\"/><meta name=\"twitter:description\" content=\"\" data-next-head=\"\"/><meta name=\"twitter:image\" content=\"/og-image.png\" data-next-head=\"\"/><title data-next-head=\"\">404 - Page Not Found</title><meta name=\"description\" content=\"Page not found\" data-next-head=\"\"/><link rel=\"icon\" href=\"/favicon.ico\" data-next-head=\"\"/><link rel=\"icon\" type=\"image/svg+xml\" href=\"/TWL-Favicon.svg\"/><link rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico\"/><meta name=\"application-name\" content=\"Thrive Wealthy Life\"/><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"/><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\"/><meta name=\"apple-mobile-web-app-title\" content=\"TWL\"/><meta name=\"mobile-web-app-capable\" content=\"yes\"/><meta name=\"theme-color\" content=\"#10b981\"/><meta name=\"msapplication-TileColor\" content=\"#10b981\"/><meta name=\"msapplication-tap-highlight\" content=\"no\"/><link rel=\"manifest\" href=\"/manifest.json\"/><link rel=\"apple-touch-icon\" href=\"/TWL-Favicon.svg\"/><link rel=\"apple-touch-icon\" sizes=\"152x152\" href=\"/TWL-Favicon.svg\"/><link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"/TWL-Favicon.svg\"/><link rel=\"apple-touch-icon\" sizes=\"167x167\" href=\"/TWL-Favicon.svg\"/><link rel=\"apple-touch-startup-image\" media=\"screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)\" href=\"/TWL-Favicon.svg\"/><link rel=\"apple-touch-startup-image\" media=\"screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)\" href=\"/TWL-Favicon.svg\"/><link rel=\"apple-touch-startup-image\" media=\"screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)\" href=\"/TWL-Favicon.svg\"/><link rel=\"apple-touch-startup-image\" media=\"screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)\" href=\"/TWL-Favicon.svg\"/><link rel=\"apple-touch-startup-image\" media=\"screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)\" href=\"/TWL-Favicon.svg\"/><meta name=\"description\" content=\"Transform your life through holistic personal growth, mindfulness, and wealth consciousness. Your complete wellness companion for thriving in all areas of life.\"/><meta name=\"keywords\" content=\"wellness, mindfulness, personal growth, meditation, gratitude, habits, wealth consciousness, holistic health, mental wellness, life transformation\"/><meta property=\"og:type\" content=\"website\"/><meta property=\"og:title\" content=\"Thrive Wealthy Life - Transform Your Mindset\"/><meta property=\"og:description\" content=\"Transform your life through holistic personal growth, mindfulness, and wealth consciousness.\"/><meta property=\"og:site_name\" content=\"Thrive Wealthy Life\"/><meta property=\"og:image\" content=\"/Screenshot_2025-11-28_220536.png\"/><meta name=\"twitter:card\" content=\"summary_large_image\"/><meta name=\"twitter:title\" content=\"Thrive Wealthy Life\"/><meta name=\"twitter:description\" content=\"Transform your life through holistic personal growth and mindfulness.\"/><meta name=\"twitter:image\" content=\"/Screenshot_2025-11-28_220536.png\"/><link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"/><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin=\"anonymous\"/><link rel=\"preload\" href=\"/_next/static/chunks/src_styles_globals_5bb75e7e.css\" as=\"style\"/><link rel=\"stylesheet\" href=\"/_next/static/chunks/src_styles_globals_5bb75e7e.css\" data-n-g=\"\"/><noscript data-n-css=\"\"></noscript><script src=\"/_next/static/chunks/%5Broot-of-the-server%5D__bc173a20._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_dist_compiled_caaa605a._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_dist_shared_lib_8b869df1._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_dist_client_9ad483b7._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_dist_ec0ff3d3._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_7674c87a._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_react_e3593a73._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_react-dom_cjs_react-dom_development_2b5e0eb3.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_react-dom_8a8085df._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_%40supabase_realtime-js_dist_module_d63f8e1a._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_%40supabase_storage-js_dist_module_9417c863._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_%40supabase_auth-js_dist_module_05bcad3b._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_motion-dom_dist_es_01ad550f._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_framer-motion_dist_es_fab66f54._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_7fc9bcaa._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/src_pages__app_2da965e7._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/turbopack-src_pages__app_15e6bc33._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_dist_compiled_8ca6b690._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_dist_shared_lib_2202bc1a._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_dist_client_3ede7da4._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_dist_6024eba3._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_next_74932de7._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/node_modules_26fe5f45._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/%5Broot-of-the-server%5D__f2fcbf25._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/src_pages_404_2da965e7._.js\" defer=\"\"></script><script src=\"/_next/static/chunks/turbopack-src_pages_404_61ebb08b._.js\" defer=\"\"></script><script src=\"/_next/static/development/_ssgManifest.js\" defer=\"\"></script><script src=\"/_next/static/development/_buildManifest.js\" defer=\"\"></script><noscript id=\"__next_css__DO_NOT_USE__\"></noscript></head><body><div id=\"__next\"><script>((e,i,s,u,m,a,l,h)=>{let d=document.documentElement,w=[\"light\",\"dark\"];function p(n){(Array.isArray(e)?e:[e]).forEach(y=>{let k=y===\"class\",S=k&&a?m.map(f=>a[f]||f):m;k?(d.classList.remove(...S),d.classList.add(a&&a[n]?a[n]:n)):d.setAttribute(y,n)}),R(n)}function R(n){h&&w.includes(n)&&(d.style.colorScheme=n)}function c(){return window.matchMedia(\"(prefers-color-scheme: dark)\").matches?\"dark\":\"light\"}if(u)p(u);else try{let n=localStorage.getItem(i)||s,y=l&&n===\"system\"?c():n;p(y)}catch(n){}})(\"class\",\"thrive-wealthy-life-theme\",\"system\",null,[\"light\",\"dark\"],null,true,true)</script><main class=\"min-h-screen bg-gray-100 flex items-center justify-center\"><div class=\"text-center space-y-4\"><h1 class=\"text-4xl font-bold text-gray-900\">404</h1><p class=\"text-lg text-gray-600\">Sorry, we couldn&#x27;t find the page you requested. This page may have been moved, deleted, or never existed.</p><a class=\"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2\" href=\"/\">Return to home page</a></div></main><div role=\"region\" aria-label=\"Notifications (F8)\" tabindex=\"-1\" style=\"pointer-events:none\"><ol tabindex=\"-1\" class=\"fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]\"></ol></div><!--$--><!--/$--></div><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{}},\"page\":\"/404\",\"query\":{},\"buildId\":\"development\",\"nextExport\":true,\"autoExport\":true,\"isFallback\":false,\"scriptLoader\":[]}</script></body></html>"status: 404statusText: ""[[Prototype]]: Objectconstructor: ƒ Object()hasOwnProperty: ƒ hasOwnProperty()isPrototypeOf: ƒ isPrototypeOf()propertyIsEnumerable: ƒ propertyIsEnumerable()toLocaleString: ƒ toLocaleString()toString: ƒ toString()valueOf: ƒ valueOf()__defineGetter__: ƒ __defineGetter__()__defineSetter__: ƒ __defineSetter__()__lookupGetter__: ƒ __lookupGetter__()__lookupSetter__: ƒ __lookupSetter__()__proto__: (...)get __proto__: ƒ __proto__()set __proto__: ƒ __proto__()
+nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:85
+sendMessageStream @ simpleChatService.ts:120
+await in sendMessageStream
+AICoachPage.useCallback[handleSendMessage] @ ai-coach.tsx:314
+onSend @ ai-coach.tsx:817
+handleKeyDown @ ChatComposer.tsx:43
+callCallback @ react-dom.development.js:4164
+invokeGuardedCallbackDev @ react-dom.development.js:4213
+invokeGuardedCallback @ react-dom.development.js:4277
+invokeGuardedCallbackAndCatchFirstError @ react-dom.development.js:4291
+executeDispatch @ react-dom.development.js:9041
+processDispatchQueueItemsInOrder @ react-dom.development.js:9073
+processDispatchQueue @ react-dom.development.js:9086
+dispatchEventsForPlugins @ react-dom.development.js:9097
+(anonymous) @ react-dom.development.js:9288
+batchedUpdates$1 @ react-dom.development.js:26179
+batchedUpdates @ react-dom.development.js:3991
+dispatchEventForPluginEventSystem @ react-dom.development.js:9287
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
+dispatchEvent @ react-dom.development.js:6457
+dispatchDiscreteEvent @ react-dom.development.js:6430
+ai-coach.tsx:341 [AI Coach] ✅ Simple chat stream completed
+ai-coach.tsx:352 [AI Coach] 📝 Final message length: 58
+ai-coach.tsx:367 [AI Coach] Error: API error: 404
+nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:85
+AICoachPage.useCallback[handleSendMessage] @ ai-coach.tsx:367
+await in AICoachPage.useCallback[handleSendMessage]
+onSend @ ai-coach.tsx:817
+handleKeyDown @ ChatComposer.tsx:43
+callCallback @ react-dom.development.js:4164
+invokeGuardedCallbackDev @ react-dom.development.js:4213
+invokeGuardedCallback @ react-dom.development.js:4277
+invokeGuardedCallbackAndCatchFirstError @ react-dom.development.js:4291
+executeDispatch @ react-dom.development.js:9041
+processDispatchQueueItemsInOrder @ react-dom.development.js:9073
+processDispatchQueue @ react-dom.development.js:9086
+dispatchEventsForPlugins @ react-dom.development.js:9097
+(anonymous) @ react-dom.development.js:9288
+batchedUpdates$1 @ react-dom.development.js:26179
+batchedUpdates @ react-dom.development.js:3991
+dispatchEventForPluginEventSystem @ react-dom.development.js:9287
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
+dispatchEvent @ react-dom.development.js:6457
+dispatchDiscreteEvent @ react-dom.development.js:6430
+script.debug.js:1 [Vercel Speed Insights] [vitals] {speed: '4g', metrics: Array(2), scriptVersion: '0.1.3', sdkName: '@vercel/speed-insights/next', sdkVersion: '1.3.1'}
