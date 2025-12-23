@@ -22,7 +22,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { agentChatService, type AgentWorkflowEvent } from "@/services/agentChatService";
+import { simpleCoacingChatService } from "@/services/simpleCoacingChatService";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -97,9 +97,7 @@ export default function AICoachPage() {
 
   const handleSendMessageRef = useRef<((message: string) => Promise<void>) | null>(null);
 
-  // 🆕 NEW: Track workflow events to show agent reasoning
-  const [workflowEvents, setWorkflowEvents] = useState<AgentWorkflowEvent[]>([]);
-  const [showWorkflow, setShowWorkflow] = useState(false);
+  // Remove these workflow-related states (not needed for simple chat)
 
   useEffect(() => {
     if (!isLoading) {
@@ -229,10 +227,6 @@ export default function AICoachPage() {
       setVoiceStatus("thinking");
       setShowSlowWarning(false);
       setConnectionError(null);
-      
-      // 🆕 Clear previous workflow events
-      setWorkflowEvents([]);
-      setShowWorkflow(true);
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
@@ -266,14 +260,15 @@ export default function AICoachPage() {
             .catch(err => console.error("[AI Coach] TTS error:", err));
         }
 
-        // 🆕 USE AGENT CHAT SERVICE WITH WORKFLOW CALLBACK
+        // Use Simple Coaching Chat Service
         let accumulatedResponse = "";
         
-        console.log("[AI Coach] 🌊 Starting agent chat stream...");
+        console.log("[AI Coach] 🌊 Starting TWL Concierge chat...");
         
-        const response = await agentChatService.sendMessageStream(
+        await simpleCoacingChatService.sendMessageStream(
           message,
           user.id,
+          profile.full_name || "there",
           (chunk: string) => {
             if (abortController.signal.aborted) return;
             
@@ -293,23 +288,10 @@ export default function AICoachPage() {
             if (voiceStreamAdapter && isVoiceActive) {
               voiceStreamAdapter.push(chunk);
             }
-          },
-          // 🆕 Workflow event callback - shows agent reasoning!
-          (event: AgentWorkflowEvent) => {
-            console.log("[AI Coach] 🔍 Workflow event:", event.type, event.content?.substring(0, 50));
-            
-            setWorkflowEvents(prev => [...prev, event]);
-            
-            // Show workflow indicator in UI
-            if (event.type === "reasoning") {
-              setVoiceStatus("thinking");
-            } else if (event.type === "tool") {
-              setVoiceStatus("thinking");
-            }
           }
         );
 
-        console.log("[AI Coach] ✅ Agent chat stream completed");
+        console.log("[AI Coach] ✅ TWL Concierge chat completed");
 
         if (abortController.signal.aborted) {
           if (voiceStreamAdapter) {
@@ -322,28 +304,7 @@ export default function AICoachPage() {
           voiceStreamAdapter.close();
         }
 
-        const finalMessage = response.message || "I'm here to support you.";
-
-        console.log("[AI Coach] 📝 Final message length:", finalMessage.length);
-
-        setMessages((prev) => {
-          const newMessages = [...prev];
-          const lastMsg = newMessages[newMessages.length - 1];
-          if (lastMsg.role === "assistant") {
-            lastMsg.content = finalMessage;
-          }
-          return newMessages;
-        });
-        
-        // 🆕 Hide workflow after completion
-        setTimeout(() => setShowWorkflow(false), 2000);
-        
-        if (response.error) {
-          console.error("[AI Coach] Error:", response.error);
-          setConnectionError(response.error);
-        } else {
-          setConnectionError(null);
-        }
+        setConnectionError(null);
 
       } catch (error) {
         if (voiceStreamAdapter) {
@@ -488,37 +449,75 @@ export default function AICoachPage() {
       'ar': `مرحباً ${profile.full_name || "there"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
     };
 
-    const welcomeMessage: AICoachMessage = {
-      role: "assistant",
-      content: welcomeMessages[language as keyof typeof welcomeMessages] || welcomeMessages['en'],
-      timestamp: new Date().toISOString(),
+    // Load conversation history from Supabase on first load
+    const loadHistory = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("ai_coaching_sessions")
+          .select("user_message, ai_response, session_date")
+          .eq("user_id", user.id)
+          .order("session_date", { ascending: true })
+          .limit(20);
+
+        if (error) {
+          console.error("[AI Coach] Error loading history:", error);
+          return;
+        }
+
+        if (data && data.length > 0) {
+          // Convert to messages format
+          const loadedMessages: AICoachMessage[] = [];
+          
+          for (const session of data) {
+            loadedMessages.push({
+              role: "user",
+              content: session.user_message,
+              timestamp: session.session_date
+            });
+            
+            if (session.ai_response) {
+              loadedMessages.push({
+                role: "assistant",
+                content: session.ai_response,
+                timestamp: session.session_date
+              });
+            }
+          }
+
+          console.log(`[AI Coach] Loaded ${loadedMessages.length} messages from history`);
+          setMessages(loadedMessages);
+          setInitialLoading(false);
+          return;
+        }
+      } catch (error) {
+        console.error("[AI Coach] Failed to load history:", error);
+      }
+
+      // No history found, show welcome message
+      const welcomeMessage: AICoachMessage = {
+        role: "assistant",
+        content: welcomeMessages[language as keyof typeof welcomeMessages] || welcomeMessages['en'],
+        timestamp: new Date().toISOString(),
+      };
+
+      setMessages([welcomeMessage]);
+      setInitialLoading(false);
     };
 
-    // Only set welcome message if no messages exist (clean slate)
-    setMessages(prev => {
-       if (prev.length === 0) {
-           return [welcomeMessage];
-       }
-       return prev;
-    });
+    loadHistory();
 
-    setInitialLoading(false);
-
-    // Event handlers
+    // Event handlers (keep all voice-related handlers)
     const handleTranscriptionCompleted = ({ text, context }: { text: string; context?: any }) => {
-      // Check orchestrator mode
       const mode = orchestratorRef.current?.getCurrentMode();
         
       console.log("[AI Coach] 📝 Transcription completed:", { text, mode, context });
         
       if (mode === 'transcription-only') {
-          // Voice-to-text input: show in input field
           console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
           setInput(text);
           setListening(false);
           setVoiceStatus("idle");
         } else if (mode === 'full-conversation') {
-          // Live Mode - display as user message in chat
           console.log("[AI Coach] 📝 Live Mode transcription:", text);
           
           const userMessage: AICoachMessage = {
@@ -533,7 +532,6 @@ export default function AICoachPage() {
     };
 
     const handleAICompleted = ({ fullText }: { fullText: string }) => {
-        // Only auto-display in Live Mode
         if (isLiveMode) {
           console.log("[AI Coach] 🤖 Live Mode AI response:", fullText.substring(0, 50));
           const assistantMessage: AICoachMessage = {
@@ -584,7 +582,6 @@ export default function AICoachPage() {
         console.log("[AI Coach] 🌍 Language detected:", data.language);
         setCurrentLanguage(data.language);
         
-        // Auto-update orchestrator language
         if (orchestratorRef.current) {
           orchestratorRef.current.setLanguage(data.language);
         }
@@ -608,7 +605,6 @@ export default function AICoachPage() {
         setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
     };
 
-    // Remove old listeners to prevent duplicates
     voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
     voiceEventBus.off('transcription.error', handleTranscriptionError);
     voiceEventBus.off('ai.thinking', handleAIThinking);
@@ -622,7 +618,6 @@ export default function AICoachPage() {
     voiceEventBus.off('pillar.switched', handlePillarSwitched);
     voiceEventBus.off('pillar.suggested', handlePillarSuggested);
     
-    // Attach event listeners
     voiceEventBus.on('transcription.completed', handleTranscriptionCompleted);
     voiceEventBus.on('transcription.error', handleTranscriptionError);
     voiceEventBus.on('ai.thinking', handleAIThinking);
@@ -637,7 +632,6 @@ export default function AICoachPage() {
     voiceEventBus.on('pillar.suggested', handlePillarSuggested);
     
     return () => {
-      // Cleanup event listeners only
       voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
       voiceEventBus.off('transcription.error', handleTranscriptionError);
       voiceEventBus.off('ai.thinking', handleAIThinking);
@@ -816,8 +810,8 @@ export default function AICoachPage() {
     setInput("");
     setConnectionError(null);
     
-    // Clear from agent chat service
-    agentChatService.clearHistory(user.id);
+    // Clear from simple coaching service
+    simpleCoacingChatService.clearHistory(user.id);
     
     console.log('[AI Coach] ✅ Conversation history cleared - fresh start');
   };
@@ -931,34 +925,6 @@ export default function AICoachPage() {
               The AI is taking longer than usual ({loadingDuration}s). Your request is still processing...
             </AlertDescription>
           </Alert>
-        </div>
-      )}
-      
-      {/* 🆕 NEW: Agent Workflow Display */}
-      {showWorkflow && workflowEvents.length > 0 && (
-        <div className="flex-shrink-0 px-4 py-2">
-          <div className="max-w-4xl mx-auto">
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
-                <Brain className="h-4 w-4 animate-pulse" />
-                Agent Workflow
-              </div>
-              <div className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
-                {workflowEvents.map((event, idx) => (
-                  <div key={idx} className="flex items-start gap-2">
-                    {event.type === "reasoning" && <span className="text-purple-500">🧠</span>}
-                    {event.type === "tool" && <span className="text-blue-500">🔧</span>}
-                    {event.type === "status" && <span className="text-green-500">✓</span>}
-                    {event.type === "error" && <span className="text-red-500">✗</span>}
-                    <span className="flex-1">
-                      {event.step && <span className="text-slate-400">Step {event.step}: </span>}
-                      {event.content}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       )}
 
