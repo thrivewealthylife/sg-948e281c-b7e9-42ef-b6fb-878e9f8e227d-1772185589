@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -8,6 +8,12 @@ export default function TestOpenAIConnection() {
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isClient, setIsClient] = useState(false);
+
+  // Ensure we only use browser-local formatting after mount
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const runTest = async () => {
     setTesting(true);
@@ -129,7 +135,10 @@ export default function TestOpenAIConnection() {
                     </div>
 
                     <div className="text-xs text-slate-500 dark:text-slate-400 mt-3">
-                      Tested at: {new Date(result.timestamp).toLocaleString()}
+                      Tested at:{" "}
+                      {isClient && result.timestamp
+                        ? new Date(result.timestamp).toLocaleString()
+                        : result.timestamp}
                     </div>
                   </div>
                 </AlertDescription>
