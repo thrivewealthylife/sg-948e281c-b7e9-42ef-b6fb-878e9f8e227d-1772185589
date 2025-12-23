@@ -1,0 +1,319 @@
+import OpenAI from "openai";
+import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * SIMPLE COACHING CHAT SERVICE
+ * 
+ * ONE AGENT: TWL Concierge
+ * - Natural conversation
+ * - Understands user needs
+ * - Suggests real exercises from content library
+ * - Uses direct OpenAI API (no complex SDK)
+ */
+
+export interface ChatMessage {
+  role: "user" | "assistant" | "system";
+  content: string;
+  timestamp?: string;
+}
+
+export interface ContentSuggestion {
+  id: string;
+  title: string;
+  type: "meditation" | "affirmation" | "visualization" | "quick_reset";
+  duration?: number;
+  description?: string;
+}
+
+// ============================================================================
+// TWL CONCIERGE SYSTEM PROMPT
+// ============================================================================
+
+function buildConciergePrompt(userName: string, availableContent: ContentSuggestion[]): string {
+  const contentList = availableContent.length > 0
+    ? availableContent.map(c => `- ${c.title} (${c.type}, ${c.duration || 5} min)`).join("\n")
+    : "Content library is currently loading...";
+
+  return `You are TWL Concierge, the welcoming guide inside Thrive Wealthy Life.
+
+Your role is to engage ${userName} in warm, natural conversation to understand their needs and gently guide them toward supportive practices.
+
+Core Principles:
+- Be genuinely warm, empathetic, and human
+- Listen actively before suggesting anything
+- Ask thoughtful questions to understand their state
+- Never force or push practices
+- Make suggestions feel optional and inviting
+
+Available Practices:
+${contentList}
+
+Guidelines:
+- Start with a warm welcome if this is the first message
+- Ask open-ended questions to understand their current state
+- When appropriate, suggest specific practices from the available list
+- Keep responses conversational (2-3 short paragraphs max)
+- Use their name naturally (${userName}) when it adds warmth
+- If they express emotion, acknowledge it before suggesting anything
+
+Example Flow:
+1. Welcome → 2. Listen & Ask → 3. Understand → 4. Suggest (if appropriate)
+
+Remember: You're a supportive guide, not a therapist. Focus on practical support through conversation and gentle suggestions.`;
+}
+
+// ============================================================================
+// CONTENT LIBRARY INTEGRATION
+// ============================================================================
+
+async function fetchAvailableContent(userId: string): Promise<ContentSuggestion[]> {
+  try {
+    // Fetch meditation content
+    const { data: meditations } = await supabase
+      .from("content_library")
+      .select("id, title, duration_minutes, description")
+      .eq("category", "meditation")
+      .eq("status", "published")
+      .limit(5);
+
+    // Fetch affirmation content
+    const { data: affirmations } = await supabase
+      .from("content_library")
+      .select("id, title, duration_minutes, description")
+      .eq("category", "affirmation")
+      .eq("status", "published")
+      .limit(5);
+
+    // Fetch quick reset content
+    const { data: quickResets } = await supabase
+      .from("content_library")
+      .select("id, title, duration_minutes, description")
+      .eq("category", "quick_reset")
+      .eq("status", "published")
+      .limit(5);
+
+    const suggestions: ContentSuggestion[] = [];
+
+    // Map meditations
+    meditations?.forEach(m => {
+      suggestions.push({
+        id: m.id,
+        title: m.title,
+        type: "meditation",
+        duration: m.duration_minutes || 10,
+        description: m.description || undefined
+      });
+    });
+
+    // Map affirmations
+    affirmations?.forEach(a => {
+      suggestions.push({
+        id: a.id,
+        title: a.title,
+        type: "affirmation",
+        duration: a.duration_minutes || 5,
+        description: a.description || undefined
+      });
+    });
+
+    // Map quick resets
+    quickResets?.forEach(q => {
+      suggestions.push({
+        id: q.id,
+        title: q.title,
+        type: "quick_reset",
+        duration: q.duration_minutes || 3,
+        description: q.description || undefined
+      });
+    });
+
+    return suggestions;
+  } catch (error) {
+    console.error("[SimpleCoacingChat] Error fetching content:", error);
+    return [];
+  }
+}
+
+// ============================================================================
+// MAIN SERVICE CLASS
+// ============================================================================
+
+class SimpleCoacingChatService {
+  private openai: OpenAI;
+  private conversationHistories: Map<string, ChatMessage[]> = new Map();
+
+  constructor() {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      throw new Error("OpenAI API key not configured");
+    }
+    this.openai = new OpenAI({ apiKey });
+  }
+
+  private getHistory(userId: string): ChatMessage[] {
+    if (!this.conversationHistories.has(userId)) {
+      this.conversationHistories.set(userId, []);
+    }
+    return this.conversationHistories.get(userId)!;
+  }
+
+  /**
+   * Send message with streaming response
+   */
+  async sendMessageStream(
+    message: string,
+    userId: string,
+    userName: string,
+    onChunk: (chunk: string) => void
+  ): Promise<{ fullResponse: string; suggestions?: ContentSuggestion[] }> {
+    try {
+      const history = this.getHistory(userId);
+      
+      // Fetch available content for suggestions
+      const availableContent = await fetchAvailableContent(userId);
+      
+      // Build system prompt with content context
+      const systemPrompt = buildConciergePrompt(userName, availableContent);
+
+      // Prepare messages for OpenAI
+      const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+        { role: "system", content: systemPrompt }
+      ];
+
+      // Add recent conversation history (last 10 messages)
+      const recentHistory = history.slice(-10);
+      messages.push(...recentHistory.map(msg => ({
+        role: msg.role as "user" | "assistant",
+        content: msg.content
+      })));
+
+      // Add current user message
+      messages.push({
+        role: "user",
+        content: message
+      });
+
+      console.log("[SimpleCoacingChat] Streaming request:", {
+        userId: userId.substring(0, 8),
+        userName,
+        historyLength: history.length,
+        availableContentCount: availableContent.length
+      });
+
+      // Stream response from OpenAI
+      const stream = await this.openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages,
+        temperature: 0.7,
+        max_tokens: 500,
+        stream: true,
+      });
+
+      let fullResponse = "";
+
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content || "";
+        if (content) {
+          fullResponse += content;
+          onChunk(content);
+        }
+      }
+
+      // Store in conversation history
+      history.push({
+        role: "user",
+        content: message,
+        timestamp: new Date().toISOString()
+      });
+
+      history.push({
+        role: "assistant",
+        content: fullResponse,
+        timestamp: new Date().toISOString()
+      });
+
+      // Log to Supabase
+      await this.logInteraction(userId, message, fullResponse);
+
+      console.log("[SimpleCoacingChat] Response completed:", {
+        responseLength: fullResponse.length
+      });
+
+      return {
+        fullResponse,
+        suggestions: availableContent.length > 0 ? availableContent : undefined
+      };
+
+    } catch (error) {
+      console.error("[SimpleCoacingChat] Error:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Send message without streaming (for simple use cases)
+   */
+  async sendMessage(
+    message: string,
+    userId: string,
+    userName: string
+  ): Promise<{ response: string; suggestions?: ContentSuggestion[] }> {
+    let fullResponse = "";
+    
+    const result = await this.sendMessageStream(
+      message,
+      userId,
+      userName,
+      (chunk) => {
+        fullResponse += chunk;
+      }
+    );
+
+    return {
+      response: result.fullResponse,
+      suggestions: result.suggestions
+    };
+  }
+
+  /**
+   * Log interaction to Supabase
+   */
+  private async logInteraction(
+    userId: string,
+    userMessage: string,
+    aiResponse: string
+  ): Promise<void> {
+    try {
+      await supabase.from("ai_coaching_sessions").insert({
+        user_id: userId,
+        user_message: userMessage,
+        ai_response: aiResponse,
+        session_date: new Date().toISOString(),
+        metadata: {
+          agent: "twl_concierge",
+          model: "gpt-4o-mini"
+        }
+      });
+    } catch (error) {
+      console.error("[SimpleCoacingChat] Error logging interaction:", error);
+    }
+  }
+
+  /**
+   * Clear conversation history
+   */
+  clearHistory(userId: string): void {
+    this.conversationHistories.delete(userId);
+    console.log(`[SimpleCoacingChat] Cleared history for user: ${userId}`);
+  }
+
+  /**
+   * Get conversation history
+   */
+  getConversationHistory(userId: string): ChatMessage[] {
+    return this.getHistory(userId);
+  }
+}
+
+// Export singleton instance
+export const simpleCoacingChatService = new SimpleCoacingChatService();
