@@ -31,9 +31,16 @@ interface SSEPayload {
 }
 
 const MODEL = process.env.OPENAI_COACH_MODEL || "gpt-5";
+
 const CACHE_DURATION_MS = 5 * 60 * 1000;
 const KEEPALIVE_INTERVAL_MS = 15_000;
 const INACTIVITY_ABORT_MS = 25_000;
+
+const FIRST_TOKEN_STATUS_MS = 2_000;
+const FIRST_TOKEN_ABORT_MS = 15_000;
+
+const CONTENT_FETCH_TIMEOUT_MS = 1_200;
+
 const MAX_HISTORY_MESSAGES = 10;
 const MAX_MESSAGE_CHARS = 4000;
 
@@ -55,6 +62,20 @@ function safeTrimMessage(input: string): string {
   return trimmed.slice(0, MAX_MESSAGE_CHARS);
 }
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T | null> {
+  let timeoutId: NodeJS.Timeout | null = null;
+
+  const timeoutPromise = new Promise<null>((resolve) => {
+    timeoutId = setTimeout(() => resolve(null), timeoutMs);
+  });
+
+  try {
+    return (await Promise.race([promise, timeoutPromise])) as T | null;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
 function initSSE(res: NextApiResponse) {
   res.statusCode = 200;
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -62,21 +83,47 @@ function initSSE(res: NextApiResponse) {
   res.setHeader("Connection", "keep-alive");
   res.setHeader("X-Accel-Buffering", "no");
   res.setHeader("Vary", "Accept-Encoding");
+  res.setHeader("X-Content-Type-Options", "nosniff");
 
   res.socket?.setTimeout(0);
   res.socket?.setNoDelay(true);
 
-  if (typeof (res as unknown as { flushHeaders?: () => void }).flushHeaders === "function") {
-    (res as unknown as { flushHeaders: () => void }).flushHeaders();
+  const maybeFlushHeaders = (res as unknown as { flushHeaders?: () => void }).flushHeaders;
+  if (typeof maybeFlushHeaders === "function") {
+    maybeFlushHeaders();
   }
 }
 
-function sendSSE(res: NextApiResponse, payload: SSEPayload) {
-  res.write(`data: ${JSON.stringify(payload)}\n\n`);
+function safeWrite(res: NextApiResponse, chunk: string): boolean {
+  if (res.writableEnded || res.destroyed) return false;
+  try {
+    res.write(chunk);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-function sendKeepAlive(res: NextApiResponse) {
-  res.write(`: keep-alive ${Date.now()}\n\n`);
+function sendSSE(res: NextApiResponse, payload: SSEPayload): boolean {
+  return safeWrite(res, `data: ${JSON.stringify(payload)}\n\n`);
+}
+
+function sendKeepAlive(res: NextApiResponse): boolean {
+  return safeWrite(res, `: keep-alive ${Date.now()}\n\n`);
+}
+
+function endSSE(res: NextApiResponse) {
+  if (res.writableEnded || res.destroyed) return;
+  safeWrite(res, "data: [DONE]\n\n");
+  try {
+    res.end();
+  } catch {
+    try {
+      res.destroy();
+    } catch {
+      // ignore
+    }
+  }
 }
 
 function buildConciergePrompt(userName: string, availableContent: ContentSuggestion[]): string {
@@ -85,7 +132,7 @@ function buildConciergePrompt(userName: string, availableContent: ContentSuggest
       ? availableContent
           .map((c) => `- ${c.title} (${c.type}, ${c.duration || 5} min)`)
           .join("\n")
-      : "Content library is currently loading...";
+      : "No practice list is available yet. If you recommend a practice, describe it clearly and keep it optional.";
 
   return `You are TWL Concierge, the welcoming guide inside Thrive Wealthy Life.
 
@@ -104,7 +151,7 @@ ${contentList}
 Guidelines:
 - Start with a warm welcome if this is the first message
 - Ask open-ended questions to understand their current state
-- When appropriate, suggest specific practices from the available list
+- When appropriate, suggest a specific, simple practice (1 step) and ask if they'd like another option
 - Keep responses conversational (2-3 short paragraphs max)
 - Use their name naturally (${userName}) when it adds warmth
 - If they express emotion, acknowledge it before suggesting anything
@@ -171,7 +218,12 @@ async function fetchAvailableContent(): Promise<ContentSuggestion[]> {
   }
 }
 
-async function logInteraction(userId: string, userMessage: string, aiResponse: string): Promise<void> {
+async function logInteraction(
+  userId: string,
+  userMessage: string,
+  aiResponse: string,
+  meta: { requestId: string; durationMs: number; chunkCount: number; responseLength: number; streamMs: number }
+): Promise<void> {
   try {
     await supabase.from("ai_coaching_sessions").insert({
       user_id: userId,
@@ -182,6 +234,11 @@ async function logInteraction(userId: string, userMessage: string, aiResponse: s
         agent: "twl_concierge",
         model: MODEL,
         endpoint: "/api/coaching/simple-chat",
+        request_id: meta.requestId,
+        duration_ms: meta.durationMs,
+        stream_ms: meta.streamMs,
+        chunk_count: meta.chunkCount,
+        response_length: meta.responseLength,
       },
     });
   } catch (error) {
@@ -206,6 +263,9 @@ function mapProviderErrorToUserMessage(message: string): string {
   }
   if (m.includes("connection") || m.includes("network") || m.includes("fetch failed")) {
     return "I’m having trouble connecting right now. Please try again.";
+  }
+  if (m.includes("aborted") || m.includes("aborterror")) {
+    return "That session ended unexpectedly. Please try again.";
   }
 
   return "I ran into a technical issue. Please try again.";
@@ -238,9 +298,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!apiKey) {
     return res.status(500).json({ error: "OPENAI_API_KEY not configured" });
   }
-  if (!apiKey.startsWith("sk-")) {
-    return res.status(500).json({ error: "Invalid OpenAI API key format" });
-  }
 
   initSSE(res);
 
@@ -261,21 +318,38 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   });
 
   let keepAliveTimer: NodeJS.Timeout | null = null;
+  let inactivityTimer: NodeJS.Timeout | null = null;
+
+  const openai = new OpenAI({
+    apiKey,
+    timeout: 60_000,
+    maxRetries: 2,
+  });
+
+  const controller = new AbortController();
+
+  const abortOnClientClose = () => {
+    try {
+      controller.abort();
+    } catch {
+      // ignore
+    }
+  };
+
+  req.on("aborted", abortOnClientClose);
+  res.on("close", abortOnClientClose);
 
   try {
     keepAliveTimer = setInterval(() => {
-      try {
-        sendKeepAlive(res);
-      } catch {
-        // ignore
-      }
+      sendKeepAlive(res);
     }, KEEPALIVE_INTERVAL_MS);
 
     send("status", "Coach is thinking...", { requestId, model: MODEL });
 
-    const availableContent = await fetchAvailableContent();
+    const contentPromise = fetchAvailableContent();
+    const contentFast = (await withTimeout(contentPromise, CONTENT_FETCH_TIMEOUT_MS)) ?? [];
 
-    const systemPrompt = buildConciergePrompt(displayName, availableContent);
+    const systemPrompt = buildConciergePrompt(displayName, contentFast);
 
     const historyRaw = Array.isArray(body.conversationHistory) ? body.conversationHistory : [];
     const history = historyRaw.filter(isChatMessage).slice(-MAX_HISTORY_MESSAGES);
@@ -288,31 +362,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       { role: "user", content: userMessage },
     ];
 
-    const openai = new OpenAI({
-      apiKey,
-      timeout: 60_000,
-      maxRetries: 2,
-    });
-
-    const controller = new AbortController();
-
-    const abortOnClientClose = () => {
-      try {
-        controller.abort();
-      } catch {
-        // ignore
-      }
-    };
-
-    req.on("aborted", abortOnClientClose);
-    res.on("close", abortOnClientClose);
-
-    let inactivityTimer: NodeJS.Timeout | null = null;
-
     const resetInactivityTimer = () => {
       if (inactivityTimer) clearTimeout(inactivityTimer);
       inactivityTimer = setTimeout(() => {
-        controller.abort();
+        try {
+          controller.abort();
+        } catch {
+          // ignore
+        }
       }, INACTIVITY_ABORT_MS);
     };
 
@@ -333,25 +390,48 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       { signal: controller.signal }
     );
 
+    let firstTokenStatusTimer: NodeJS.Timeout | null = null;
+    let firstTokenAbortTimer: NodeJS.Timeout | null = null;
+    let gotFirstToken = false;
+
+    firstTokenStatusTimer = setTimeout(() => {
+      if (!gotFirstToken) {
+        send("status", "Still thinking...", { requestId, model: MODEL });
+      }
+    }, FIRST_TOKEN_STATUS_MS);
+
+    firstTokenAbortTimer = setTimeout(() => {
+      if (!gotFirstToken) {
+        try {
+          controller.abort();
+        } catch {
+          // ignore
+        }
+      }
+    }, FIRST_TOKEN_ABORT_MS);
+
     for await (const chunk of stream) {
       resetInactivityTimer();
+
       const delta = chunk.choices[0]?.delta?.content || "";
       if (!delta) continue;
+
+      if (!gotFirstToken) {
+        gotFirstToken = true;
+        if (firstTokenStatusTimer) clearTimeout(firstTokenStatusTimer);
+        if (firstTokenAbortTimer) clearTimeout(firstTokenAbortTimer);
+      }
 
       chunkCount += 1;
       fullResponse += delta;
 
-      send("chunk", delta);
-
-      if (chunkCount === 1 || chunkCount % 20 === 0) {
-        console.log("[Coach Chat] Stream progress:", {
-          requestId,
-          chunkCount,
-          responseLength: fullResponse.length,
-        });
+      if (!send("chunk", delta, { requestId })) {
+        break;
       }
     }
 
+    if (firstTokenStatusTimer) clearTimeout(firstTokenStatusTimer);
+    if (firstTokenAbortTimer) clearTimeout(firstTokenAbortTimer);
     if (inactivityTimer) clearTimeout(inactivityTimer);
 
     const durationMs = Date.now() - startTime;
@@ -361,9 +441,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       send("error", "I didn’t receive a complete response. Please try again.", {
         requestId,
         durationMs,
+        model: MODEL,
       });
-      res.write("data: [DONE]\n\n");
-      return res.end();
+      endSSE(res);
+      return;
     }
 
     send("status", "Response complete", {
@@ -372,18 +453,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       streamMs,
       chunkCount,
       responseLength: fullResponse.length,
+      model: MODEL,
     });
 
-    if (availableContent.length > 0) {
-      send("suggestions", availableContent, { requestId });
+    let suggestions: ContentSuggestion[] = contentFast;
+    if (suggestions.length === 0) {
+      const late = await withTimeout(contentPromise, 600);
+      suggestions = Array.isArray(late) ? late : [];
     }
 
-    logInteraction(userId, userMessage, fullResponse).catch((err) =>
-      console.error("[Coach Chat] Failed to log interaction:", err)
-    );
+    if (suggestions.length > 0) {
+      send("suggestions", suggestions, { requestId });
+    }
 
-    res.write("data: [DONE]\n\n");
-    res.end();
+    logInteraction(userId, userMessage, fullResponse, {
+      requestId,
+      durationMs,
+      streamMs,
+      chunkCount,
+      responseLength: fullResponse.length,
+    }).catch((err) => console.error("[Coach Chat] Failed to log interaction:", err));
+
+    endSSE(res);
 
     console.log("[Coach Chat] Completed:", {
       requestId,
@@ -406,23 +497,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       name: error instanceof Error ? error.name : "Unknown",
     });
 
-    try {
-      send("error", userFacing, { requestId, durationMs, model: MODEL });
-      res.write("data: [DONE]\n\n");
-      res.end();
-    } catch (sendError) {
-      console.error("[Coach Chat] Failed sending SSE error:", sendError);
-      try {
-        if (!res.headersSent) {
-          res.status(500).json({ error: userFacing });
-        } else {
-          res.end();
-        }
-      } catch {
-        // ignore
-      }
-    }
+    send("error", userFacing, { requestId, durationMs, model: MODEL });
+    endSSE(res);
   } finally {
     if (keepAliveTimer) clearInterval(keepAliveTimer);
+    if (inactivityTimer) clearTimeout(inactivityTimer);
   }
 }
