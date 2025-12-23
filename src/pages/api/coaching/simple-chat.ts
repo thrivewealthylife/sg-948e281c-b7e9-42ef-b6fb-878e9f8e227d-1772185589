@@ -3,12 +3,13 @@ import OpenAI from "openai";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * SIMPLE COACHING CHAT API ENDPOINT
+ * SIMPLE COACHING CHAT API ENDPOINT - GPT-5 CONCIERGE
  * 
- * Handles streaming chat with TWL Concierge
- * Uses direct OpenAI API (no complex agent SDK)
- * 
- * This runs SERVER-SIDE, so it has access to environment variables
+ * Reliable, production-grade TWL Concierge chat
+ * - Uses GPT-5 for high-quality conversational AI
+ * - Server-Sent Events (SSE) streaming
+ * - Comprehensive error handling and logging
+ * - Content suggestions from Supabase
  */
 
 interface ChatMessage {
@@ -25,8 +26,13 @@ interface ContentSuggestion {
   description?: string;
 }
 
+// Cache content suggestions for 5 minutes to improve performance
+let contentCache: ContentSuggestion[] = [];
+let contentCacheTime = 0;
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
 /**
- * Build TWL Concierge system prompt with available content
+ * Build TWL Concierge system prompt
  */
 function buildConciergePrompt(userName: string, availableContent: ContentSuggestion[]): string {
   const contentList = availableContent.length > 0
@@ -62,21 +68,40 @@ Remember: You're a supportive guide, not a therapist. Focus on practical support
 }
 
 /**
- * Fetch available content from Supabase
+ * Fetch available content with caching
  */
 async function fetchAvailableContent(): Promise<ContentSuggestion[]> {
+  const now = Date.now();
+  
+  // Return cached content if still fresh
+  if (contentCache.length > 0 && now - contentCacheTime < CACHE_DURATION) {
+    return contentCache;
+  }
+
   try {
     const suggestions: ContentSuggestion[] = [];
 
-    // 1. Fetch from meditation_library
-    const { data: meditations } = await supabase
-      .from("meditation_library")
-      .select("id, title, duration, description")
-      .eq("is_active", true)
-      .limit(3);
+    // Fetch in parallel for better performance
+    const [meditationsResult, affirmationsResult, quickFixesResult] = await Promise.all([
+      supabase
+        .from("meditation_library")
+        .select("id, title, duration, description")
+        .eq("is_active", true)
+        .limit(3),
+      supabase
+        .from("affirmation_library")
+        .select("id, title, content")
+        .eq("is_active", true)
+        .limit(3),
+      supabase
+        .from("quick_fix_library")
+        .select("id, title, duration, description")
+        .eq("is_active", true)
+        .limit(3)
+    ]);
 
-    meditations?.forEach(m => {
-      // Parse duration text "10 min" -> 10
+    // Process meditations
+    meditationsResult.data?.forEach(m => {
       const durationMatch = m.duration?.match(/(\d+)/);
       const durationVal = durationMatch ? parseInt(durationMatch[1]) : 10;
       
@@ -89,31 +114,19 @@ async function fetchAvailableContent(): Promise<ContentSuggestion[]> {
       });
     });
 
-    // 2. Fetch from affirmation_library
-    const { data: affirmations } = await supabase
-      .from("affirmation_library")
-      .select("id, title, content")
-      .eq("is_active", true)
-      .limit(3);
-
-    affirmations?.forEach(a => {
+    // Process affirmations
+    affirmationsResult.data?.forEach(a => {
       suggestions.push({
         id: a.id,
         title: a.title,
         type: "affirmation",
-        duration: 3, // Default for affirmations
+        duration: 3,
         description: a.content ? a.content.substring(0, 100) + "..." : undefined
       });
     });
 
-    // 3. Fetch from quick_fix_library
-    const { data: quickFixes } = await supabase
-      .from("quick_fix_library")
-      .select("id, title, duration, description")
-      .eq("is_active", true)
-      .limit(3);
-
-    quickFixes?.forEach(q => {
+    // Process quick fixes
+    quickFixesResult.data?.forEach(q => {
       const durationMatch = q.duration?.match(/(\d+)/);
       const durationVal = durationMatch ? parseInt(durationMatch[1]) : 5;
 
@@ -126,10 +139,14 @@ async function fetchAvailableContent(): Promise<ContentSuggestion[]> {
       });
     });
 
+    // Update cache
+    contentCache = suggestions;
+    contentCacheTime = now;
+
     return suggestions;
   } catch (error) {
-    console.error("[simple-chat] Error fetching content:", error);
-    return [];
+    console.error("[GPT-5 Concierge] Error fetching content:", error);
+    return contentCache; // Return stale cache on error
   }
 }
 
@@ -148,13 +165,21 @@ async function logInteraction(
       ai_response: aiResponse,
       session_date: new Date().toISOString(),
       metadata: {
-        agent: "twl_concierge",
-        model: "gpt-4o-mini"
+        agent: "twl_concierge_gpt5",
+        model: "gpt-5",
+        endpoint: "/api/coaching/simple-chat"
       }
     });
   } catch (error) {
-    console.error("[simple-chat] Error logging interaction:", error);
+    console.error("[GPT-5 Concierge] Error logging interaction:", error);
   }
+}
+
+/**
+ * Send SSE message helper
+ */
+function sendSSE(res: NextApiResponse, type: string, content: any) {
+  res.write(`data: ${JSON.stringify({ type, content })}\n\n`);
 }
 
 export default async function handler(
@@ -164,6 +189,8 @@ export default async function handler(
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
+
+  const requestStartTime = Date.now();
 
   try {
     const { message, userId, userName, conversationHistory } = req.body;
@@ -180,67 +207,55 @@ export default async function handler(
     const displayName = userName || "there";
     const history: ChatMessage[] = conversationHistory || [];
 
-    console.log("[simple-chat] 💬 Request:", {
+    console.log("[GPT-5 Concierge] 💬 Request:", {
       userId: userId.substring(0, 8),
       userName: displayName,
       messageLength: message.length,
-      historyLength: history.length
+      historyLength: history.length,
+      timestamp: new Date().toISOString()
     });
 
-    // Initialize OpenAI client (SERVER-SIDE - has access to env vars)
+    // Validate OpenAI API key
     const apiKey = process.env.OPENAI_API_KEY;
     
-    // Debug logging
-    console.log("[simple-chat] 🔑 OpenAI Key Check:", {
-      exists: !!apiKey,
-      length: apiKey?.length || 0,
-      prefix: apiKey?.substring(0, 7) || "none",
-      allEnvKeys: Object.keys(process.env).filter(k => k.includes('OPENAI')),
-      nodeEnv: process.env.NODE_ENV
-    });
-    
     if (!apiKey) {
-      console.error("[simple-chat] ❌ OPENAI_API_KEY not found in environment");
-      console.error("[simple-chat] Available env vars:", Object.keys(process.env).sort());
+      console.error("[GPT-5 Concierge] ❌ OPENAI_API_KEY not found");
       
-      // Send detailed error in SSE format
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache, no-transform");
       res.setHeader("Connection", "keep-alive");
       
-      res.write(`data: ${JSON.stringify({
-        type: "error",
-        content: "OpenAI API key not configured on server. Please check your .env.local file and restart the server."
-      })}\n\n`);
-      
+      sendSSE(res, "error", "OpenAI API key not configured. Please check server configuration.");
       res.write("data: [DONE]\n\n");
       return res.end();
     }
 
     if (!apiKey.startsWith('sk-')) {
-      console.error("[simple-chat] ❌ Invalid OpenAI API key format");
+      console.error("[GPT-5 Concierge] ❌ Invalid API key format");
       
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache, no-transform");
       res.setHeader("Connection", "keep-alive");
       
-      res.write(`data: ${JSON.stringify({
-        type: "error",
-        content: "Invalid OpenAI API key format. Key should start with 'sk-'"
-      })}\n\n`);
-      
+      sendSSE(res, "error", "Invalid OpenAI API key format.");
       res.write("data: [DONE]\n\n");
       return res.end();
     }
 
-    const openai = new OpenAI({ apiKey });
+    // Initialize OpenAI client with timeout
+    const openai = new OpenAI({ 
+      apiKey,
+      timeout: 30000, // 30 second timeout
+      maxRetries: 2 // Retry failed requests
+    });
 
-    console.log("[simple-chat] ✅ OpenAI client initialized successfully");
+    console.log("[GPT-5 Concierge] ✅ OpenAI client initialized");
 
-    // Fetch available content for suggestions
+    // Fetch available content (cached)
     const availableContent = await fetchAvailableContent();
-    
-    // Build system prompt with content context
+    console.log("[GPT-5 Concierge] 📚 Loaded", availableContent.length, "content suggestions");
+
+    // Build system prompt
     const systemPrompt = buildConciergePrompt(displayName, availableContent);
 
     // Prepare messages for OpenAI
@@ -248,7 +263,7 @@ export default async function handler(
       { role: "system", content: systemPrompt }
     ];
 
-    // Add recent conversation history (last 10 messages)
+    // Add recent conversation history (last 10 messages for context)
     const recentHistory = history.slice(-10);
     messages.push(...recentHistory.map(msg => ({
       role: msg.role as "user" | "assistant",
@@ -261,7 +276,7 @@ export default async function handler(
       content: message
     });
 
-    console.log("[simple-chat] 🤖 Calling OpenAI with", messages.length, "messages");
+    console.log("[GPT-5 Concierge] 🤖 Calling GPT-5 with", messages.length, "messages");
 
     // Set up Server-Sent Events (SSE) for streaming
     res.setHeader("Content-Type", "text/event-stream");
@@ -270,22 +285,22 @@ export default async function handler(
     res.setHeader("X-Accel-Buffering", "no");
 
     // Send initial status
-    res.write(`data: ${JSON.stringify({
-      type: "status",
-      content: "Connecting to TWL Concierge..."
-    })}\n\n`);
+    sendSSE(res, "status", "🤖 TWL Concierge thinking...");
 
     let chunkCount = 0;
     let fullResponse = "";
+    const streamStartTime = Date.now();
 
-    // Stream response from OpenAI
+    // Stream response from GPT-5
     const stream = await openai.chat.completions.create({
       model: "gpt-5",
       messages,
       temperature: 0.7,
-      max_completion_tokens: 500,
+      max_completion_tokens: 500, // Limit response length
       stream: true,
     });
+
+    console.log("[GPT-5 Concierge] 🌊 Streaming started");
 
     for await (const chunk of stream) {
       const content = chunk.choices[0]?.delta?.content || "";
@@ -294,59 +309,79 @@ export default async function handler(
         fullResponse += content;
         
         // Send chunk to client
-        res.write(`data: ${JSON.stringify({
-          type: "chunk",
-          content: content
-        })}\n\n`);
+        sendSSE(res, "chunk", content);
 
-        // Log progress
+        // Log progress every 10 chunks
         if (chunkCount === 1 || chunkCount % 10 === 0) {
-          console.log(`[simple-chat] 📦 Chunk ${chunkCount}`);
+          console.log(`[GPT-5 Concierge] 📦 Chunk ${chunkCount}, length: ${fullResponse.length}`);
         }
       }
     }
 
-    console.log("[simple-chat] ✅ Response completed:", {
+    const streamDuration = Date.now() - streamStartTime;
+    const totalDuration = Date.now() - requestStartTime;
+
+    console.log("[GPT-5 Concierge] ✅ Response completed:", {
       totalChunks: chunkCount,
       responseLength: fullResponse.length,
+      streamDuration: `${streamDuration}ms`,
+      totalDuration: `${totalDuration}ms`,
       suggestionsCount: availableContent.length
     });
 
-    // Log to Supabase
-    await logInteraction(userId, message, fullResponse);
+    // Log to Supabase (non-blocking)
+    logInteraction(userId, message, fullResponse).catch(err => 
+      console.error("[GPT-5 Concierge] Failed to log interaction:", err)
+    );
 
     // Send content suggestions if available
     if (availableContent.length > 0) {
-      res.write(`data: ${JSON.stringify({
-        type: "suggestions",
-        content: availableContent
-      })}\n\n`);
+      sendSSE(res, "suggestions", availableContent);
     }
 
     // Send completion signal
-    res.write(`data: ${JSON.stringify({
-      type: "done",
-      content: "Response complete"
-    })}\n\n`);
-
+    sendSSE(res, "done", "Response complete");
     res.write("data: [DONE]\n\n");
     res.end();
 
   } catch (error) {
-    console.error("[simple-chat] ❌ Error:", error);
-    console.error("[simple-chat] ❌ Error stack:", error instanceof Error ? error.stack : "No stack");
+    const errorDuration = Date.now() - requestStartTime;
+    
+    console.error("[GPT-5 Concierge] ❌ Error after", errorDuration, "ms:", error);
+    console.error("[GPT-5 Concierge] ❌ Error details:", {
+      name: error instanceof Error ? error.name : "Unknown",
+      message: error instanceof Error ? error.message : "Unknown error",
+      stack: error instanceof Error ? error.stack : "No stack"
+    });
     
     const errorMessage = error instanceof Error 
       ? error.message 
       : "An unexpected error occurred";
 
-    // Send error in SSE format
-    res.write(`data: ${JSON.stringify({
-      type: "error",
-      content: `I'm experiencing technical difficulties. ${errorMessage}`
-    })}\n\n`);
+    // Handle specific error types
+    let userMessage = "I'm experiencing technical difficulties. Please try again.";
+    
+    if (errorMessage.includes("timeout") || errorMessage.includes("ETIMEDOUT")) {
+      userMessage = "The request timed out. Please try again with a shorter message.";
+    } else if (errorMessage.includes("429") || errorMessage.includes("rate limit")) {
+      userMessage = "I'm receiving too many requests right now. Please wait a moment and try again.";
+    } else if (errorMessage.includes("401") || errorMessage.includes("authentication")) {
+      userMessage = "Authentication failed. Please contact support.";
+    } else if (errorMessage.includes("403") || errorMessage.includes("forbidden")) {
+      userMessage = "Access denied. Please check your subscription status.";
+    }
 
-    res.write("data: [DONE]\n\n");
-    res.end();
+    // Send error in SSE format
+    try {
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      
+      sendSSE(res, "error", userMessage);
+      res.write("data: [DONE]\n\n");
+      res.end();
+    } catch (resError) {
+      console.error("[GPT-5 Concierge] Failed to send error response:", resError);
+    }
   }
 }
