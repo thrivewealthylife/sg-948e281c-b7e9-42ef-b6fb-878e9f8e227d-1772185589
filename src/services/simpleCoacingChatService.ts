@@ -103,7 +103,6 @@ class SimpleCoacingChatService {
       }
 
       console.log(`[SimpleCoacingChat] Loaded ${messages.length} messages from history`);
-      // Sort by date to ensure correct order
       return messages.sort((a, b) => 
         (a.timestamp && b.timestamp) ? new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime() : 0
       );
@@ -144,7 +143,7 @@ class SimpleCoacingChatService {
           message,
           userId,
           userName,
-          conversationHistory: history.slice(-10) // Send last 10 messages for context
+          conversationHistory: history.slice(-10)
         }),
       });
 
