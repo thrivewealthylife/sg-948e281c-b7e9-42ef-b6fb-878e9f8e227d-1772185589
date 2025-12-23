@@ -41,7 +41,7 @@ export default async function handler(
           content: "Say 'Connection test successful!' if you can read this."
         }
       ],
-      max_tokens: 50,
+      max_tokens: 50
     });
 
     console.log("[Test Connection] ✅ GPT-4o response received");
@@ -68,7 +68,7 @@ export default async function handler(
         }
       ],
       max_tokens: 50,
-      stream: true,
+      stream: true
     });
 
     let streamedContent = "";
