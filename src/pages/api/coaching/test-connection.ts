@@ -27,8 +27,8 @@ export default async function handler(
 
     console.log("[Test Connection] ✅ OpenAI client initialized");
 
-    console.log("[Test Connection] Testing GPT-4o model...");
-    
+    console.log("[Test Connection] Testing gpt-4o model...");
+
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
@@ -44,21 +44,21 @@ export default async function handler(
       max_tokens: 50
     });
 
-    console.log("[Test Connection] ✅ GPT-4o response received");
+    console.log("[Test Connection] ✅ gpt-4o response received");
 
     const messageContent = response.choices[0]?.message?.content;
 
     if (!messageContent) {
       return res.status(500).json({
         success: false,
-        error: "No response content from GPT-4o"
+        error: "No response content from gpt-4o"
       });
     }
 
     console.log("[Test Connection] ✅ Response content:", messageContent);
 
     console.log("[Test Connection] Testing streaming...");
-    
+
     const streamResponse = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
@@ -90,7 +90,7 @@ export default async function handler(
         streaming: "✅ Working",
         streamedExample: streamedContent
       },
-      note: "GPT-4o configured successfully. Using default temperature (1.0) as required by the model.",
+      note: "GPT-4o configured successfully.",
       timestamp: new Date().toISOString()
     });
 
@@ -98,33 +98,20 @@ export default async function handler(
     console.error("[Test Connection] ❌ Error:", error);
 
     let errorMessage = "Unknown error";
-    let errorDetails = {};
+    const errorDetails: Record<string, string> = {};
 
     if (error instanceof Error) {
       errorMessage = error.message;
-      
+
       if (error.message.includes("403")) {
         errorMessage = "403 Forbidden: API key doesn't have access to this model";
-        errorDetails = {
-          solution: "Check your OpenAI API key permissions",
-          note: "Ensure your account has access to GPT-4o"
-        };
+        errorDetails.solution = "Check your OpenAI API key permissions and model access in the OpenAI dashboard.";
       } else if (error.message.includes("401")) {
         errorMessage = "401 Unauthorized: Invalid API key";
-        errorDetails = {
-          solution: "Check your OPENAI_API_KEY in .env.local"
-        };
+        errorDetails.solution = "Verify OPENAI_API_KEY in .env.local and restart the dev server.";
       } else if (error.message.includes("429")) {
         errorMessage = "429 Rate Limit: Too many requests";
-        errorDetails = {
-          solution: "Wait a moment and try again"
-        };
-      } else if (error.message.includes("temperature")) {
-        errorMessage = "Temperature parameter error - Using default";
-        errorDetails = {
-          solution: "Temperature parameter removed",
-          note: "GPT-4o uses default temperature (1.0)"
-        };
+        errorDetails.solution = "Wait a bit and retry; you might be hitting rate limits.";
       }
     }
 
