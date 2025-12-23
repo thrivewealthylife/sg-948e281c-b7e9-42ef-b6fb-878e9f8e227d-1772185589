@@ -51,7 +51,7 @@ export default function AICoachPage() {
   } = useSimpleCoacingChat({
     userId: user?.id || '',
     userName: profile?.full_name || 'there',
-    onError: (error: Error) => {
+    onError: (error: string) => {
       console.error("[AI Coach] Chat error:", error);
       toast({
         title: "Connection Error",
