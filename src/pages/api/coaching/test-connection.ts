@@ -54,7 +54,7 @@ export default async function handler(
         }
       ],
       max_completion_tokens: 50,
-      temperature: 0.7,
+      // Note: GPT-5 only supports temperature: 1 (default), so we omit it
     });
 
     console.log("[Test Connection] ✅ GPT-5 response received");
@@ -82,7 +82,7 @@ export default async function handler(
         }
       ],
       max_completion_tokens: 50,
-      temperature: 0.7,
+      // Note: GPT-5 only supports temperature: 1 (default), so we omit it
       stream: true,
     });
 
@@ -106,6 +106,7 @@ export default async function handler(
         streaming: "✅ Working",
         streamedExample: streamedContent
       },
+      note: "GPT-5 uses default temperature (1) - custom values not supported",
       timestamp: new Date().toISOString()
     });
 
@@ -139,6 +140,12 @@ export default async function handler(
         errorMessage = "Model parameter error: Check token configuration";
         errorDetails = {
           solution: "Verify max_completion_tokens is used (not max_tokens)"
+        };
+      } else if (error.message.includes("temperature")) {
+        errorMessage = "Temperature parameter error: GPT-5 only supports default temperature (1)";
+        errorDetails = {
+          solution: "Remove temperature parameter or set to 1",
+          note: "GPT-5 restriction - cannot customize temperature"
         };
       }
     }
