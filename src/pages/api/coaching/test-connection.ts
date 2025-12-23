@@ -27,10 +27,10 @@ export default async function handler(
 
     console.log("[Test Connection] ✅ OpenAI client initialized");
 
-    console.log("[Test Connection] Testing gpt-5 model...");
+    console.log("[Test Connection] Testing gpt-4o model...");
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         {
           role: "system",
@@ -38,29 +38,29 @@ export default async function handler(
         },
         {
           role: "user",
-          content: "Say 'Connection test successful with GPT-5!' if you can read this."
+          content: "Say 'Connection test successful with GPT-4o!' if you can read this."
         }
       ],
       max_tokens: 50
     });
 
-    console.log("[Test Connection] ✅ gpt-5 response received");
+    console.log("[Test Connection] ✅ gpt-4o response received");
 
     const messageContent = response.choices[0]?.message?.content;
 
     if (!messageContent) {
       return res.status(500).json({
         success: false,
-        error: "No response content from gpt-5"
+        error: "No response content from gpt-4o"
       });
     }
 
     console.log("[Test Connection] ✅ Response content:", messageContent);
 
-    console.log("[Test Connection] Testing streaming with gpt-5...");
+    console.log("[Test Connection] Testing streaming with gpt-4o...");
 
     const streamResponse = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         {
           role: "user",
@@ -82,15 +82,15 @@ export default async function handler(
 
     return res.status(200).json({
       success: true,
-      message: "All GPT-5 tests passed! ✅",
+      message: "All GPT-4o tests passed! ✅",
       tests: {
         apiKey: "✅ Valid",
-        gpt5Access: "✅ Accessible",
+        gpt4oAccess: "✅ Accessible",
         basicResponse: messageContent,
         streaming: "✅ Working",
         streamedExample: streamedContent
       },
-      note: "GPT-5 configured successfully.",
+      note: "GPT-4o configured successfully.",
       timestamp: new Date().toISOString()
     });
 

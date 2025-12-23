@@ -291,16 +291,13 @@ export default async function handler(
     let fullResponse = "";
     const streamStartTime = Date.now();
 
-    // Stream response from GPT-5
+    // Call OpenAI API with streaming
     const stream = await openai.chat.completions.create({
-      model: "gpt-5",
-      messages,
-      max_completion_tokens: 500, // Limit response length for reliability
-      temperature: 0.7, // Balanced creativity and consistency
-      top_p: 0.9, // Nucleus sampling for quality
-      frequency_penalty: 0.3, // Reduce repetition
-      presence_penalty: 0.3, // Encourage topic diversity
+      model: "gpt-4o",
+      messages: messages,
+      max_tokens: 500,
       stream: true,
+      temperature: 0.8,
     });
 
     console.log("[GPT-5 Concierge] 🌊 Streaming started");
