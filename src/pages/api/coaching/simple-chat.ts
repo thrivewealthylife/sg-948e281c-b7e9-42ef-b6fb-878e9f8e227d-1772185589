@@ -283,7 +283,7 @@ export default async function handler(
       model: "gpt-5",
       messages,
       temperature: 0.7,
-      max_tokens: 500,
+      max_completion_tokens: 500,
       stream: true,
     });
 
