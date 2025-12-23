@@ -295,8 +295,11 @@ export default async function handler(
     const stream = await openai.chat.completions.create({
       model: "gpt-5",
       messages,
-      temperature: 0.7,
-      max_completion_tokens: 500, // Limit response length
+      max_completion_tokens: 500, // Limit response length for reliability
+      temperature: 0.7, // Balanced creativity and consistency
+      top_p: 0.9, // Nucleus sampling for quality
+      frequency_penalty: 0.3, // Reduce repetition
+      presence_penalty: 0.3, // Encourage topic diversity
       stream: true,
     });
 
