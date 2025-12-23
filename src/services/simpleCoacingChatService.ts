@@ -26,6 +26,57 @@ export interface ContentSuggestion {
 }
 
 // ============================================================================
+// CONVERSATION HISTORY LOADING
+// ============================================================================
+
+async function loadConversationHistory(userId: string): Promise<ChatMessage[]> {
+  try {
+    // Load last 20 messages from database
+    const { data, error } = await supabase
+      .from("ai_coaching_sessions")
+      .select("user_message, ai_response, session_date")
+      .eq("user_id", userId)
+      .order("session_date", { ascending: true })
+      .limit(20);
+
+    if (error) {
+      console.error("[SimpleCoacingChat] Error loading history:", error);
+      return [];
+    }
+
+    if (!data || data.length === 0) {
+      return [];
+    }
+
+    // Convert to ChatMessage format
+    const messages: ChatMessage[] = [];
+    
+    for (const session of data) {
+      messages.push({
+        role: "user",
+        content: session.user_message,
+        timestamp: session.session_date
+      });
+      
+      if (session.ai_response) {
+        messages.push({
+          role: "assistant",
+          content: session.ai_response,
+          timestamp: session.session_date
+        });
+      }
+    }
+
+    console.log(`[SimpleCoacingChat] Loaded ${messages.length} messages from history`);
+    return messages;
+    
+  } catch (error) {
+    console.error("[SimpleCoacingChat] Failed to load history:", error);
+    return [];
+  }
+}
+
+// ============================================================================
 // TWL CONCIERGE SYSTEM PROMPT
 // ============================================================================
 
@@ -142,6 +193,7 @@ async function fetchAvailableContent(userId: string): Promise<ContentSuggestion[
 class SimpleCoacingChatService {
   private openai: OpenAI;
   private conversationHistories: Map<string, ChatMessage[]> = new Map();
+  private historyLoaded: Map<string, boolean> = new Map();
 
   constructor() {
     const apiKey = process.env.OPENAI_API_KEY;
@@ -151,10 +203,26 @@ class SimpleCoacingChatService {
     this.openai = new OpenAI({ apiKey });
   }
 
-  private getHistory(userId: string): ChatMessage[] {
+  private async getHistory(userId: string): Promise<ChatMessage[]> {
+    // Check if we've already loaded history for this user
+    if (!this.historyLoaded.get(userId)) {
+      console.log(`[SimpleCoacingChat] First message for user ${userId.substring(0, 8)} - loading history...`);
+      
+      // Load from database
+      const dbHistory = await loadConversationHistory(userId);
+      
+      // Store in memory
+      this.conversationHistories.set(userId, dbHistory);
+      this.historyLoaded.set(userId, true);
+      
+      console.log(`[SimpleCoacingChat] Loaded ${dbHistory.length} messages for user ${userId.substring(0, 8)}`);
+    }
+    
+    // Return in-memory history
     if (!this.conversationHistories.has(userId)) {
       this.conversationHistories.set(userId, []);
     }
+    
     return this.conversationHistories.get(userId)!;
   }
 
@@ -168,7 +236,7 @@ class SimpleCoacingChatService {
     onChunk: (chunk: string) => void
   ): Promise<{ fullResponse: string; suggestions?: ContentSuggestion[] }> {
     try {
-      const history = this.getHistory(userId);
+      const history = await this.getHistory(userId);
       
       // Fetch available content for suggestions
       const availableContent = await fetchAvailableContent(userId);
@@ -305,6 +373,7 @@ class SimpleCoacingChatService {
    */
   clearHistory(userId: string): void {
     this.conversationHistories.delete(userId);
+    this.historyLoaded.delete(userId);
     console.log(`[SimpleCoacingChat] Cleared history for user: ${userId}`);
   }
 
@@ -312,7 +381,7 @@ class SimpleCoacingChatService {
    * Get conversation history
    */
   getConversationHistory(userId: string): ChatMessage[] {
-    return this.getHistory(userId);
+    return this.conversationHistories.get(userId) || [];
   }
 }
 
