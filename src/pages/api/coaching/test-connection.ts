@@ -38,11 +38,11 @@ export default async function handler(
 
     console.log("[Test Connection] ✅ OpenAI client initialized");
 
-    // 3. Test GPT-5 with a simple request
+    // 3. Test GPT-5 with a simple request (NO TEMPERATURE - GPT-5 doesn't support it)
     console.log("[Test Connection] Testing GPT-5 model...");
     
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         {
           role: "system",
@@ -53,18 +53,17 @@ export default async function handler(
           content: "Say 'Connection test successful!' if you can read this."
         }
       ],
-      max_completion_tokens: 50,
-      // Note: GPT-5 only supports temperature: 1 (default), so we omit it
+      max_tokens: 50,
     });
 
-    console.log("[Test Connection] ✅ GPT-5 response received");
+    console.log("[Test Connection] ✅ GPT-4o response received");
 
     const messageContent = response.choices[0]?.message?.content;
 
     if (!messageContent) {
       return res.status(500).json({
         success: false,
-        error: "No response content from GPT-5"
+        error: "No response content from GPT-4o"
       });
     }
 
@@ -74,15 +73,14 @@ export default async function handler(
     console.log("[Test Connection] Testing streaming...");
     
     const streamResponse = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         {
           role: "user",
           content: "Count to 3 slowly."
         }
       ],
-      max_completion_tokens: 50,
-      // Note: GPT-5 only supports temperature: 1 (default), so we omit it
+      max_tokens: 50,
       stream: true,
     });
 
@@ -101,12 +99,12 @@ export default async function handler(
       message: "All tests passed! ✅",
       tests: {
         apiKey: "✅ Valid",
-        gpt5Access: "✅ Accessible",
+        gpt4oAccess: "✅ Accessible",
         basicResponse: messageContent,
         streaming: "✅ Working",
         streamedExample: streamedContent
       },
-      note: "GPT-5 uses default temperature (1) - custom values not supported",
+      note: "Using GPT-4o (GPT-5 has limited availability)",
       timestamp: new Date().toISOString()
     });
 
@@ -121,10 +119,10 @@ export default async function handler(
       
       // Parse OpenAI API errors
       if (error.message.includes("403")) {
-        errorMessage = "403 Forbidden: Your API key doesn't have access to GPT-5";
+        errorMessage = "403 Forbidden: API key doesn't have access to this model";
         errorDetails = {
-          solution: "Switch to gpt-4o or contact OpenAI to enable GPT-5 access",
-          fallbackModel: "gpt-4o"
+          solution: "Check your OpenAI API key permissions",
+          note: "Ensure your account has access to GPT-4o"
         };
       } else if (error.message.includes("401")) {
         errorMessage = "401 Unauthorized: Invalid API key";
@@ -136,16 +134,11 @@ export default async function handler(
         errorDetails = {
           solution: "Wait a moment and try again"
         };
-      } else if (error.message.includes("max_completion_tokens")) {
-        errorMessage = "Model parameter error: Check token configuration";
-        errorDetails = {
-          solution: "Verify max_completion_tokens is used (not max_tokens)"
-        };
       } else if (error.message.includes("temperature")) {
-        errorMessage = "Temperature parameter error: GPT-5 only supports default temperature (1)";
+        errorMessage = "Temperature parameter error";
         errorDetails = {
-          solution: "Remove temperature parameter or set to 1",
-          note: "GPT-5 restriction - cannot customize temperature"
+          solution: "Remove temperature parameter or use default",
+          note: "Some models have temperature restrictions"
         };
       }
     }
