@@ -68,61 +68,62 @@ Remember: You're a supportive guide, not a therapist. Focus on practical support
 
 async function fetchAvailableContent(userId: string): Promise<ContentSuggestion[]> {
   try {
-    // Fetch meditation content
-    const { data: meditations } = await supabase
-      .from("content_library")
-      .select("id, title, duration_minutes, description")
-      .eq("category", "meditation")
-      .eq("status", "published")
-      .limit(5);
-
-    // Fetch affirmation content
-    const { data: affirmations } = await supabase
-      .from("content_library")
-      .select("id, title, duration_minutes, description")
-      .eq("category", "affirmation")
-      .eq("status", "published")
-      .limit(5);
-
-    // Fetch quick reset content
-    const { data: quickResets } = await supabase
-      .from("content_library")
-      .select("id, title, duration_minutes, description")
-      .eq("category", "quick_reset")
-      .eq("status", "published")
-      .limit(5);
-
     const suggestions: ContentSuggestion[] = [];
 
-    // Map meditations
+    // 1. Fetch from meditation_library
+    const { data: meditations } = await supabase
+      .from("meditation_library")
+      .select("id, title, duration, description")
+      .eq("is_active", true)
+      .limit(3);
+
     meditations?.forEach(m => {
+      // Parse duration text "10 min" -> 10
+      const durationMatch = m.duration?.match(/(\d+)/);
+      const durationVal = durationMatch ? parseInt(durationMatch[1]) : 10;
+      
       suggestions.push({
         id: m.id,
         title: m.title,
         type: "meditation",
-        duration: m.duration_minutes || 10,
+        duration: durationVal,
         description: m.description || undefined
       });
     });
 
-    // Map affirmations
+    // 2. Fetch from affirmation_library
+    const { data: affirmations } = await supabase
+      .from("affirmation_library")
+      .select("id, title, content")
+      .eq("is_active", true)
+      .limit(3);
+
     affirmations?.forEach(a => {
       suggestions.push({
         id: a.id,
         title: a.title,
         type: "affirmation",
-        duration: a.duration_minutes || 5,
-        description: a.description || undefined
+        duration: 3, // Default for affirmations
+        description: a.content ? a.content.substring(0, 100) + "..." : undefined
       });
     });
 
-    // Map quick resets
-    quickResets?.forEach(q => {
+    // 3. Fetch from quick_fix_library
+    const { data: quickFixes } = await supabase
+      .from("quick_fix_library")
+      .select("id, title, duration, description")
+      .eq("is_active", true)
+      .limit(3);
+
+    quickFixes?.forEach(q => {
+      const durationMatch = q.duration?.match(/(\d+)/);
+      const durationVal = durationMatch ? parseInt(durationMatch[1]) : 5;
+
       suggestions.push({
         id: q.id,
         title: q.title,
         type: "quick_reset",
-        duration: q.duration_minutes || 3,
+        duration: durationVal,
         description: q.description || undefined
       });
     });
