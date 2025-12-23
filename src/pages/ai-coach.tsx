@@ -5,7 +5,7 @@ import { MessageList, ChatMessage as UIMessage } from "@/components/chat/Message
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, MessageSquare, Brain } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, MessageSquare } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
@@ -22,7 +22,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { simpleCoacingChatService } from "@/services/simpleCoacingChatService";
+import { useSimpleCoachingChat } from "@/hooks/useSimpleCoachingChat";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -32,24 +32,36 @@ const CONTEXT_OPTIONS = {
   sleep: { id: 'sleep', name: 'Sleep', description: 'Soothing, relaxing' },
 } as const;
 
-export type AICoachMessage = Omit<UIMessage, "role"> & {
-  role: "user" | "assistant";
-  timestamp?: string;
-};
-
 export default function AICoachPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { user, profile } = useUniversalAuth();
   const { language } = useI18n();
   const chatPrefs = useChatPreferences();
-  const [messages, setMessages] = useState<AICoachMessage[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [loadingDuration, setLoadingDuration] = useState(0);
-  const [showSlowWarning, setShowSlowWarning] = useState(false);
-  const [connectionError, setConnectionError] = useState<string | null>(null);
+  
+  // Use the simplified coaching chat hook
+  const {
+    messages: chatMessages,
+    isLoading,
+    streamingMessage,
+    error: chatError,
+    sendMessage: sendChatMessage,
+    cancelRequest,
+    clearHistory: clearChatHistory
+  } = useSimpleCoachingChat({
+    userId: user?.id || '',
+    userName: profile?.full_name || 'there',
+    onError: (error) => {
+      console.error("[AI Coach] Chat error:", error);
+      toast({
+        title: "Connection Error",
+        description: error,
+        variant: "destructive"
+      });
+    }
+  });
 
+  const [initialLoading, setInitialLoading] = useState(true);
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -90,34 +102,6 @@ export default function AICoachPage() {
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
 
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
-
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const messageQueueRef = useRef<string[]>([]);
-  const isProcessingRef = useRef(false);
-
-  const handleSendMessageRef = useRef<((message: string) => Promise<void>) | null>(null);
-
-  // Remove these workflow-related states (not needed for simple chat)
-
-  useEffect(() => {
-    if (!isLoading) {
-      setLoadingDuration(0);
-      setShowSlowWarning(false);
-      return;
-    }
-
-    const startTime = Date.now();
-    const interval = setInterval(() => {
-      const duration = Math.floor((Date.now() - startTime) / 1000);
-      setLoadingDuration(duration);
-
-      if (duration >= 10) {
-        setShowSlowWarning(true);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isLoading]);
 
   // Load token usage
   useEffect(() => {
@@ -189,155 +173,52 @@ export default function AICoachPage() {
     setHistoryOpen(true);
   };
 
+  // Simplified send message handler using the hook
   const handleSendMessage = useCallback(
     async (message: string) => {
       if (!message.trim() || !user || !profile) return;
 
-      if (abortControllerRef.current) {
-        console.log("[AI Coach] Cancelling previous request");
-        abortControllerRef.current.abort();
-        abortControllerRef.current = null;
-      }
-
-      if (isProcessingRef.current) {
-        console.log("[AI Coach] Request queued:", message.substring(0, 50));
-        messageQueueRef.current.push(message);
-        return;
-      }
-
-      isProcessingRef.current = true;
-
-      const userMessage: AICoachMessage = {
-        role: "user",
-        content: message,
-        timestamp: new Date().toISOString(),
-      };
-
-      setMessages((prev) => [...prev, userMessage]);
-      
-      const assistantPlaceholder: AICoachMessage = {
-        role: "assistant",
-        content: "",
-        timestamp: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, assistantPlaceholder]);
-      
-      setInput("");
-      setIsLoading(true);
-      setVoiceStatus("thinking");
-      setShowSlowWarning(false);
-      setConnectionError(null);
-
-      const abortController = new AbortController();
-      abortControllerRef.current = abortController;
-      
-      // Simple check: Is voice chat currently active?
+      // Check if voice is active for TTS
       const isVoiceActive = listening || isLiveMode;
       let voiceStreamAdapter: StreamAdapter | null = null;
 
-      console.log("[AI Coach] Voice active:", isVoiceActive);
+      console.log("[AI Coach] Sending message, voice active:", isVoiceActive);
+
+      // If voice is active, setup TTS streaming
+      if (isVoiceActive) {
+        console.log("[AI Coach] Setting up voice streaming...");
+        voiceStreamAdapter = new StreamAdapter();
+        setVoiceStatus("thinking");
+        
+        // Start TTS streaming (non-blocking)
+        const ttsPreferences = {
+          provider: (profile?.plan === "free" ? "browser" : "openai") as "browser" | "openai" | "elevenlabs",
+          voiceGender: chatPrefs.prefs.coachGender,
+          voiceName: chatPrefs.prefs.coachGender === "male" ? "onyx" : "nova",
+          speed: 1.0,
+          volume: 1.0,
+          language: language as 'en' | 'fr' | 'es' | 'ar'
+        };
+
+        voiceChatService.streamAIResponse(voiceStreamAdapter, ttsPreferences)
+          .then(() => {
+            setVoiceStatus("speaking");
+          })
+          .catch(err => console.error("[AI Coach] TTS error:", err));
+      }
 
       try {
-        // If voice is active, setup TTS streaming
-        if (isVoiceActive) {
-          console.log("[AI Coach] Setting up voice streaming...");
-          voiceStreamAdapter = new StreamAdapter();
-          
-          // Start TTS streaming (non-blocking)
-          const ttsPreferences = {
-            provider: (profile?.plan === "free" ? "browser" : "openai") as "browser" | "openai" | "elevenlabs",
-            voiceGender: chatPrefs.prefs.coachGender,
-            voiceName: chatPrefs.prefs.coachGender === "male" ? "onyx" : "nova",
-            speed: 1.0,
-            volume: 1.0,
-            language: language as 'en' | 'fr' | 'es' | 'ar'
-          };
+        // Use the hook's sendMessage with streaming
+        await sendChatMessage(message);
 
-          voiceChatService.streamAIResponse(voiceStreamAdapter, ttsPreferences)
-            .then(() => {
-                setVoiceStatus("speaking");
-            })
-            .catch(err => console.error("[AI Coach] TTS error:", err));
-        }
-
-        // Use Simple Coaching Chat Service
-        let accumulatedResponse = "";
-        
-        console.log("[AI Coach] 🌊 Starting TWL Concierge chat...");
-        
-        await simpleCoacingChatService.sendMessageStream(
-          message,
-          user.id,
-          profile.full_name || "there",
-          (chunk: string) => {
-            if (abortController.signal.aborted) return;
-            
-            accumulatedResponse += chunk;
-            
-            // Update UI
-            setMessages((prev) => {
-              const newMessages = [...prev];
-              const lastMsg = newMessages[newMessages.length - 1];
-              if (lastMsg.role === "assistant") {
-                lastMsg.content = accumulatedResponse;
-              }
-              return newMessages;
-            });
-            
-            // Send to voice if active
-            if (voiceStreamAdapter && isVoiceActive) {
-              voiceStreamAdapter.push(chunk);
-            }
-          }
-        );
-
-        console.log("[AI Coach] ✅ TWL Concierge chat completed");
-
-        if (abortController.signal.aborted) {
-          if (voiceStreamAdapter) {
-            voiceStreamAdapter.close();
-          }
-          return;
+        // Stream to voice if active
+        if (voiceStreamAdapter && isVoiceActive && streamingMessage) {
+          voiceStreamAdapter.push(streamingMessage);
         }
 
         if (voiceStreamAdapter) {
           voiceStreamAdapter.close();
         }
-
-        setConnectionError(null);
-
-      } catch (error) {
-        if (voiceStreamAdapter) {
-          voiceStreamAdapter.close();
-        }
-        
-        if (abortController.signal.aborted) {
-          return;
-        }
-        
-        console.error("[AI Coach] Error:", error);
-
-        let errorContent = "I'm having trouble connecting right now. Please try again in a moment.";
-        if (error instanceof Error) {
-           errorContent = error.message;
-        }
-
-        setConnectionError(errorContent);
-        setVoiceStatus("idle");
-        
-        setMessages((prev) => {
-          const newMessages = [...prev];
-          const lastMsg = newMessages[newMessages.length - 1];
-          if (lastMsg.role === "assistant") {
-            lastMsg.content = errorContent;
-          }
-          return newMessages;
-        });
-      } finally {
-        setIsLoading(false);
-        setShowSlowWarning(false);
-        abortControllerRef.current = null;
-        isProcessingRef.current = false;
 
         // Resume listening if voice was active
         if (isVoiceActive && !isLiveMode) {
@@ -348,21 +229,15 @@ export default function AICoachPage() {
           setVoiceStatus("idle");
         }
 
-        // Process queue
-        if (messageQueueRef.current.length > 0) {
-          const nextMessage = messageQueueRef.current.shift()!;
-          console.log("[AI Coach] Processing queued message");
-          setTimeout(() => handleSendMessage(nextMessage), 100);
+      } catch (error) {
+        if (voiceStreamAdapter) {
+          voiceStreamAdapter.close();
         }
+        setVoiceStatus("idle");
       }
     },
-    [messages, user, profile, language, router, chatPrefs.prefs.coachGender, isLiveMode, listening]
+    [user, profile, language, chatPrefs.prefs.coachGender, isLiveMode, listening, sendChatMessage, streamingMessage]
   );
-  
-  // Update the ref whenever handleSendMessage changes
-  useEffect(() => {
-    handleSendMessageRef.current = handleSendMessage;
-  }, [handleSendMessage]);
 
   // Create orchestrator ONCE on mount (depend only on user ID)
   useEffect(() => {
@@ -405,7 +280,6 @@ export default function AICoachPage() {
         });
       }).catch(error => {
         console.error("[AI Coach] ❌ Orchestrator Lifecycle: Init failed:", error);
-        setConnectionError("Failed to initialize voice system. Voice features may not work.");
       });
     }
 
@@ -438,75 +312,13 @@ export default function AICoachPage() {
     }
   }, [language, isOrchestratorReady]);
 
-  // Setup event listeners and welcome message
+  // Setup event listeners and initial load
   useEffect(() => {
     if (!user || !profile) return;
 
-    const welcomeMessages = {
-      'en': `Hi ${profile.full_name || "there"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
-      'fr': `Bonjour ${profile.full_name || "there"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
-      'es': `¡Hola ${profile.full_name || "there"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
-      'ar': `مرحباً ${profile.full_name || "there"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
-    };
+    setInitialLoading(false);
 
-    // Load conversation history from Supabase on first load
-    const loadHistory = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("ai_coaching_sessions")
-          .select("user_message, ai_response, session_date")
-          .eq("user_id", user.id)
-          .order("session_date", { ascending: true })
-          .limit(20);
-
-        if (error) {
-          console.error("[AI Coach] Error loading history:", error);
-          return;
-        }
-
-        if (data && data.length > 0) {
-          // Convert to messages format
-          const loadedMessages: AICoachMessage[] = [];
-          
-          for (const session of data) {
-            loadedMessages.push({
-              role: "user",
-              content: session.user_message,
-              timestamp: session.session_date
-            });
-            
-            if (session.ai_response) {
-              loadedMessages.push({
-                role: "assistant",
-                content: session.ai_response,
-                timestamp: session.session_date
-              });
-            }
-          }
-
-          console.log(`[AI Coach] Loaded ${loadedMessages.length} messages from history`);
-          setMessages(loadedMessages);
-          setInitialLoading(false);
-          return;
-        }
-      } catch (error) {
-        console.error("[AI Coach] Failed to load history:", error);
-      }
-
-      // No history found, show welcome message
-      const welcomeMessage: AICoachMessage = {
-        role: "assistant",
-        content: welcomeMessages[language as keyof typeof welcomeMessages] || welcomeMessages['en'],
-        timestamp: new Date().toISOString(),
-      };
-
-      setMessages([welcomeMessage]);
-      setInitialLoading(false);
-    };
-
-    loadHistory();
-
-    // Event handlers (keep all voice-related handlers)
+    // Event handlers for voice features
     const handleTranscriptionCompleted = ({ text, context }: { text: string; context?: any }) => {
       const mode = orchestratorRef.current?.getCurrentMode();
         
@@ -519,14 +331,6 @@ export default function AICoachPage() {
           setVoiceStatus("idle");
         } else if (mode === 'full-conversation') {
           console.log("[AI Coach] 📝 Live Mode transcription:", text);
-          
-          const userMessage: AICoachMessage = {
-            role: "user",
-            content: text,
-            timestamp: new Date().toISOString(),
-          };
-          
-          setMessages((prev) => [...prev, userMessage]);
           setVoiceStatus("thinking");
         }
     };
@@ -534,26 +338,18 @@ export default function AICoachPage() {
     const handleAICompleted = ({ fullText }: { fullText: string }) => {
         if (isLiveMode) {
           console.log("[AI Coach] 🤖 Live Mode AI response:", fullText.substring(0, 50));
-          const assistantMessage: AICoachMessage = {
-            role: "assistant",
-            content: fullText,
-            timestamp: new Date().toISOString(),
-          };
-          setMessages((prev) => [...prev, assistantMessage]);
           setVoiceStatus("speaking");
         }
     };
 
     const handleTranscriptionError = (error: Error) => {
         console.error("[AI Coach] ❌ Transcription error:", error);
-        setConnectionError("Voice transcription failed. Please try again.");
         setListening(false);
         setVoiceStatus("idle");
     };
 
     const handleAIError = (error: Error) => {
         console.error("[AI Coach] ❌ AI error:", error);
-        setConnectionError("AI processing failed. Please try again.");
         setVoiceStatus("idle");
     };
 
@@ -647,7 +443,7 @@ export default function AICoachPage() {
     };
   }, [user, profile, language, isLiveMode]);
 
-  // Toggle listening for VOICE-TO-TEXT INPUT using orchestrator in transcription-only mode
+  // Toggle listening for VOICE-TO-TEXT INPUT
   const toggleListening = useCallback(async () => {
     if (listening || isTranscribing) {
       // Stop transcription
@@ -665,7 +461,6 @@ export default function AICoachPage() {
       
       if (!permissionResult.canCapture) {
         console.error("[AI Coach] ❌ Microphone permission denied");
-        setConnectionError(permissionResult.message || "Microphone access denied");
         return;
       }
       
@@ -673,29 +468,21 @@ export default function AICoachPage() {
 
       if (!orchestratorRef.current || !isOrchestratorReady) {
         console.error("[AI Coach] Orchestrator not ready for transcription");
-        setConnectionError("Voice system not ready. Please wait a moment and try again.");
         return;
       }
 
       try {
         console.log("[AI Coach] 🎤 Starting voice-to-text capture (transcription-only mode)...");
         
-        // Log current voice configuration
-        const voiceConfig = orchestratorRef.current.getVoiceConfig();
-        console.log("[AI Coach] 🎭 Voice config:", voiceConfig);
-        
-        // Use orchestrator in transcription-only mode
         await orchestratorRef.current.startTranscriptionOnly();
         setListening(true);
         setIsTranscribing(true);
         setVoiceStatus("listening");
-        setConnectionError(null);
         
-        console.log("[AI Coach] ✅ Voice-to-text capture started (will auto-stop on silence)");
+        console.log("[AI Coach] ✅ Voice-to-text capture started");
         
       } catch (error) {
         console.error("[AI Coach] ❌ Failed to start voice-to-text:", error);
-        setConnectionError(error instanceof Error ? error.message : "Could not access microphone. Please check permissions.");
         setListening(false);
         setIsTranscribing(false);
         setVoiceStatus("idle");
@@ -704,65 +491,28 @@ export default function AICoachPage() {
   }, [listening, isTranscribing, isOrchestratorReady]);
 
   const startLiveMode = async () => {
-    // Check microphone permission first
-    console.log("[AI Coach] Checking microphone permission for Live Mode...");
     const permissionResult = await micPermissionService.requestPermission();
     
     if (!permissionResult.canCapture) {
       console.error("[AI Coach] ❌ Microphone permission denied for Live Mode");
-      setConnectionError(permissionResult.message || "Microphone access denied");
-      return;
-    }
-    
-    console.log("[AI Coach] ✅ Microphone permission granted for Live Mode");
-
-    if (!orchestratorRef.current) {
-      console.error("[AI Coach] Orchestrator not initialized");
-      setConnectionError("Voice system not ready. Please wait a moment and try again.");
       return;
     }
 
-    if (!isOrchestratorReady) {
-      console.error("[AI Coach] Orchestrator not ready yet");
-      setConnectionError("Voice system is still initializing. Please wait...");
+    if (!orchestratorRef.current || !isOrchestratorReady) {
+      console.error("[AI Coach] Orchestrator not ready");
       return;
     }
 
     console.log("[AI Coach] 📞 Starting Live Mode...");
     setIsLiveMode(true);
-    setConnectionError(null);
     
     try {
-      console.log("[AI Coach] 📞 Calling orchestrator.startConversation()...");
       await orchestratorRef.current.startConversation();
-      
-      console.log("[AI Coach] 📞 Conversation started, setting UI state...");
       setListening(true);
       setVoiceStatus("listening");
-      
       console.log("[AI Coach] ✅ Live Mode fully activated");
-      
     } catch (error) {
       console.error("[AI Coach] ❌ Failed to start live mode:", error);
-      
-      // Provide helpful error message
-      let errorMessage = "Could not start voice conversation. ";
-      
-      if (error instanceof Error) {
-        if (error.message.includes("permission") || error.message.includes("denied")) {
-          errorMessage += "Microphone access was denied. Please allow microphone access and try again.";
-        } else if (error.message.includes("not found") || error.message.includes("device")) {
-          errorMessage += "No microphone found. Please connect a microphone and try again.";
-        } else if (error.message.includes("failed to start")) {
-          errorMessage += "Microphone is busy or unavailable. Please close other apps using the microphone and try again.";
-        } else {
-          errorMessage += error.message;
-        }
-      } else {
-        errorMessage += "Please check your microphone settings and try again.";
-      }
-      
-      setConnectionError(errorMessage);
       setIsLiveMode(false);
       setListening(false);
       setVoiceStatus("idle");
@@ -781,39 +531,14 @@ export default function AICoachPage() {
 
   const onSend = () => {
     handleSendMessage(input);
-  };
-
-  const retryConnection = () => {
-    setConnectionError(null);
-    if (input.trim()) {
-      handleSendMessage(input);
-    }
+    setInput("");
   };
 
   const handleClearThread = () => {
     if (!user) return;
-    
-    const welcomeMessages = {
-      'en': `Hi ${profile?.full_name || "there"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
-      'fr': `Bonjour ${profile?.full_name || "there"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
-      'es': `¡Hola ${profile?.full_name || "there"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
-      'ar': `مرحباً ${profile?.full_name || "there"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
-    };
-
-    const welcomeMessage: AICoachMessage = {
-      role: "assistant",
-      content: welcomeMessages[language as keyof typeof welcomeMessages] || welcomeMessages['en'],
-      timestamp: new Date().toISOString(),
-    };
-    
-    setMessages([welcomeMessage]);
+    clearChatHistory();
     setInput("");
-    setConnectionError(null);
-    
-    // Clear from simple coaching service
-    simpleCoacingChatService.clearHistory(user.id);
-    
-    console.log('[AI Coach] ✅ Conversation history cleared - fresh start');
+    console.log('[AI Coach] ✅ Conversation history cleared');
   };
 
   const handleClose = () => {
@@ -839,11 +564,9 @@ export default function AICoachPage() {
       setSelectedVoiceId(voiceId);
       chatPrefs.setVoiceId(voiceId);
       
-      // Update orchestrator with new voice ID
       if (orchestratorRef.current && isOrchestratorReady) {
         try {
           await orchestratorRef.current.setVoiceId(voiceId);
-          
           toast({
             title: `✅ Voice updated`,
             description: `Voice changed successfully`,
@@ -857,8 +580,6 @@ export default function AICoachPage() {
             duration: 2000
           });
         }
-      } else {
-        console.log('[AI Coach] ℹ️ Orchestrator not ready, voice will be used on next session');
       }
     },
     [isOrchestratorReady, chatPrefs, toast]
@@ -880,7 +601,21 @@ export default function AICoachPage() {
     );
   }
 
-  const displayMessages = messages as UIMessage[];
+  // Convert hook messages to UI format
+  const displayMessages = chatMessages.map(msg => ({
+    role: msg.role,
+    content: msg.content,
+    timestamp: msg.timestamp.toISOString()
+  })) as UIMessage[];
+
+  // Add streaming message if present
+  if (streamingMessage && isLoading) {
+    displayMessages.push({
+      role: "assistant",
+      content: streamingMessage,
+      timestamp: new Date().toISOString()
+    });
+  }
 
   return (
     <div className="flex flex-col h-screen bg-background relative">
@@ -896,33 +631,19 @@ export default function AICoachPage() {
         </div>
       </div>
 
-      {connectionError && (
+      {chatError && (
         <div className="flex-shrink-0 px-4 py-2">
           <Alert variant="destructive" className="border-red-500/50">
             <Wifi className="h-4 w-4" />
             <AlertDescription className="flex items-center justify-between">
-              <span className="text-sm">{connectionError}</span>
+              <span className="text-sm">{chatError}</span>
               <button
-                onClick={retryConnection}
+                onClick={() => window.location.reload()}
                 className="ml-4 flex items-center gap-2 text-sm underline hover:no-underline"
               >
                 <RefreshCw className="h-3 w-3" />
                 Retry
               </button>
-            </AlertDescription>
-          </Alert>
-        </div>
-      )}
-
-      {showSlowWarning && !connectionError && (
-        <div className="flex-shrink-0 px-4 py-2">
-          <Alert
-            variant="default"
-            className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-950/20"
-          >
-            <AlertCircle className="h-4 w-4 text-yellow-600" />
-            <AlertDescription className="text-sm text-yellow-800 dark:text-yellow-200">
-              The AI is taking longer than usual ({loadingDuration}s). Your request is still processing...
             </AlertDescription>
           </Alert>
         </div>
