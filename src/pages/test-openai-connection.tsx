@@ -36,7 +36,7 @@ export default function TestOpenAIConnection() {
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="text-center space-y-2">
           <h1 className="text-4xl font-bold text-slate-900 dark:text-white">
-            OpenAI Connection Test
+            OpenAI GPT-5 Connection Test
           </h1>
           <p className="text-slate-600 dark:text-slate-400">
             Verify your GPT-5 configuration and API access
@@ -45,7 +45,7 @@ export default function TestOpenAIConnection() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Test Configuration</CardTitle>
+            <CardTitle>Test GPT-5 Configuration</CardTitle>
             <CardDescription>
               This will test your OpenAI API key, GPT-5 model access, and streaming functionality
             </CardDescription>
@@ -60,12 +60,12 @@ export default function TestOpenAIConnection() {
               {testing ? (
                 <>
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  Testing Connection...
+                  Testing GPT-5 Connection...
                 </>
               ) : (
                 <>
                   <RefreshCw className="mr-2 h-5 w-5" />
-                  Run Connection Test
+                  Run GPT-5 Connection Test
                 </>
               )}
             </Button>
@@ -112,7 +112,7 @@ export default function TestOpenAIConnection() {
 
                     <div className="mt-4 p-3 bg-slate-100 dark:bg-slate-800 rounded-md">
                       <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
-                        Basic Response Test:
+                        Basic GPT-5 Response Test:
                       </div>
                       <div className="text-sm text-slate-900 dark:text-white">
                         {result.tests.basicResponse}
@@ -121,7 +121,7 @@ export default function TestOpenAIConnection() {
 
                     <div className="mt-2 p-3 bg-slate-100 dark:bg-slate-800 rounded-md">
                       <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
-                        Streaming Test:
+                        GPT-5 Streaming Test:
                       </div>
                       <div className="text-sm text-slate-900 dark:text-white">
                         {result.tests.streamedExample}
@@ -154,11 +154,11 @@ export default function TestOpenAIConnection() {
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-brand-primary">✓</span>
-                <span><strong>Basic Completion:</strong> Tests a simple chat completion request</span>
+                <span><strong>Basic GPT-5 Completion:</strong> Tests a simple chat completion request</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-brand-primary">✓</span>
-                <span><strong>Streaming:</strong> Confirms real-time streaming functionality works</span>
+                <span><strong>GPT-5 Streaming:</strong> Confirms real-time streaming functionality works</span>
               </li>
             </ul>
           </CardContent>

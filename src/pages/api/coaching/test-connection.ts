@@ -27,10 +27,10 @@ export default async function handler(
 
     console.log("[Test Connection] ✅ OpenAI client initialized");
 
-    console.log("[Test Connection] Testing gpt-4o model...");
+    console.log("[Test Connection] Testing gpt-5 model...");
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-5",
       messages: [
         {
           role: "system",
@@ -38,29 +38,29 @@ export default async function handler(
         },
         {
           role: "user",
-          content: "Say 'Connection test successful!' if you can read this."
+          content: "Say 'Connection test successful with GPT-5!' if you can read this."
         }
       ],
       max_tokens: 50
     });
 
-    console.log("[Test Connection] ✅ gpt-4o response received");
+    console.log("[Test Connection] ✅ gpt-5 response received");
 
     const messageContent = response.choices[0]?.message?.content;
 
     if (!messageContent) {
       return res.status(500).json({
         success: false,
-        error: "No response content from gpt-4o"
+        error: "No response content from gpt-5"
       });
     }
 
     console.log("[Test Connection] ✅ Response content:", messageContent);
 
-    console.log("[Test Connection] Testing streaming...");
+    console.log("[Test Connection] Testing streaming with gpt-5...");
 
     const streamResponse = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-5",
       messages: [
         {
           role: "user",
@@ -82,15 +82,15 @@ export default async function handler(
 
     return res.status(200).json({
       success: true,
-      message: "All tests passed! ✅",
+      message: "All GPT-5 tests passed! ✅",
       tests: {
         apiKey: "✅ Valid",
-        gpt4oAccess: "✅ Accessible",
+        gpt5Access: "✅ Accessible",
         basicResponse: messageContent,
         streaming: "✅ Working",
         streamedExample: streamedContent
       },
-      note: "GPT-4o configured successfully.",
+      note: "GPT-5 configured successfully.",
       timestamp: new Date().toISOString()
     });
 
@@ -104,14 +104,14 @@ export default async function handler(
       errorMessage = error.message;
 
       if (error.message.includes("403")) {
-        errorMessage = "403 Forbidden: API key doesn't have access to this model";
-        errorDetails.solution = "Check your OpenAI API key permissions and model access in the OpenAI dashboard.";
+        errorMessage = "403 Forbidden: API key doesn't have access to GPT-5";
+        errorDetails.solution = "Check your OpenAI API key permissions and confirm GPT-5 access in the OpenAI dashboard. If GPT-5 is not enabled, either request access or temporarily use gpt-4o.";
       } else if (error.message.includes("401")) {
         errorMessage = "401 Unauthorized: Invalid API key";
         errorDetails.solution = "Verify OPENAI_API_KEY in .env.local and restart the dev server.";
       } else if (error.message.includes("429")) {
-        errorMessage = "429 Rate Limit: Too many requests";
-        errorDetails.solution = "Wait a bit and retry; you might be hitting rate limits.";
+        errorMessage = "429 Rate Limit: Too many requests or quota exceeded";
+        errorDetails.solution = "Wait a bit and retry; you might be hitting rate limits or quota for GPT-5.";
       }
     }
 

@@ -106,7 +106,7 @@ Do you feel a bit calmer now, Jamie, or would you like to connect with another c
 - Personalize all steps gently with the user's name for connection and grounding.
 
 For every response, your primary objective is to help the user quickly regulate their nervous system through presence and breath, keeping all interactions simple, grounding, warmly supportive, and personalized with their name.`,
-  model: "gpt-4o", // Replaced gpt-5 with gpt-4o for compatibility
+  model: "gpt-5",
   modelSettings: {
     reasoning: {
       effort: "medium",
@@ -166,7 +166,7 @@ User: "I’m feeling really stuck about my career direction and can’t figure o
 
 TWL Meditation Coach’s conversational, voice-over ready response:
 "It sounds like you’re feeling a lot of uncertainty about your career path, and that’s completely understandable—it’s a tough place to be. If you consider your recent experiences, is there a moment that stands out as particularly energizing or draining? Sometimes, noticing how we feel in certain situations reveals clues about what matters most to us. I wonder, if you gave yourself permission to take just one small step this week—something that feels manageable—what might that look like for you?"`,
-  model: "gpt-4o", // Replaced gpt-5 with gpt-4o for compatibility
+  model: "gpt-5",
   outputType: TwlMeditationCoachSchema,
   modelSettings: {
     reasoning: {
@@ -206,7 +206,7 @@ Structure:
 4) Suggest one aligned focus or next step
 
 Your purpose is to help users feel steady, clear, and empowered around wealth.`,
-  model: "gpt-4o", // Replaced gpt-5 with gpt-4o for compatibility
+  model: "gpt-5",
   modelSettings: {
     reasoning: {
       effort: "medium",
@@ -251,7 +251,7 @@ Session structure:
 4) End with a clear "tomorrow plan" (one sentence) and a gentle check-in question
 
 Your purpose is to turn intention into a repeatable daily practice that feels easy to maintain.`,
-  model: "gpt-4o", // Replaced gpt-5 with gpt-4o for compatibility
+  model: "gpt-5",
   modelSettings: {
     reasoning: {
       effort: "medium",
@@ -364,7 +364,7 @@ Output:
 - Output JSON only, with no additional explanation or formatting.
 
 (Remember: The main objective is to analyze intent, reason before concluding, ensure emotional expressions are handled according to revised instructions, use only JSON output, and apply "Conversation" as explained above.)`,
-  model: "gpt-4o", // Replaced gpt-5 with gpt-4o for compatibility
+  model: "gpt-5",
   outputType: TwlClassifierSchema,
   modelSettings: {
     reasoning: {
@@ -401,7 +401,7 @@ EXAMPLE:
 
 Important instructions and objective reminder:  
 Guide the user through a step-by-step affirmation session, starting with intention-setting, clear reflection on reasoning, a personalized affirmation, and a succinct practice guide—concluding with encouragement and an invitation to notice change. Reasoning must always precede the affirmation itself.`,
-  model: "gpt-4o", // Replaced gpt-5 with gpt-4o for compatibility
+  model: "gpt-5",
   modelSettings: {
     reasoning: {
       effort: "low",
@@ -471,7 +471,7 @@ Desired reality: "Confidently giving a presentation at work."
 
 **Important Reminder:**  
 Always use sensory, emotional, and embodiment-based guidance (using the user's name) before presenting conclusions or summaries. The goal is to help the user vividly experience the desired reality as present and real, while making the experience feel personal and supportive.`,
-  model: "gpt-4o", // Replaced gpt-5.2 with gpt-4o for compatibility
+  model: "gpt-5",
   modelSettings: {
     reasoning: {
       effort: "low",
@@ -521,7 +521,7 @@ const twlInnerciseCoach = new Agent({
 ---
 
 **Reminder:** Train the user's inner world with brief, practical "innercises" for mental fitness, not therapy. Output should always include: Title, Fitness Goal, Purpose, Steps, and Reflection Prompt—keep it actionable and concise.`,
-  model: "gpt-4o", // Replaced gpt-5.2 with gpt-4o for compatibility
+  model: "gpt-5",
   modelSettings: {
     reasoning: {
       effort: "low",
@@ -582,7 +582,7 @@ Output: That’s wonderful to hear! Those moments of pride really matter. If you
 - Avoid formality, over-structuring, or robotic replies. Keep things human and real.
 
 REMINDER: Your main goal is to remain relaxed, empathic, and genuine—just as you would if you were checking in with a friend. Whenever a user expresses emotion, support them and, where it feels right, gently offer a supportive exercise as an optional resource. Prioritize natural conversation and gentle presence above all else.`,
-  model: "gpt-4o", // Replaced gpt-5 with gpt-4o for compatibility
+  model: "gpt-5",
   modelSettings: {
     reasoning: {
       effort: "low",
