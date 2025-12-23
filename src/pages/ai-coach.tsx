@@ -22,7 +22,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { useSimpleCoacingChat } from "@/hooks/useSimpleCoacingChat";
+import { useSimpleCoachingChat, type Message } from "@/hooks/useSimpleCoachingChat";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -48,7 +48,7 @@ export default function AICoachPage() {
     sendMessage: sendChatMessage,
     cancelRequest,
     clearHistory: clearChatHistory
-  } = useSimpleCoacingChat({
+  } = useSimpleCoachingChat({
     userId: user?.id || '',
     userName: profile?.full_name || 'there',
     onError: (error: string) => {
@@ -602,7 +602,7 @@ export default function AICoachPage() {
   }
 
   // Convert hook messages to UI format
-  const displayMessages = chatMessages.map(msg => ({
+  const displayMessages = chatMessages.map((msg: Message) => ({
     role: msg.role,
     content: msg.content,
   })) as UIMessage[];
