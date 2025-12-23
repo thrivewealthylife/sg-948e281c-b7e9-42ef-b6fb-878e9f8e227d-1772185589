@@ -6,7 +6,7 @@ import OpenAI from "openai";
  * 
  * Quick test to verify:
  * - OpenAI API key is valid
- * - GPT-5 model access works
+ * - GPT-4o model access works
  * - Streaming is functional
  */
 
@@ -38,8 +38,8 @@ export default async function handler(
 
     console.log("[Test Connection] ✅ OpenAI client initialized");
 
-    // 3. Test GPT-5 with a simple request (NO TEMPERATURE - GPT-5 doesn't support it)
-    console.log("[Test Connection] Testing GPT-5 model...");
+    // 3. Test GPT-4o with a simple request (NO TEMPERATURE)
+    console.log("[Test Connection] Testing GPT-4o model...");
     
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -104,7 +104,7 @@ export default async function handler(
         streaming: "✅ Working",
         streamedExample: streamedContent
       },
-      note: "Using GPT-4o (GPT-5 has limited availability)",
+      note: "GPT-4o configured successfully. Note: GPT-5 may require different parameters.",
       timestamp: new Date().toISOString()
     });
 
