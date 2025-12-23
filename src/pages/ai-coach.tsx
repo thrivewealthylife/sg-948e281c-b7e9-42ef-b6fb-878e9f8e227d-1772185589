@@ -22,7 +22,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { useSimpleCoachingChat } from "@/hooks/useSimpleCoachingChat";
+import { useSimpleCoacingChat } from "@/hooks/useSimpleCoacingChat";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -48,10 +48,10 @@ export default function AICoachPage() {
     sendMessage: sendChatMessage,
     cancelRequest,
     clearHistory: clearChatHistory
-  } = useSimpleCoachingChat({
+  } = useSimpleCoacingChat({
     userId: user?.id || '',
     userName: profile?.full_name || 'there',
-    onError: (error) => {
+    onError: (error: Error) => {
       console.error("[AI Coach] Chat error:", error);
       toast({
         title: "Connection Error",
@@ -605,7 +605,6 @@ export default function AICoachPage() {
   const displayMessages = chatMessages.map(msg => ({
     role: msg.role,
     content: msg.content,
-    timestamp: msg.timestamp.toISOString()
   })) as UIMessage[];
 
   // Add streaming message if present
@@ -613,7 +612,6 @@ export default function AICoachPage() {
     displayMessages.push({
       role: "assistant",
       content: streamingMessage,
-      timestamp: new Date().toISOString()
     });
   }
 
