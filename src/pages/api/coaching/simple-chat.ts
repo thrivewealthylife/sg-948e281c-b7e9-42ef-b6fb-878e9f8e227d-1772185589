@@ -302,9 +302,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   initSSE(res);
 
   let seq = 0;
-  const send = (type: string, content: unknown, meta?: Record<string, unknown>) => {
+  const send = (type: string, content: unknown, meta?: Record<string, unknown>): boolean => {
     seq += 1;
-    sendSSE(res, { type, content, seq, meta });
+    return sendSSE(res, { type, content, seq, meta });
   };
 
   const requestId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
