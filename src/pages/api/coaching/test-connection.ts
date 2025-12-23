@@ -10,6 +10,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const startTime = Date.now();
 
+  let streamController: AbortController | null = null;
+  const requestController = new AbortController();
+
+  const abortAll = () => {
+    try {
+      requestController.abort();
+    } catch {
+      // ignore
+    }
+    try {
+      streamController?.abort();
+    } catch {
+      // ignore
+    }
+  };
+
+  req.on("aborted", abortAll);
+  res.on("close", abortAll);
+  res.on("error", abortAll);
+
   try {
     if (!process.env.OPENAI_API_KEY) {
       return res.status(500).json({
@@ -24,20 +44,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       maxRetries: 1,
     });
 
-    const response = await openai.chat.completions.create({
-      model: MODEL,
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant. Respond in one sentence.",
-        },
-        {
-          role: "user",
-          content: `Say "Connection test successful with ${MODEL}!" if you can read this.`,
-        },
-      ],
-      max_tokens: 50,
-    });
+    const response = await openai.chat.completions.create(
+      {
+        model: MODEL,
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant. Respond in one sentence.",
+          },
+          {
+            role: "user",
+            content: `Say "Connection test successful with ${MODEL}!" if you can read this.`,
+          },
+        ],
+        max_tokens: 50,
+      },
+      { signal: requestController.signal }
+    );
 
     const messageContent = response.choices[0]?.message?.content;
 
@@ -49,10 +72,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const streamStart = Date.now();
-    const streamController = new AbortController();
+    streamController = new AbortController();
+
     const streamAbortTimer = setTimeout(() => {
       try {
-        streamController.abort();
+        streamController?.abort();
       } catch {
         // ignore
       }
@@ -87,11 +111,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({
       success: true,
       model: MODEL,
-      message: `All ${MODEL} tests passed ✅`,
+      message: `All ${MODEL} tests passed`,
       tests: {
-        apiKey: "✅ Present",
+        apiKey: "Present",
         basicResponse: messageContent,
-        streaming: "✅ Working",
+        streaming: "Working",
         firstTokenMs,
         streamDurationMs,
         streamedExample: streamedContent,
@@ -121,6 +145,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       } else if (error.message.toLowerCase().includes("timeout")) {
         errorMessage = "Timeout: The request took too long";
         errorDetails.solution = "Try again; if it keeps happening, reduce load or increase timeouts.";
+      } else if (error.message.toLowerCase().includes("aborted")) {
+        errorMessage = "Request aborted";
+        errorDetails.solution = "The connection closed before the test completed. Please retry.";
       }
     }
 

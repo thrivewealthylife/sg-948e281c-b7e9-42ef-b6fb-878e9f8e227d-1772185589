@@ -335,6 +335,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const controller = new AbortController();
 
   const abortOnClientClose = () => {
+    if (keepAliveTimer) {
+      clearInterval(keepAliveTimer);
+      keepAliveTimer = null;
+    }
+    if (inactivityTimer) {
+      clearTimeout(inactivityTimer);
+      inactivityTimer = null;
+    }
     try {
       controller.abort();
     } catch {
