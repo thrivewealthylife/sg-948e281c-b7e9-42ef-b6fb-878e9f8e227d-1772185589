@@ -1,15 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 
-/**
- * TEST CONNECTION ENDPOINT
- * 
- * Quick test to verify:
- * - OpenAI API key is valid
- * - GPT-4o model access works
- * - Streaming is functional
- */
-
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
@@ -21,7 +12,6 @@ export default async function handler(
   try {
     console.log("[Test Connection] Starting OpenAI connection test...");
 
-    // 1. Check API key exists
     if (!process.env.OPENAI_API_KEY) {
       return res.status(500).json({
         success: false,
@@ -31,14 +21,12 @@ export default async function handler(
 
     console.log("[Test Connection] ✅ API key found");
 
-    // 2. Initialize OpenAI client
     const openai = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
     });
 
     console.log("[Test Connection] ✅ OpenAI client initialized");
 
-    // 3. Test GPT-4o with a simple request (NO TEMPERATURE)
     console.log("[Test Connection] Testing GPT-4o model...");
     
     const response = await openai.chat.completions.create({
@@ -69,7 +57,6 @@ export default async function handler(
 
     console.log("[Test Connection] ✅ Response content:", messageContent);
 
-    // 4. Test streaming
     console.log("[Test Connection] Testing streaming...");
     
     const streamResponse = await openai.chat.completions.create({
@@ -93,7 +80,6 @@ export default async function handler(
     console.log("[Test Connection] ✅ Streaming test complete");
     console.log("[Test Connection] Streamed content:", streamedContent);
 
-    // Success response
     return res.status(200).json({
       success: true,
       message: "All tests passed! ✅",
@@ -104,7 +90,7 @@ export default async function handler(
         streaming: "✅ Working",
         streamedExample: streamedContent
       },
-      note: "GPT-4o configured successfully. Note: GPT-5 may require different parameters.",
+      note: "GPT-4o configured successfully. Using default temperature (1.0) as required by the model.",
       timestamp: new Date().toISOString()
     });
 
@@ -117,7 +103,6 @@ export default async function handler(
     if (error instanceof Error) {
       errorMessage = error.message;
       
-      // Parse OpenAI API errors
       if (error.message.includes("403")) {
         errorMessage = "403 Forbidden: API key doesn't have access to this model";
         errorDetails = {
@@ -135,10 +120,10 @@ export default async function handler(
           solution: "Wait a moment and try again"
         };
       } else if (error.message.includes("temperature")) {
-        errorMessage = "Temperature parameter error";
+        errorMessage = "Temperature parameter error - Using default";
         errorDetails = {
-          solution: "Remove temperature parameter or use default",
-          note: "Some models have temperature restrictions"
+          solution: "Temperature parameter removed",
+          note: "GPT-4o uses default temperature (1.0)"
         };
       }
     }
