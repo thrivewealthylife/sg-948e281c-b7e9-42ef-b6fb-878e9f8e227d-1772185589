@@ -48,20 +48,41 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    const streamResponse = await openai.chat.completions.create({
-      model: MODEL,
-      messages: [{ role: "user", content: "Count to 3 slowly." }],
-      max_tokens: 50,
-      stream: true,
-    });
+    const streamStart = Date.now();
+    const streamController = new AbortController();
+    const streamAbortTimer = setTimeout(() => {
+      try {
+        streamController.abort();
+      } catch {
+        // ignore
+      }
+    }, 12_000);
+
+    const streamResponse = await openai.chat.completions.create(
+      {
+        model: MODEL,
+        messages: [{ role: "user", content: "Count to 3 slowly." }],
+        max_tokens: 50,
+        stream: true,
+      },
+      { signal: streamController.signal }
+    );
 
     let streamedContent = "";
+    let firstTokenMs: number | null = null;
+
     for await (const chunk of streamResponse) {
       const content = chunk.choices[0]?.delta?.content || "";
+      if (content && firstTokenMs === null) {
+        firstTokenMs = Date.now() - streamStart;
+      }
       streamedContent += content;
     }
 
+    clearTimeout(streamAbortTimer);
+
     const durationMs = Date.now() - startTime;
+    const streamDurationMs = Date.now() - streamStart;
 
     return res.status(200).json({
       success: true,
@@ -71,6 +92,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         apiKey: "✅ Present",
         basicResponse: messageContent,
         streaming: "✅ Working",
+        firstTokenMs,
+        streamDurationMs,
         streamedExample: streamedContent,
       },
       durationMs,

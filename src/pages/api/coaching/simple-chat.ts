@@ -32,6 +32,12 @@ interface SSEPayload {
 
 const MODEL = process.env.OPENAI_COACH_MODEL || "gpt-5";
 
+export const config = {
+  api: {
+    responseLimit: false,
+  },
+};
+
 const CACHE_DURATION_MS = 5 * 60 * 1000;
 const KEEPALIVE_INTERVAL_MS = 15_000;
 const INACTIVITY_ABORT_MS = 25_000;
@@ -338,10 +344,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   req.on("aborted", abortOnClientClose);
   res.on("close", abortOnClientClose);
+  res.on("error", abortOnClientClose);
 
   try {
     keepAliveTimer = setInterval(() => {
-      sendKeepAlive(res);
+      const ok = sendKeepAlive(res);
+      if (!ok && keepAliveTimer) clearInterval(keepAliveTimer);
     }, KEEPALIVE_INTERVAL_MS);
 
     send("status", "Coach is thinking...", { requestId, model: MODEL });
