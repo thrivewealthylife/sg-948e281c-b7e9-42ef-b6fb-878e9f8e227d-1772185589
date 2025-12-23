@@ -189,11 +189,53 @@ export default async function handler(
 
     // Initialize OpenAI client (SERVER-SIDE - has access to env vars)
     const apiKey = process.env.OPENAI_API_KEY;
+    
+    // Debug logging
+    console.log("[simple-chat] 🔑 OpenAI Key Check:", {
+      exists: !!apiKey,
+      length: apiKey?.length || 0,
+      prefix: apiKey?.substring(0, 7) || "none",
+      allEnvKeys: Object.keys(process.env).filter(k => k.includes('OPENAI')),
+      nodeEnv: process.env.NODE_ENV
+    });
+    
     if (!apiKey) {
-      throw new Error("OpenAI API key not configured on server");
+      console.error("[simple-chat] ❌ OPENAI_API_KEY not found in environment");
+      console.error("[simple-chat] Available env vars:", Object.keys(process.env).sort());
+      
+      // Send detailed error in SSE format
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      
+      res.write(`data: ${JSON.stringify({
+        type: "error",
+        content: "OpenAI API key not configured on server. Please check your .env.local file and restart the server."
+      })}\n\n`);
+      
+      res.write("data: [DONE]\n\n");
+      return res.end();
+    }
+
+    if (!apiKey.startsWith('sk-')) {
+      console.error("[simple-chat] ❌ Invalid OpenAI API key format");
+      
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      
+      res.write(`data: ${JSON.stringify({
+        type: "error",
+        content: "Invalid OpenAI API key format. Key should start with 'sk-'"
+      })}\n\n`);
+      
+      res.write("data: [DONE]\n\n");
+      return res.end();
     }
 
     const openai = new OpenAI({ apiKey });
+
+    console.log("[simple-chat] ✅ OpenAI client initialized successfully");
 
     // Fetch available content for suggestions
     const availableContent = await fetchAvailableContent();
@@ -292,6 +334,7 @@ export default async function handler(
 
   } catch (error) {
     console.error("[simple-chat] ❌ Error:", error);
+    console.error("[simple-chat] ❌ Error stack:", error instanceof Error ? error.stack : "No stack");
     
     const errorMessage = error instanceof Error 
       ? error.message 
