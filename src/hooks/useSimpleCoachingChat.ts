@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from "react";
-import type { ContentSuggestion } from "@/services/simpleCoacingChatService";
+import type { ContentSuggestion } from "@/services/simpleCoachingChatService";
 
 /**
  * REACT HOOK FOR SIMPLE COACHING CHAT
@@ -15,13 +15,13 @@ export interface Message {
   suggestions?: ContentSuggestion[];
 }
 
-export interface UseSimpleCoacingChatOptions {
+export interface UseSimpleCoachingChatOptions {
   userId: string;
   userName?: string;
   onError?: (error: string) => void;
 }
 
-export function useSimpleCoacingChat(options: UseSimpleCoacingChatOptions) {
+export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
   const { userId, userName = "there", onError } = options;
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -113,7 +113,7 @@ export function useSimpleCoacingChat(options: UseSimpleCoacingChatOptions) {
                 throw new Error(parsed.content);
               }
             } catch (parseError) {
-              console.warn("[useSimpleCoacingChat] Failed to parse chunk:", data);
+              console.warn("[useSimpleCoachingChat] Failed to parse chunk:", data);
             }
           }
         }
@@ -132,7 +132,7 @@ export function useSimpleCoacingChat(options: UseSimpleCoacingChatOptions) {
 
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
-        console.log("[useSimpleCoacingChat] Request cancelled");
+        console.log("[useSimpleCoachingChat] Request cancelled");
         return;
       }
 
@@ -140,7 +140,7 @@ export function useSimpleCoacingChat(options: UseSimpleCoacingChatOptions) {
         ? err.message 
         : "Failed to send message";
 
-      console.error("[useSimpleCoacingChat] Error:", errorMessage);
+      console.error("[useSimpleCoachingChat] Error:", errorMessage);
       setError(errorMessage);
       
       if (onError) {

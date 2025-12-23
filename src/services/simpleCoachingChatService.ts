@@ -31,7 +31,7 @@ export interface ContentSuggestion {
  * Simple client-side service for coaching chat
  * Communicates with /api/coaching/simple-chat endpoint
  */
-class SimpleCoacingChatService {
+class SimpleCoachingChatService {
   private conversationHistories: Map<string, ChatMessage[]> = new Map();
   private historyLoaded: Map<string, boolean> = new Map();
 
@@ -41,7 +41,7 @@ class SimpleCoacingChatService {
   private async getHistory(userId: string): Promise<ChatMessage[]> {
     // Check if we've already loaded history for this user
     if (!this.historyLoaded.get(userId)) {
-      console.log(`[SimpleCoacingChat] First message for user ${userId.substring(0, 8)} - loading history...`);
+      console.log(`[SimpleCoachingChat] First message for user ${userId.substring(0, 8)} - loading history...`);
       
       // Load from database
       const dbHistory = await this.loadConversationHistory(userId);
@@ -50,7 +50,7 @@ class SimpleCoacingChatService {
       this.conversationHistories.set(userId, dbHistory);
       this.historyLoaded.set(userId, true);
       
-      console.log(`[SimpleCoacingChat] Loaded ${dbHistory.length} messages for user ${userId.substring(0, 8)}`);
+      console.log(`[SimpleCoachingChat] Loaded ${dbHistory.length} messages for user ${userId.substring(0, 8)}`);
     }
     
     // Return in-memory history
@@ -75,7 +75,7 @@ class SimpleCoacingChatService {
         .limit(20);
 
       if (error) {
-        console.error("[SimpleCoacingChat] Error loading history:", error);
+        console.error("[SimpleCoachingChat] Error loading history:", error);
         return [];
       }
 
@@ -102,13 +102,13 @@ class SimpleCoacingChatService {
         }
       }
 
-      console.log(`[SimpleCoacingChat] Loaded ${messages.length} messages from history`);
+      console.log(`[SimpleCoachingChat] Loaded ${messages.length} messages from history`);
       return messages.sort((a, b) => 
         (a.timestamp && b.timestamp) ? new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime() : 0
       );
       
     } catch (error) {
-      console.error("[SimpleCoacingChat] Failed to load history:", error);
+      console.error("[SimpleCoachingChat] Failed to load history:", error);
       return [];
     }
   }
@@ -126,7 +126,7 @@ class SimpleCoacingChatService {
     try {
       const history = await this.getHistory(userId);
 
-      console.log("[SimpleCoacingChat] Sending message to API:", {
+      console.log("[SimpleCoachingChat] Sending message to API:", {
         userId: userId.substring(0, 8),
         userName,
         historyLength: history.length,
@@ -193,7 +193,7 @@ class SimpleCoacingChatService {
                 throw new Error(parsed.content);
               }
             } catch (parseError) {
-              console.warn("[SimpleCoacingChat] Failed to parse SSE data:", data);
+              console.warn("[SimpleCoachingChat] Failed to parse SSE data:", data);
             }
           }
         }
@@ -212,7 +212,7 @@ class SimpleCoacingChatService {
         timestamp: new Date().toISOString()
       });
 
-      console.log("[SimpleCoacingChat] Response completed:", {
+      console.log("[SimpleCoachingChat] Response completed:", {
         responseLength: fullResponse.length,
         suggestionsCount: suggestions?.length || 0
       });
@@ -223,7 +223,7 @@ class SimpleCoacingChatService {
       };
 
     } catch (error) {
-      console.error("[SimpleCoacingChat] Error:", error);
+      console.error("[SimpleCoachingChat] Error:", error);
       throw error;
     }
   }
@@ -259,7 +259,7 @@ class SimpleCoacingChatService {
   clearHistory(userId: string): void {
     this.conversationHistories.delete(userId);
     this.historyLoaded.delete(userId);
-    console.log(`[SimpleCoacingChat] Cleared history for user: ${userId}`);
+    console.log(`[SimpleCoachingChat] Cleared history for user: ${userId}`);
   }
 
   /**
@@ -271,4 +271,4 @@ class SimpleCoacingChatService {
 }
 
 // Export singleton instance
-export const simpleCoacingChatService = new SimpleCoacingChatService();
+export const simpleCoachingChatService = new SimpleCoachingChatService();
