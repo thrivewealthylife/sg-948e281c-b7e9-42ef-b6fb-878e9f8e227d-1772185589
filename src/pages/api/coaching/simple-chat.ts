@@ -305,10 +305,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     console.error("[Coach Chat] OPENAI_API_KEY not configured");
-    return res.status(500).json({ error: "OPENAI_API_KEY not configured" });
+    return res.status(500).json({ error: "AI service not configured. Please contact support." });
   }
 
-  console.log("[Coach Chat] Request received:", {
+  console.log("[Coach Chat] ✅ Request validated:", {
     userId: userId.substring(0, 8),
     model: MODEL,
     messageLength: userMessage.length,
@@ -515,12 +515,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const errMessage = error instanceof Error ? error.message : "Unknown error";
     const userFacing = mapProviderErrorToUserMessage(errMessage);
 
-    console.error("[Coach Chat] Error:", {
+    console.error("[Coach Chat] ❌ Stream error:", {
       requestId,
       model: MODEL,
       durationMs,
       message: errMessage,
       name: error instanceof Error ? error.name : "Unknown",
+      stack: error instanceof Error ? error.stack?.substring(0, 200) : undefined,
     });
 
     send("error", userFacing, { requestId, durationMs, model: MODEL });
