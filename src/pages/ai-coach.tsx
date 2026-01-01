@@ -24,10 +24,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useState } from "react";
+import { AppLayout } from "@/components/AppLayout";
 
 export default function AICoachPage() {
   const router = useRouter();
-  const [mounted] = useState(true);
   const {
     threads,
     currentThread,
@@ -70,123 +70,125 @@ export default function AICoachPage() {
         description="Your personal AI coach for mindset, wealth alignment, and daily practices"
       />
 
-      <div className="fixed inset-0 flex flex-col bg-background">
-        {/* Top Bar */}
-        <div className="flex items-center justify-between h-16 px-4 border-b shrink-0">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleSidebar}
-              className="shrink-0"
-              title="Toggle chat history"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
-            <h1 className="text-lg font-semibold">TWL AI Coach</h1>
-          </div>
-
-          {/* Top Action Icons */}
-          <div className="flex items-center gap-2">
-            {/* Loading indicator */}
-            {(isLoadingThreads || isLoadingMessages) && (
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            )}
-
-            {/* Chat History Toggle (Mobile) */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleSidebar}
-              className="shrink-0 md:hidden"
-              title="Chat history"
-            >
-              <MessageSquare className="h-5 w-5" />
-            </Button>
-
-            {/* Settings */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => router.push("/settings")}
-              className="shrink-0"
-              title="Settings"
-            >
-              <Settings className="h-5 w-5" />
-            </Button>
-
-            {/* Delete Current Thread */}
-            {currentThread && (
+      <AppLayout hideTopMenu fullBleed noBottomSafeArea>
+        <div className="fixed inset-0 flex flex-col bg-background">
+          {/* Top Bar */}
+          <div className="flex items-center justify-between h-16 px-4 border-b shrink-0">
+            <div className="flex items-center gap-3">
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => setShowDeleteDialog(true)}
-                className="shrink-0 text-destructive hover:text-destructive"
-                title="Delete thread"
+                onClick={toggleSidebar}
+                className="shrink-0"
+                title="Toggle chat history"
               >
-                <Trash2 className="h-5 w-5" />
+                <Menu className="h-5 w-5" />
               </Button>
-            )}
-
-            {/* Close */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleClose}
-              className="shrink-0"
-              title="Close"
-            >
-              <X className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Main Content Area */}
-        <div className="flex-1 flex overflow-hidden relative">
-          {/* Sidebar Panel - controlled purely by isSidebarOpen */}
-          {isSidebarOpen && (
-            <div className="absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl md:relative md:shadow-none md:block">
-              <ThreadSidebar
-                threads={threads}
-                currentThreadId={currentThread?.id || null}
-                onClose={closeSidebar}
-                onSelectThread={selectThread}
-                onNewThread={createNewThread}
-                onDeleteThread={deleteThread}
-                onRenameThread={renameThread}
-              />
+              <h1 className="text-lg font-semibold">TWL AI Coach</h1>
             </div>
-          )}
 
-          {/* Overlay backdrop (Mobile only) */}
-          {isSidebarOpen && (
-            <div
-              className="absolute inset-0 bg-black/50 z-40 md:hidden"
-              onClick={closeSidebar}
-            />
-          )}
+            {/* Top Action Icons */}
+            <div className="flex items-center gap-2">
+              {/* Loading indicator */}
+              {(isLoadingThreads || isLoadingMessages) && (
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              )}
 
-          {/* Chat Area */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Error Display */}
-            {error && (
-              <div className="bg-destructive/10 text-destructive px-4 py-3 text-sm border-b">
-                {error}
+              {/* Chat History Toggle (Mobile) */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleSidebar}
+                className="shrink-0 md:hidden"
+                title="Chat history"
+              >
+                <MessageSquare className="h-5 w-5" />
+              </Button>
+
+              {/* Settings */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => router.push("/settings")}
+                className="shrink-0"
+                title="Settings"
+              >
+                <Settings className="h-5 w-5" />
+              </Button>
+
+              {/* Delete Current Thread */}
+              {currentThread && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowDeleteDialog(true)}
+                  className="shrink-0 text-destructive hover:text-destructive"
+                  title="Delete thread"
+                >
+                  <Trash2 className="h-5 w-5" />
+                </Button>
+              )}
+
+              {/* Close */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleClose}
+                className="shrink-0"
+                title="Close"
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-1 flex overflow-hidden relative">
+            {/* Sidebar Panel - controlled by isSidebarOpen */}
+            {isSidebarOpen && (
+              <div className="absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl md:relative md:shadow-none md:block">
+                <ThreadSidebar
+                  threads={threads}
+                  currentThreadId={currentThread?.id || null}
+                  onClose={closeSidebar}
+                  onSelectThread={selectThread}
+                  onNewThread={createNewThread}
+                  onDeleteThread={deleteThread}
+                  onRenameThread={renameThread}
+                />
               </div>
             )}
 
-            {/* Messages */}
-            <ChatWindow
-              messages={messages}
-              isStreaming={isStreaming}
-              onSuggestionClick={handleSuggestionClick}
-            />
+            {/* Overlay backdrop (Mobile only) */}
+            {isSidebarOpen && (
+              <div
+                className="absolute inset-0 bg-black/50 z-40 md:hidden"
+                onClick={closeSidebar}
+              />
+            )}
 
-            {/* Composer */}
-            <ChatComposer onSend={sendMessage} isStreaming={isStreaming} />
+            {/* Chat Area */}
+            <div className="flex-1 flex flex-col overflow-hidden">
+              {/* Error Display */}
+              {error && (
+                <div className="bg-destructive/10 text-destructive px-4 py-3 text-sm border-b">
+                  {error}
+                </div>
+              )}
+
+              {/* Messages */}
+              <ChatWindow
+                messages={messages}
+                isStreaming={isStreaming}
+                onSuggestionClick={handleSuggestionClick}
+              />
+
+              {/* Composer */}
+              <ChatComposer onSend={sendMessage} isStreaming={isStreaming} />
+            </div>
           </div>
         </div>
-      </div>
+      </AppLayout>
 
       {/* Delete Thread Confirmation Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
