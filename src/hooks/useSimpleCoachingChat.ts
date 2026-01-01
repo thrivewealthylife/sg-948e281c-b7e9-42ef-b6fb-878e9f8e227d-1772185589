@@ -43,28 +43,44 @@ export function useSimpleCoachingChat({
         messageLength: content.length,
       });
 
-      // Call the agent workflow API endpoint
       const response = await fetch("/api/agent/workflow", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          input: content,
+          text: content,
           userId,
           userName,
         }),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.details || `API request failed: ${response.status}`
-        );
+      const rawText = await response.text();
+      let data: any;
+
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch (parseErr) {
+        console.warn("[SimpleCoachingChat] Parse warning:", {
+          rawText,
+          parseErr,
+        });
+        throw new Error("Invalid JSON response from agent workflow");
       }
 
-      const data = await response.json();
-      const aiResponse = data.output_text || data.output || "No response from agent";
+      if (!response.ok) {
+        const errorMessage =
+          data?.details ||
+          data?.message ||
+          data?.error ||
+          `API request failed: ${response.status}`;
+        throw new Error(errorMessage);
+      }
+
+      const aiResponse: string =
+        typeof data?.text === "string"
+          ? data.text
+          : data?.output_text || data?.output || "No response from agent";
 
       console.log("[SimpleCoachingChat] Agent response received:", {
         responseLength: aiResponse.length,
