@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * AI Coach Page
  * Mindvalley-style chat interface with retractable sidebar
@@ -10,12 +12,11 @@ import { ChatComposer } from "@/components/chat/ChatComposer";
 import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 import { useAiCoach } from "@/hooks/useAiCoach";
 import SEO from "@/components/SEO";
-import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 
 export default function AICoachPage() {
   const [isMounted, setIsMounted] = useState(false);
-  
+
   const {
     threads,
     currentThread,
@@ -34,7 +35,6 @@ export default function AICoachPage() {
     error,
   } = useAiCoach();
 
-  // Ensure component is mounted before rendering dynamic content
   useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -43,7 +43,7 @@ export default function AICoachPage() {
     sendMessage(suggestion);
   };
 
-  // Show loading state during SSR
+  // Stable, identical HTML for both server and initial client render
   if (!isMounted) {
     return (
       <>
@@ -88,7 +88,7 @@ export default function AICoachPage() {
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden relative">
-          {/* Sidebar - Only render when open */}
+          {/* Sidebar - only rendered when open */}
           {isSidebarOpen && (
             <>
               {/* Sidebar Panel */}
@@ -129,10 +129,7 @@ export default function AICoachPage() {
             />
 
             {/* Composer */}
-            <ChatComposer
-              onSend={sendMessage}
-              isStreaming={isStreaming}
-            />
+            <ChatComposer onSend={sendMessage} isStreaming={isStreaming} />
           </div>
         </div>
       </div>
