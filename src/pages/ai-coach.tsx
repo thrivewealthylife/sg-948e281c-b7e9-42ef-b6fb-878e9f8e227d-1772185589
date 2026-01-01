@@ -43,7 +43,7 @@ export default function AICoachPage() {
         description="Your personal AI coach for mindset, wealth alignment, and daily practices"
       />
 
-      <div className="fixed inset-0 flex flex-col bg-background">
+      <div className="fixed inset-0 flex flex-col bg-background" suppressHydrationWarning>
         {/* Top Bar */}
         <div className="flex items-center justify-between h-16 px-4 border-b shrink-0">
           <div className="flex items-center gap-3">
