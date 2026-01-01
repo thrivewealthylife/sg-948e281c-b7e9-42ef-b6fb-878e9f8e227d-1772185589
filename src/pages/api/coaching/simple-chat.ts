@@ -294,16 +294,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const displayName = rawUserName.trim() || "there";
 
   if (!userMessage) {
+    console.error("[Coach Chat] Missing message in request");
     return res.status(400).json({ error: "Message is required" });
   }
   if (!userId) {
+    console.error("[Coach Chat] Missing userId in request");
     return res.status(400).json({ error: "User ID is required" });
   }
 
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
+    console.error("[Coach Chat] OPENAI_API_KEY not configured");
     return res.status(500).json({ error: "OPENAI_API_KEY not configured" });
   }
+
+  console.log("[Coach Chat] Request received:", {
+    userId: userId.substring(0, 8),
+    model: MODEL,
+    messageLength: userMessage.length,
+    timestamp: new Date().toISOString(),
+  });
 
   initSSE(res);
 
@@ -315,7 +325,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const requestId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-  console.log("[Coach Chat] Request:", {
+  console.log("[Coach Chat] Starting request:", {
     requestId,
     userId: userId.substring(0, 8),
     model: MODEL,

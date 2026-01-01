@@ -38,6 +38,12 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
       return;
     }
 
+    console.log("[useSimpleCoachingChat] Sending message:", {
+      userId: userId.substring(0, 8),
+      userName,
+      contentLength: content.length
+    });
+
     // Add user message immediately
     const userMessage: Message = {
       role: "user",
@@ -54,6 +60,8 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
     abortControllerRef.current = new AbortController();
 
     try {
+      console.log("[useSimpleCoachingChat] Making API request...");
+      
       const response = await fetch("/api/coaching/simple-chat", {
         method: "POST",
         headers: {
@@ -67,8 +75,12 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
         signal: abortControllerRef.current.signal,
       });
 
+      console.log("[useSimpleCoachingChat] API response status:", response.status);
+
       if (!response.ok) {
-        throw new Error(`Request failed: ${response.status}`);
+        const errorText = await response.text();
+        console.error("[useSimpleCoachingChat] API error:", response.status, errorText);
+        throw new Error(`Request failed: ${response.status} - ${errorText}`);
       }
 
       // Handle streaming response
@@ -77,15 +89,19 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
         throw new Error("Response body is not readable");
       }
 
+      console.log("[useSimpleCoachingChat] Starting to read stream...");
+
       const decoder = new TextDecoder();
       let buffer = "";
       let fullResponse = "";
       let suggestions: ContentSuggestion[] | undefined;
+      let chunkCount = 0;
 
       while (true) {
         const { done, value } = await reader.read();
         
         if (done) {
+          console.log("[useSimpleCoachingChat] Stream complete. Total chunks:", chunkCount);
           break;
         }
 
@@ -94,10 +110,13 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
         buffer = lines.pop() || "";
 
         for (const line of lines) {
+          if (!line.trim()) continue;
+          
           if (line.startsWith("data: ")) {
             const data = line.slice(6).trim();
             
             if (data === "[DONE]") {
+              console.log("[useSimpleCoachingChat] Received [DONE] signal");
               continue;
             }
 
@@ -105,24 +124,39 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
               const parsed = JSON.parse(data);
               
               if (parsed.type === "chunk") {
+                chunkCount++;
                 fullResponse += parsed.content;
                 setStreamingMessage(prev => prev + parsed.content);
               } else if (parsed.type === "suggestions") {
+                console.log("[useSimpleCoachingChat] Received suggestions:", parsed.content.length);
                 suggestions = parsed.content;
               } else if (parsed.type === "error") {
+                console.error("[useSimpleCoachingChat] Server error:", parsed.content);
                 throw new Error(parsed.content);
+              } else if (parsed.type === "status") {
+                console.log("[useSimpleCoachingChat] Status:", parsed.content);
               }
             } catch (parseError) {
-              console.warn("[useSimpleCoachingChat] Failed to parse chunk:", data);
+              console.warn("[useSimpleCoachingChat] Failed to parse SSE chunk:", data);
             }
+          } else if (line.startsWith(":")) {
+            // Keep-alive comment, ignore
+            continue;
           }
         }
       }
 
+      if (!fullResponse.trim()) {
+        console.warn("[useSimpleCoachingChat] No response content received");
+        fullResponse = "I'm here to support you. How can I help?";
+      }
+
+      console.log("[useSimpleCoachingChat] Complete response length:", fullResponse.length);
+
       // Add assistant message with full response
       const assistantMessage: Message = {
         role: "assistant",
-        content: fullResponse || "I'm here to support you.",
+        content: fullResponse,
         timestamp: new Date(),
         suggestions
       };
@@ -140,7 +174,7 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
         ? err.message 
         : "Failed to send message";
 
-      console.error("[useSimpleCoachingChat] Error:", errorMessage);
+      console.error("[useSimpleCoachingChat] Error:", errorMessage, err);
       setError(errorMessage);
       
       if (onError) {
