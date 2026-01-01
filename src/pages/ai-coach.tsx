@@ -68,6 +68,8 @@ export default function AICoachPage() {
   };
 
   if (!mounted) {
+    // Avoid rendering client-only chat UI until after mount,
+    // but keep the top-level structure simple and consistent.
     return null;
   }
 
@@ -100,7 +102,7 @@ export default function AICoachPage() {
             {(isLoadingThreads || isLoadingMessages) && (
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             )}
-            
+
             {/* Chat History Toggle (Mobile) */}
             <Button
               variant="ghost"
@@ -151,13 +153,9 @@ export default function AICoachPage() {
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden relative">
-          {/* Sidebar Panel - Only render when open on mobile, always render on desktop */}
-          {(isSidebarOpen || typeof window === 'undefined') && (
-            <div
-              className={`absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl transition-transform duration-300 md:relative md:shadow-none md:block ${
-                isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-              }`}
-            >
+          {/* Sidebar Panel - controlled purely by isSidebarOpen */}
+          {isSidebarOpen && (
+            <div className="absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl md:relative md:shadow-none md:block">
               <ThreadSidebar
                 threads={threads}
                 currentThreadId={currentThread?.id || null}
