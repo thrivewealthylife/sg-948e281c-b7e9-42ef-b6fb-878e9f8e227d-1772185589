@@ -1,20 +1,40 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
-import { Loader2, ArrowLeft, Settings } from "lucide-react";
-import { ChatKitWidget } from "@/components/chat/ChatKitWidget";
+import { Loader2, ArrowLeft, Settings, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SEO from "@/components/SEO";
+import dynamic from "next/dynamic";
+
+// Dynamically import ChatKit to avoid SSR issues
+const ChatKitWidget = dynamic(
+  () => import("@/components/chat/ChatKitWidget").then(mod => ({ default: mod.ChatKitWidget })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-col items-center justify-center h-full gap-4">
+        <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
+        <p className="text-sm text-muted-foreground">Loading ChatKit...</p>
+      </div>
+    ),
+  }
+);
 
 export default function AICoachPage() {
   const router = useRouter();
   const { user, profile } = useUniversalAuth();
   const [initialLoading, setInitialLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [debugInfo, setDebugInfo] = useState<string[]>([]);
 
   useEffect(() => {
+    setDebugInfo(prev => [...prev, "Component mounted"]);
+    
     if (user && profile) {
+      setDebugInfo(prev => [...prev, `User loaded: ${user.id}`]);
       setInitialLoading(false);
+    } else {
+      setDebugInfo(prev => [...prev, "Waiting for user/profile..."]);
     }
   }, [user, profile]);
 
@@ -32,6 +52,14 @@ export default function AICoachPage() {
         <div className="flex flex-col items-center justify-center h-screen gap-4 bg-background">
           <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
           <p className="text-sm text-muted-foreground">Initializing your AI coach...</p>
+          
+          {/* Debug panel */}
+          <div className="mt-8 p-4 bg-slate-100 dark:bg-slate-800 rounded-lg max-w-md">
+            <p className="text-xs font-semibold mb-2">Debug Info:</p>
+            {debugInfo.map((info, i) => (
+              <p key={i} className="text-xs text-muted-foreground">• {info}</p>
+            ))}
+          </div>
         </div>
       </>
     );
