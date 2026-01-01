@@ -11,8 +11,11 @@ import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 import { useAiCoach } from "@/hooks/useAiCoach";
 import SEO from "@/components/SEO";
 import { cn } from "@/lib/utils";
+import { useState, useEffect } from "react";
 
 export default function AICoachPage() {
+  const [isMounted, setIsMounted] = useState(false);
+  
   const {
     threads,
     currentThread,
@@ -31,9 +34,29 @@ export default function AICoachPage() {
     error,
   } = useAiCoach();
 
+  // Ensure component is mounted before rendering dynamic content
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const handleSuggestionClick = (suggestion: string) => {
     sendMessage(suggestion);
   };
+
+  // Show loading state during SSR
+  if (!isMounted) {
+    return (
+      <>
+        <SEO
+          title="AI Coach - Thrive Wealthy Life"
+          description="Your personal AI coach for mindset, wealth alignment, and daily practices"
+        />
+        <div className="fixed inset-0 flex items-center justify-center bg-background">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
