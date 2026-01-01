@@ -12,11 +12,8 @@ import { ChatComposer } from "@/components/chat/ChatComposer";
 import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 import { useAiCoach } from "@/hooks/useAiCoach";
 import SEO from "@/components/SEO";
-import { useState, useEffect } from "react";
 
 export default function AICoachPage() {
-  const [isMounted, setIsMounted] = useState(false);
-
   const {
     threads,
     currentThread,
@@ -35,28 +32,9 @@ export default function AICoachPage() {
     error,
   } = useAiCoach();
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
   const handleSuggestionClick = (suggestion: string) => {
     sendMessage(suggestion);
   };
-
-  // Stable, identical HTML for both server and initial client render
-  if (!isMounted) {
-    return (
-      <>
-        <SEO
-          title="AI Coach - Thrive Wealthy Life"
-          description="Your personal AI coach for mindset, wealth alignment, and daily practices"
-        />
-        <div className="fixed inset-0 flex items-center justify-center bg-background">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      </>
-    );
-  }
 
   return (
     <>
@@ -88,29 +66,30 @@ export default function AICoachPage() {
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden relative">
-          {/* Sidebar - only rendered when open */}
-          {isSidebarOpen && (
-            <>
-              {/* Sidebar Panel */}
-              <div className="absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl animate-in slide-in-from-left duration-300 md:relative md:shadow-none">
-                <ThreadSidebar
-                  threads={threads}
-                  currentThreadId={currentThread?.id || null}
-                  onClose={closeSidebar}
-                  onSelectThread={selectThread}
-                  onNewThread={createNewThread}
-                  onDeleteThread={deleteThread}
-                  onRenameThread={renameThread}
-                />
-              </div>
+          {/* Sidebar Panel - Always rendered but hidden with CSS */}
+          <div
+            className={`absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl transition-transform duration-300 md:relative md:shadow-none ${
+              isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
+          >
+            <ThreadSidebar
+              threads={threads}
+              currentThreadId={currentThread?.id || null}
+              onClose={closeSidebar}
+              onSelectThread={selectThread}
+              onNewThread={createNewThread}
+              onDeleteThread={deleteThread}
+              onRenameThread={renameThread}
+            />
+          </div>
 
-              {/* Overlay backdrop (Mobile only) */}
-              <div
-                className="absolute inset-0 bg-black/50 z-40 md:hidden"
-                onClick={closeSidebar}
-              />
-            </>
-          )}
+          {/* Overlay backdrop (Mobile only) */}
+          <div
+            className={`absolute inset-0 bg-black/50 z-40 md:hidden transition-opacity duration-300 ${
+              isSidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+            }`}
+            onClick={closeSidebar}
+          />
 
           {/* Chat Area */}
           <div className="flex-1 flex flex-col overflow-hidden">
