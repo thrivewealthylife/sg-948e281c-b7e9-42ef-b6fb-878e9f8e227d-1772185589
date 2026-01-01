@@ -10,7 +10,7 @@ import { ChatWindow } from "@/components/chat/ChatWindow";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 import { useAiCoach } from "@/hooks/useAiCoach";
-import { SEO } from "@/components/SEO";
+import SEO from "@/components/SEO";
 import { cn } from "@/lib/utils";
 
 export default function AICoachPage() {
