@@ -23,11 +23,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export default function AICoachPage() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const [mounted] = useState(true);
   const {
     threads,
     currentThread,
@@ -48,10 +48,6 @@ export default function AICoachPage() {
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const handleSuggestionClick = (suggestion: string) => {
     sendMessage(suggestion);
   };
@@ -66,12 +62,6 @@ export default function AICoachPage() {
       setShowDeleteDialog(false);
     }
   };
-
-  if (!mounted) {
-    // Avoid rendering client-only chat UI until after mount,
-    // but keep the top-level structure simple and consistent.
-    return null;
-  }
 
   return (
     <>
