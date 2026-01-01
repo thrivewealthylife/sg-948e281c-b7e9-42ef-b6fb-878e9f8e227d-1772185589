@@ -1,163 +1,64 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 
-const MODEL = process.env.OPENAI_COACH_MODEL || "gpt-5";
-
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== "GET") {
+  if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const startTime = Date.now();
+  console.log("[OpenAI Test] Testing connection...");
+  console.log("[OpenAI Test] API Key present:", !!process.env.OPENAI_API_KEY);
+  console.log("[OpenAI Test] API Key length:", process.env.OPENAI_API_KEY?.length || 0);
+  console.log("[OpenAI Test] API Key prefix:", process.env.OPENAI_API_KEY?.substring(0, 10) || "N/A");
 
-  let streamController: AbortController | null = null;
-  const requestController = new AbortController();
-
-  const abortAll = () => {
-    try {
-      requestController.abort();
-    } catch {
-      // ignore
-    }
-    try {
-      streamController?.abort();
-    } catch {
-      // ignore
-    }
-  };
-
-  req.on("aborted", abortAll);
-  res.on("close", abortAll);
-  res.on("error", abortAll);
+  if (!process.env.OPENAI_API_KEY) {
+    return res.status(500).json({ 
+      error: "OPENAI_API_KEY not configured",
+      details: "API key is missing from environment variables"
+    });
+  }
 
   try {
-    if (!process.env.OPENAI_API_KEY) {
-      return res.status(500).json({
-        success: false,
-        error: "OPENAI_API_KEY not found in environment variables",
-      });
-    }
-
     const openai = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
-      timeout: 30_000,
-      maxRetries: 1,
     });
 
-    const response = await openai.chat.completions.create(
-      {
-        model: MODEL,
-        messages: [
-          {
-            role: "system",
-            content: "You are a helpful assistant. Respond in one sentence.",
-          },
-          {
-            role: "user",
-            content: `Say "Connection test successful with ${MODEL}!" if you can read this.`,
-          },
-        ],
-        max_tokens: 50,
-      },
-      { signal: requestController.signal }
-    );
+    console.log("[OpenAI Test] Client created, testing with simple completion...");
 
-    const messageContent = response.choices[0]?.message?.content;
+    // Simple test call
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        { role: "system", content: "You are a helpful assistant." },
+        { role: "user", content: "Say 'Connection successful!' if you can read this." }
+      ],
+      max_tokens: 50,
+    });
 
-    if (!messageContent) {
-      return res.status(500).json({
-        success: false,
-        error: `No response content from ${MODEL}`,
-      });
-    }
+    const response = completion.choices[0]?.message?.content || "No response";
 
-    const streamStart = Date.now();
-    streamController = new AbortController();
-
-    const streamAbortTimer = setTimeout(() => {
-      try {
-        streamController?.abort();
-      } catch {
-        // ignore
-      }
-    }, 12_000);
-
-    const streamResponse = await openai.chat.completions.create(
-      {
-        model: MODEL,
-        messages: [{ role: "user", content: "Count to 3 slowly." }],
-        max_tokens: 50,
-        stream: true,
-      },
-      { signal: streamController.signal }
-    );
-
-    let streamedContent = "";
-    let firstTokenMs: number | null = null;
-
-    for await (const chunk of streamResponse) {
-      const content = chunk.choices[0]?.delta?.content || "";
-      if (content && firstTokenMs === null) {
-        firstTokenMs = Date.now() - streamStart;
-      }
-      streamedContent += content;
-    }
-
-    clearTimeout(streamAbortTimer);
-
-    const durationMs = Date.now() - startTime;
-    const streamDurationMs = Date.now() - streamStart;
+    console.log("[OpenAI Test] ✅ Success! Response:", response);
 
     return res.status(200).json({
       success: true,
-      model: MODEL,
-      message: `All ${MODEL} tests passed`,
-      tests: {
-        apiKey: "Present",
-        basicResponse: messageContent,
-        streaming: "Working",
-        firstTokenMs,
-        streamDurationMs,
-        streamedExample: streamedContent,
-      },
-      durationMs,
-      timestamp: new Date().toISOString(),
+      message: "OpenAI connection successful",
+      model: "gpt-4o-mini",
+      response,
+      keyLength: process.env.OPENAI_API_KEY.length,
+      keyPrefix: process.env.OPENAI_API_KEY.substring(0, 10)
     });
-  } catch (error) {
-    const durationMs = Date.now() - startTime;
 
-    let errorMessage = "Unknown error";
-    const errorDetails: Record<string, string> = {};
-
-    if (error instanceof Error) {
-      errorMessage = error.message;
-
-      if (error.message.includes("403")) {
-        errorMessage = `403 Forbidden: API key doesn't have access to ${MODEL}`;
-        errorDetails.solution =
-          "Check your OpenAI API key permissions and confirm model access in your OpenAI/Vercel AI settings.";
-      } else if (error.message.includes("401")) {
-        errorMessage = "401 Unauthorized: Invalid API key";
-        errorDetails.solution = "Verify OPENAI_API_KEY in your environment variables and restart the server.";
-      } else if (error.message.includes("429")) {
-        errorMessage = "429 Rate Limit: Too many requests or quota exceeded";
-        errorDetails.solution = "Wait a bit and retry. You might be rate limited or out of quota.";
-      } else if (error.message.toLowerCase().includes("timeout")) {
-        errorMessage = "Timeout: The request took too long";
-        errorDetails.solution = "Try again; if it keeps happening, reduce load or increase timeouts.";
-      } else if (error.message.toLowerCase().includes("aborted")) {
-        errorMessage = "Request aborted";
-        errorDetails.solution = "The connection closed before the test completed. Please retry.";
-      }
-    }
+  } catch (error: any) {
+    console.error("[OpenAI Test] ❌ Error:", error);
 
     return res.status(500).json({
-      success: false,
-      model: MODEL,
-      error: errorMessage,
-      details: errorDetails,
-      durationMs,
-      timestamp: new Date().toISOString(),
+      error: "OpenAI connection failed",
+      message: error?.message || "Unknown error",
+      status: error?.status || "unknown",
+      type: error?.type || "unknown",
+      code: error?.code || "unknown",
+      keyLength: process.env.OPENAI_API_KEY?.length || 0,
+      keyPrefix: process.env.OPENAI_API_KEY?.substring(0, 10) || "N/A"
     });
   }
 }
