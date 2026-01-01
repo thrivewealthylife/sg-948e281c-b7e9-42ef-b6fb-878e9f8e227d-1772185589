@@ -4,7 +4,7 @@ import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { Loader2, ArrowLeft, Settings } from "lucide-react";
 import { ChatKitWidget } from "@/components/chat/ChatKitWidget";
 import { Button } from "@/components/ui/button";
-import { SEO } from "@/components/SEO";
+import SEO from "@/components/SEO";
 
 export default function AICoachPage() {
   const router = useRouter();
