@@ -30,7 +30,7 @@ interface SSEPayload {
   meta?: Record<string, unknown>;
 }
 
-const MODEL = process.env.OPENAI_COACH_MODEL || "gpt-5";
+const MODEL = process.env.OPENAI_COACH_MODEL || "gpt-4o-mini";
 
 export const config = {
   api: {
