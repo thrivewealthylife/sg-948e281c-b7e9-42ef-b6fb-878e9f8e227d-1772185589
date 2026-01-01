@@ -1,7 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import OpenAI from "openai";
-
-const ASSISTANT_ID = process.env.OPENAI_AGENT_ID_TWL_COACH || "";
+import { runTwlCoach } from "@/lib/agents/twl-coach-agent";
 
 export const config = {
   api: { responseLimit: false },
@@ -45,26 +43,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const startTime = Date.now();
+  console.log("[ChatKit Agent] Request received");
 
-  console.log("[Assistant API] Request received");
-  console.log("[Assistant API] OpenAI Key present:", !!process.env.OPENAI_API_KEY);
-  console.log("[Assistant API] Assistant ID:", ASSISTANT_ID);
-
-  const { message, threadId, userId } = req.body;
+  const { message, userId } = req.body;
 
   if (!message || typeof message !== "string") {
-    console.error("[Assistant API] Invalid message:", message);
+    console.error("[ChatKit Agent] Invalid message:", message);
     return res.status(400).json({ error: "Message is required" });
   }
 
   if (!process.env.OPENAI_API_KEY) {
-    console.error("[Assistant API] ❌ OPENAI_API_KEY not found");
+    console.error("[ChatKit Agent] ❌ OPENAI_API_KEY not found");
     return res.status(500).json({ error: "OpenAI API key not configured" });
-  }
-
-  if (!ASSISTANT_ID) {
-    console.error("[Assistant API] ❌ OPENAI_AGENT_ID_TWL_COACH not found");
-    return res.status(500).json({ error: "Assistant ID not configured" });
   }
 
   // Initialize SSE
@@ -72,100 +62,46 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const send = (type: string, content: unknown) => sendSSE(res, type, content);
 
   try {
-    console.log("[Assistant API] Creating OpenAI client...");
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-    console.log("[Assistant API] ✅ Client created");
-
-    // Create or retrieve thread
-    let currentThreadId = threadId;
-    
-    if (!currentThreadId) {
-      console.log("[Assistant API] Creating new thread...");
-      const thread = await openai.beta.threads.create();
-      currentThreadId = thread.id;
-      send("thread", currentThreadId);
-      console.log("[Assistant API] ✅ New thread created:", currentThreadId);
-    } else {
-      console.log("[Assistant API] Using existing thread:", currentThreadId);
-    }
-
-    // Add user message to thread
-    console.log("[Assistant API] Adding message to thread...");
-    await openai.beta.threads.messages.create(currentThreadId, {
-      role: "user",
-      content: message.trim(),
-    });
-    console.log("[Assistant API] ✅ Message added");
-
-    // Create run with streaming
-    console.log("[Assistant API] Starting assistant run...");
-    const stream = await openai.beta.threads.runs.create(currentThreadId, {
-      assistant_id: ASSISTANT_ID,
-      stream: true,
-    });
-
-    console.log("[Assistant API] ✅ Stream started");
+    console.log("[ChatKit Agent] Running TWL Coach agent...");
 
     let fullResponse = "";
 
-    // Process stream events
-    for await (const event of stream) {
-      // Handle different event types
-      if (event.event === "thread.message.delta") {
-        const delta = event.data.delta;
-        if (delta.content && delta.content[0] && delta.content[0].type === "text") {
-          const textDelta = delta.content[0].text?.value || "";
-          if (textDelta) {
-            fullResponse += textDelta;
-            send("chunk", textDelta);
-          }
-        }
-      } else if (event.event === "thread.run.completed") {
-        console.log("[Assistant API] ✅ Run completed");
-      } else if (event.event === "thread.run.failed") {
-        console.error("[Assistant API] ❌ Run failed:", event.data);
-        send("error", "Assistant run failed");
-        endSSE(res);
-        return;
-      } else if (event.event === "thread.run.requires_action") {
-        console.log("[Assistant API] ⚠️ Run requires action (tool calls)");
-        // Handle tool calls if needed
+    // Run the agent with streaming
+    const response = await runTwlCoach(
+      message.trim(),
+      process.env.OPENAI_API_KEY,
+      (chunk: string) => {
+        fullResponse += chunk;
+        send("chunk", chunk);
       }
-    }
+    );
 
-    if (!fullResponse.trim()) {
-      send("error", "No response received from assistant");
-      endSSE(res);
-      return;
+    if (!fullResponse && response) {
+      fullResponse = response;
+      send("chunk", response);
     }
 
     send("status", "Response complete");
-    
-    console.log("[Assistant API] Success:", {
+
+    console.log("[ChatKit Agent] Success:", {
       responseLength: fullResponse.length,
-      threadId: currentThreadId,
-      duration: Date.now() - startTime
+      duration: Date.now() - startTime,
     });
 
     endSSE(res);
-
   } catch (error) {
     const durationMs = Date.now() - startTime;
+    console.error("[ChatKit Agent] ❌ Error occurred:", error);
 
-    console.error("[Assistant API] ❌ Error occurred:", error);
-    
     const errMessage = error instanceof Error ? error.message : "Unknown error";
-    
-    console.error("[Assistant API] Details:", {
+
+    console.error("[ChatKit Agent] Details:", {
       error: errMessage,
       duration: durationMs,
-      assistantId: ASSISTANT_ID,
       timestamp: new Date().toISOString(),
     });
-    
-    send("error", `Connection failed: ${errMessage}`);
+
+    send("error", `Agent failed: ${errMessage}`);
     endSSE(res);
   }
 }
