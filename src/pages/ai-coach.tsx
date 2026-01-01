@@ -151,25 +151,24 @@ export default function AICoachPage() {
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden relative">
-          {/* Sidebar Panel */}
-          <div
-            className={`absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl transition-transform duration-300 md:relative md:shadow-none ${
-              isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-            }`}
-            style={{
-              display: isSidebarOpen ? "block" : "none"
-            }}
-          >
-            <ThreadSidebar
-              threads={threads}
-              currentThreadId={currentThread?.id || null}
-              onClose={closeSidebar}
-              onSelectThread={selectThread}
-              onNewThread={createNewThread}
-              onDeleteThread={deleteThread}
-              onRenameThread={renameThread}
-            />
-          </div>
+          {/* Sidebar Panel - Only render when open on mobile, always render on desktop */}
+          {(isSidebarOpen || typeof window === 'undefined') && (
+            <div
+              className={`absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl transition-transform duration-300 md:relative md:shadow-none md:block ${
+                isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+              }`}
+            >
+              <ThreadSidebar
+                threads={threads}
+                currentThreadId={currentThread?.id || null}
+                onClose={closeSidebar}
+                onSelectThread={selectThread}
+                onNewThread={createNewThread}
+                onDeleteThread={deleteThread}
+                onRenameThread={renameThread}
+              />
+            </div>
+          )}
 
           {/* Overlay backdrop (Mobile only) */}
           {isSidebarOpen && (
