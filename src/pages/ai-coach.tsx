@@ -3,7 +3,6 @@
  * Mindvalley-style chat interface with retractable sidebar
  */
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, Loader2 } from "lucide-react";
 import { ChatWindow } from "@/components/chat/ChatWindow";
