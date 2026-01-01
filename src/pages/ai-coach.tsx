@@ -23,10 +23,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function AICoachPage() {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const {
     threads,
     currentThread,
@@ -47,6 +48,10 @@ export default function AICoachPage() {
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const handleSuggestionClick = (suggestion: string) => {
     sendMessage(suggestion);
   };
@@ -62,6 +67,10 @@ export default function AICoachPage() {
     }
   };
 
+  if (!mounted) {
+    return null;
+  }
+
   return (
     <>
       <SEO
@@ -69,7 +78,7 @@ export default function AICoachPage() {
         description="Your personal AI coach for mindset, wealth alignment, and daily practices"
       />
 
-      <div className="fixed inset-0 flex flex-col bg-background" suppressHydrationWarning>
+      <div className="fixed inset-0 flex flex-col bg-background">
         {/* Top Bar */}
         <div className="flex items-center justify-between h-16 px-4 border-b shrink-0">
           <div className="flex items-center gap-3">
@@ -142,11 +151,14 @@ export default function AICoachPage() {
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden relative">
-          {/* Sidebar Panel - Always rendered but hidden with CSS */}
+          {/* Sidebar Panel */}
           <div
             className={`absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl transition-transform duration-300 md:relative md:shadow-none ${
-              isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+              isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
             }`}
+            style={{
+              display: isSidebarOpen ? "block" : "none"
+            }}
           >
             <ThreadSidebar
               threads={threads}
@@ -160,12 +172,12 @@ export default function AICoachPage() {
           </div>
 
           {/* Overlay backdrop (Mobile only) */}
-          <div
-            className={`absolute inset-0 bg-black/50 z-40 md:hidden transition-opacity duration-300 ${
-              isSidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
-            }`}
-            onClick={closeSidebar}
-          />
+          {isSidebarOpen && (
+            <div
+              className="absolute inset-0 bg-black/50 z-40 md:hidden"
+              onClick={closeSidebar}
+            />
+          )}
 
           {/* Chat Area */}
           <div className="flex-1 flex flex-col overflow-hidden">
