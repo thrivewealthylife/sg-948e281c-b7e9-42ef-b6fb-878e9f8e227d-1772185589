@@ -49,7 +49,7 @@ export default async function handler(
 
     // Create streaming completion
     const stream = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-3.5-turbo",
       messages: messages,
       temperature: 0.7,
       max_tokens: 1000,
