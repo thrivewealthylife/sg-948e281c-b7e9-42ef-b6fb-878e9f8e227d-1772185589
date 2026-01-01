@@ -20,24 +20,17 @@ export function useSimpleCoachingChat({
   const [isLoading, setIsLoading] = useState(false);
   const [streamingMessage, setStreamingMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [threadId, setThreadId] = useState<string | null>(null);
   
-  const eventSourceRef = useRef<EventSource | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const clearHistory = useCallback(() => {
     setMessages([]);
     setStreamingMessage("");
     setError(null);
-    setThreadId(null);
-    console.log("[Chat Hook] ✅ Conversation cleared, thread reset");
+    console.log("[Chat Hook] ✅ Conversation cleared");
   }, []);
 
   const cancelRequest = useCallback(() => {
-    if (eventSourceRef.current) {
-      eventSourceRef.current.close();
-      eventSourceRef.current = null;
-    }
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -64,44 +57,54 @@ export function useSimpleCoachingChat({
       try {
         abortControllerRef.current = new AbortController();
 
-        console.log("[Chat Hook] Sending message to Assistant API...");
-        console.log("[Chat Hook] Thread ID:", threadId || "new");
+        console.log("[Chat Hook] 🚀 Sending message to TWL Agent Workflow...");
+        console.log("[Chat Hook] User:", userName);
+        console.log("[Chat Hook] Message:", message.trim());
 
         const response = await fetch("/api/agent/workflow", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: message.trim() }),
+          body: JSON.stringify({ 
+            message: message.trim(),
+            userId: userId,
+            userName: userName
+          }),
           signal: abortControllerRef.current.signal,
         });
 
         if (!response.ok) {
-          throw new Error(`API error: ${response.status}`);
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || `API error: ${response.status}`);
         }
 
         const data = await response.json();
         
+        console.log("[Chat Hook] ✅ Agent response received");
+        console.log("[Chat Hook] Response:", data.output_text?.substring(0, 100) + "...");
+
         const assistantMessage: Message = {
           role: "assistant",
           content: data.output_text || "I apologize, but I couldn't generate a response.",
         };
 
         setMessages((prev) => [...prev, assistantMessage]);
+        setIsLoading(false);
+        
       } catch (err: any) {
         if (err.name === "AbortError") {
-          console.log("[Chat Hook] Request aborted");
+          console.log("[Chat Hook] ⚠️ Request aborted");
           return;
         }
 
-        const errorMessage =
-          err.message || "Failed to connect to AI coach. Please try again.";
-        console.error("[Chat Hook] Error:", errorMessage);
+        const errorMessage = err.message || "Failed to connect to AI coach. Please try again.";
+        console.error("[Chat Hook] ❌ Error:", errorMessage);
         setError(errorMessage);
         if (onError) onError(errorMessage);
         setIsLoading(false);
         setStreamingMessage("");
       }
     },
-    [isLoading, threadId, userId, onError]
+    [isLoading, userId, userName, onError]
   );
 
   return {
