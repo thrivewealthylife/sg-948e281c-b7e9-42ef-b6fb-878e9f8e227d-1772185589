@@ -65,31 +65,28 @@ export default function AICoachPage() {
 
         {/* Main Content Area */}
         <div className="flex-1 flex overflow-hidden relative">
-          {/* Sidebar (Desktop: side panel, Mobile: overlay) */}
-          <div
-            className={cn(
-              "absolute inset-y-0 left-0 z-50 w-80 transform transition-transform duration-300 ease-in-out",
-              "md:relative md:z-0",
-              isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-            )}
-          >
-            <ThreadSidebar
-              threads={threads}
-              currentThreadId={currentThread?.id || null}
-              onClose={closeSidebar}
-              onSelectThread={selectThread}
-              onNewThread={createNewThread}
-              onDeleteThread={deleteThread}
-              onRenameThread={renameThread}
-            />
-          </div>
-
-          {/* Overlay backdrop (Mobile only) */}
+          {/* Sidebar - Only render when open */}
           {isSidebarOpen && (
-            <div
-              className="absolute inset-0 bg-black/50 z-40 md:hidden"
-              onClick={closeSidebar}
-            />
+            <>
+              {/* Sidebar Panel */}
+              <div className="absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl animate-in slide-in-from-left duration-300 md:relative md:shadow-none">
+                <ThreadSidebar
+                  threads={threads}
+                  currentThreadId={currentThread?.id || null}
+                  onClose={closeSidebar}
+                  onSelectThread={selectThread}
+                  onNewThread={createNewThread}
+                  onDeleteThread={deleteThread}
+                  onRenameThread={renameThread}
+                />
+              </div>
+
+              {/* Overlay backdrop (Mobile only) */}
+              <div
+                className="absolute inset-0 bg-black/50 z-40 md:hidden"
+                onClick={closeSidebar}
+              />
+            </>
           )}
 
           {/* Chat Area */}
