@@ -1,25 +1,9 @@
 import { useState, useCallback, useRef } from "react";
 
-/**
- * REACT HOOK FOR SIMPLE COACHING CHAT
- * 
- * Easy integration with any chat UI component
- * Handles streaming, history, and error states
- */
-
-export interface ContentSuggestion {
-  id: string;
-  title: string;
-  type: "meditation" | "affirmation" | "visualization" | "quick_reset";
-  duration?: number;
-  description?: string;
-}
-
 export interface Message {
   role: "user" | "assistant";
   content: string;
   timestamp: Date;
-  suggestions?: ContentSuggestion[];
 }
 
 export interface UseSimpleCoachingChatOptions {
@@ -37,21 +21,9 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  /**
-   * Send a message to TWL Concierge
-   */
   const sendMessage = useCallback(async (content: string) => {
-    if (!content.trim() || isLoading) {
-      return;
-    }
+    if (!content.trim() || isLoading) return;
 
-    console.log("[useSimpleCoachingChat] 📤 Sending message:", {
-      userId: userId.substring(0, 8),
-      userName,
-      contentLength: content.length
-    });
-
-    // Add user message immediately
     const userMessage: Message = {
       role: "user",
       content: content.trim(),
@@ -63,17 +35,14 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
     setError(null);
     setStreamingMessage("");
 
-    // Create abort controller for this request
     abortControllerRef.current = new AbortController();
 
     try {
-      console.log("[useSimpleCoachingChat] 🌐 Making API request to /api/coaching/simple-chat...");
+      console.log("[Chat Hook] Sending to /api/coaching/simple-chat");
       
       const response = await fetch("/api/coaching/simple-chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: content.trim(),
           userId,
@@ -83,118 +52,67 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
         signal: abortControllerRef.current.signal,
       });
 
-      console.log("[useSimpleCoachingChat] 📡 API response received:", {
-        status: response.status,
-        statusText: response.statusText,
-        headers: Object.fromEntries(response.headers.entries())
-      });
+      console.log("[Chat Hook] Response:", response.status, response.statusText);
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("[useSimpleCoachingChat] ❌ API error:", response.status, errorText);
-        throw new Error(`Request failed: ${response.status} - ${errorText}`);
+        throw new Error(`API error: ${response.status} - ${errorText}`);
       }
 
-      const contentType = response.headers.get("content-type") || "";
-      console.log("[useSimpleCoachingChat] 📋 Content-Type:", contentType);
-
-      if (!contentType.includes("text/event-stream")) {
-        console.error("[useSimpleCoachingChat] ❌ Invalid content type:", contentType);
-        throw new Error("Invalid response format - expected event stream");
+      if (!response.body) {
+        throw new Error("Response body is missing");
       }
 
-      // Handle streaming SSE response
-      const reader = response.body?.getReader();
-      if (!reader) {
-        throw new Error("Response body is not readable");
-      }
-
-      console.log("[useSimpleCoachingChat] 📖 Starting to read SSE stream...");
-
+      // Read SSE stream
+      const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
       let fullResponse = "";
-      let suggestions: ContentSuggestion[] | undefined;
-      let chunkCount = 0;
-      let statusCount = 0;
 
       while (true) {
         const { done, value } = await reader.read();
-        
-        if (done) {
-          console.log("[useSimpleCoachingChat] ✅ Stream complete:", {
-            totalChunks: chunkCount,
-            responseLength: fullResponse.length,
-            hasSuggestions: !!suggestions
-          });
-          break;
-        }
+        if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
 
         for (const line of lines) {
-          if (!line.trim()) continue;
+          if (!line.trim() || line.startsWith(":")) continue;
           
-          // SSE comments (keep-alive)
-          if (line.startsWith(":")) {
-            continue;
-          }
-          
-          // SSE data events
           if (line.startsWith("data: ")) {
             const data = line.slice(6).trim();
-            
-            if (data === "[DONE]") {
-              console.log("[useSimpleCoachingChat] 🏁 Received [DONE] signal");
-              continue;
-            }
+            if (data === "[DONE]") continue;
 
             try {
               const parsed = JSON.parse(data);
               
               if (parsed.type === "chunk") {
-                chunkCount++;
                 fullResponse += parsed.content;
                 setStreamingMessage(prev => prev + parsed.content);
-                
-                if (chunkCount % 10 === 0) {
-                  console.log(`[useSimpleCoachingChat] 📝 Streaming... ${chunkCount} chunks, ${fullResponse.length} chars`);
-                }
-              } else if (parsed.type === "suggestions") {
-                console.log("[useSimpleCoachingChat] 💡 Received suggestions:", parsed.content?.length || 0);
-                suggestions = parsed.content;
               } else if (parsed.type === "error") {
-                console.error("[useSimpleCoachingChat] ❌ Server error:", parsed.content);
-                throw new Error(parsed.content || "Server error");
+                throw new Error(parsed.content);
               } else if (parsed.type === "status") {
-                statusCount++;
-                console.log(`[useSimpleCoachingChat] 📊 Status [${statusCount}]:`, parsed.content);
+                console.log("[Chat Hook] Status:", parsed.content);
               }
-            } catch (parseError) {
-              console.warn("[useSimpleCoachingChat] ⚠️ Failed to parse SSE chunk:", data.substring(0, 100));
+            } catch (e) {
+              if (e instanceof Error && e.message.includes("content")) {
+                throw e;
+              }
+              console.warn("[Chat Hook] Parse warning:", data.substring(0, 50));
             }
           }
         }
       }
 
       if (!fullResponse.trim()) {
-        console.warn("[useSimpleCoachingChat] ⚠️ No response content received, using fallback");
         fullResponse = "I'm here to support you. How can I help?";
       }
 
-      console.log("[useSimpleCoachingChat] ✅ Complete response received:", {
-        length: fullResponse.length,
-        preview: fullResponse.substring(0, 100) + "..."
-      });
-
-      // Add assistant message with full response
       const assistantMessage: Message = {
         role: "assistant",
         content: fullResponse,
-        timestamp: new Date(),
-        suggestions
+        timestamp: new Date()
       };
 
       setMessages(prev => [...prev, assistantMessage]);
@@ -202,56 +120,38 @@ export function useSimpleCoachingChat(options: UseSimpleCoachingChatOptions) {
 
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
-        console.log("[useSimpleCoachingChat] 🛑 Request cancelled by user");
+        console.log("[Chat Hook] Request cancelled");
         return;
       }
 
-      const errorMessage = err instanceof Error 
-        ? err.message 
-        : "Failed to send message";
-
-      console.error("[useSimpleCoachingChat] ❌ Error:", {
-        message: errorMessage,
-        name: err instanceof Error ? err.name : "Unknown",
-        stack: err instanceof Error ? err.stack : undefined
-      });
+      const errorMessage = err instanceof Error ? err.message : "Connection failed";
+      console.error("[Chat Hook] Error:", errorMessage);
       
       setError(errorMessage);
-      
-      if (onError) {
-        onError(errorMessage);
-      }
+      if (onError) onError(errorMessage);
 
-      // Add error message to chat
       const errorMsg: Message = {
         role: "assistant",
-        content: "I'm sorry, I'm having trouble connecting right now. Please try again in a moment.",
+        content: "I'm having trouble connecting right now. Please try again in a moment.",
         timestamp: new Date()
       };
       setMessages(prev => [...prev, errorMsg]);
+      
     } finally {
       setIsLoading(false);
       abortControllerRef.current = null;
     }
   }, [userId, userName, messages, isLoading, onError]);
 
-  /**
-   * Cancel current request
-   */
   const cancelRequest = useCallback(() => {
     if (abortControllerRef.current) {
-      console.log("[useSimpleCoachingChat] 🛑 Cancelling current request");
       abortControllerRef.current.abort();
       setIsLoading(false);
       setStreamingMessage("");
     }
   }, []);
 
-  /**
-   * Clear conversation history
-   */
   const clearHistory = useCallback(() => {
-    console.log("[useSimpleCoachingChat] 🗑️ Clearing conversation history");
     setMessages([]);
     setStreamingMessage("");
     setError(null);
