@@ -18,7 +18,9 @@ export async function runTwlCoach(
     console.log("[TWL Coach] Running workflow:", TWL_COACH_WORKFLOW_ID);
 
     // Call the ChatKit workflow endpoint
-    const response = await openai.chat.completions.create({
+    // We use 'as any' to bypass TypeScript strictness for the extra_body parameter
+    // which is supported by the API but not yet in the strict type definitions
+    const completionOptions: any = {
       model: "gpt-4o-mini",
       messages: [
         {
@@ -31,7 +33,9 @@ export async function runTwlCoach(
       extra_body: {
         workflow_id: TWL_COACH_WORKFLOW_ID,
       },
-    });
+    };
+
+    const response = await openai.chat.completions.create(completionOptions);
 
     let fullResponse = "";
 
