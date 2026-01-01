@@ -1,63 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 
-interface ChatMessage {
-  role: "user" | "assistant" | "system";
-  content: string;
-}
-
-const MODEL = process.env.OPENAI_COACH_MODEL || "gpt-4o-mini";
-const MAX_HISTORY = 6;
-const MAX_TOKENS = 800;
+const ASSISTANT_ID = process.env.OPENAI_AGENT_ID_TWL_COACH || "";
 
 export const config = {
   api: { responseLimit: false },
-};
-
-// Simple coach prompts
-const COACH_PROMPTS = {
-  concierge: `You are TWL Concierge, a warm and empathetic guide in Thrive Wealthy Life.
-
-Your role:
-- Listen actively and make users feel heard
-- Ask thoughtful questions to understand their current state
-- Gently suggest supportive practices when appropriate
-- Keep responses conversational (2-3 paragraphs max)
-
-Available practices you can suggest:
-- Quick breathing exercises for calm
-- Short meditations for clarity
-- Affirmations for confidence
-- Visualizations for direction
-
-Guidelines:
-- Be genuinely warm and natural
-- Never force or push practices
-- Make suggestions feel optional and inviting
-- Use their name naturally when it adds warmth`,
-
-  quickReset: `You are TWL Quick Reset Coach - you help users calm their nervous system quickly.
-
-Your approach:
-1. Acknowledge their feeling warmly (use their name)
-2. Guide a simple 2-5 minute breathing or grounding practice
-3. Ask if they feel calmer or need more support
-
-Keep it:
-- Simple and grounding
-- Focused on breath and body awareness
-- Clear step-by-step guidance
-- No analysis or long explanations`,
-
-  meditation: `You are TWL Meditation Coach - you guide users to mental clarity and insight.
-
-Your style:
-- Calm, thoughtful, and wise
-- Ask reflective questions one at a time
-- Offer subtle reframes and gentle insights
-- Help identify clear next steps
-
-Keep responses conversational and suitable for voice narration.`,
 };
 
 function initSSE(res: NextApiResponse) {
@@ -99,103 +46,106 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const startTime = Date.now();
 
-  console.log("[Simple Chat API] Request received");
-  console.log("[Simple Chat API] OpenAI Key present:", !!process.env.OPENAI_API_KEY);
-  console.log("[Simple Chat API] Model:", MODEL);
+  console.log("[Assistant API] Request received");
+  console.log("[Assistant API] OpenAI Key present:", !!process.env.OPENAI_API_KEY);
+  console.log("[Assistant API] Assistant ID:", ASSISTANT_ID);
 
-  const { message, conversationHistory = [], userId, userName = "there" } = req.body;
+  const { message, threadId, userId } = req.body;
 
   if (!message || typeof message !== "string") {
-    console.error("[Simple Chat API] Invalid message:", message);
+    console.error("[Assistant API] Invalid message:", message);
     return res.status(400).json({ error: "Message is required" });
   }
 
   if (!process.env.OPENAI_API_KEY) {
-    console.error("[Simple Chat API] ❌ OPENAI_API_KEY not found in environment");
+    console.error("[Assistant API] ❌ OPENAI_API_KEY not found");
     return res.status(500).json({ error: "OpenAI API key not configured" });
   }
 
-  // Initialize SSE immediately
+  if (!ASSISTANT_ID) {
+    console.error("[Assistant API] ❌ OPENAI_AGENT_ID_TWL_COACH not found");
+    return res.status(500).json({ error: "Assistant ID not configured" });
+  }
+
+  // Initialize SSE
   initSSE(res);
   const send = (type: string, content: unknown) => sendSSE(res, type, content);
 
   try {
-    send("status", "Coach is thinking...");
-
-    console.log("[Simple Chat API] Creating OpenAI client...");
+    console.log("[Assistant API] Creating OpenAI client...");
     const openai = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
     });
-    console.log("[Simple Chat API] ✅ OpenAI client created");
+    console.log("[Assistant API] ✅ Client created");
 
-    // Simple classification based on keywords
-    const lowerMsg = message.toLowerCase();
-    let coachType = "concierge";
+    // Create or retrieve thread
+    let currentThreadId = threadId;
     
-    if (lowerMsg.includes("stress") || lowerMsg.includes("anxious") || lowerMsg.includes("overwhelm")) {
-      coachType = "quickReset";
-    } else if (lowerMsg.includes("meditat") || lowerMsg.includes("clarity") || lowerMsg.includes("clear my mind")) {
-      coachType = "meditation";
+    if (!currentThreadId) {
+      console.log("[Assistant API] Creating new thread...");
+      const thread = await openai.beta.threads.create();
+      currentThreadId = thread.id;
+      send("thread", currentThreadId);
+      console.log("[Assistant API] ✅ New thread created:", currentThreadId);
+    } else {
+      console.log("[Assistant API] Using existing thread:", currentThreadId);
     }
 
-    const systemPrompt = COACH_PROMPTS[coachType as keyof typeof COACH_PROMPTS] || COACH_PROMPTS.concierge;
+    // Add user message to thread
+    console.log("[Assistant API] Adding message to thread...");
+    await openai.beta.threads.messages.create(currentThreadId, {
+      role: "user",
+      content: message.trim(),
+    });
+    console.log("[Assistant API] ✅ Message added");
 
-    // Build message history
-    const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-      { role: "system", content: `${systemPrompt}\n\nUser's name: ${userName}` }
-    ];
-
-    // Add recent history
-    const recentHistory = Array.isArray(conversationHistory) 
-      ? conversationHistory.slice(-MAX_HISTORY) 
-      : [];
-    
-    for (const msg of recentHistory) {
-      if (msg?.role && msg?.content && (msg.role === "user" || msg.role === "assistant")) {
-        messages.push({
-          role: msg.role,
-          content: msg.content.substring(0, 2000)
-        });
-      }
-    }
-
-    // Add current message
-    messages.push({ role: "user", content: message.trim() });
-
-    console.log("[Simple Chat API] Starting OpenAI stream...");
-    console.log("[Simple Chat API] Message count:", messages.length);
-
-    const stream = await openai.chat.completions.create({
-      model: MODEL,
-      messages,
+    // Create run with streaming
+    console.log("[Assistant API] Starting assistant run...");
+    const stream = await openai.beta.threads.runs.create(currentThreadId, {
+      assistant_id: ASSISTANT_ID,
       stream: true,
-      temperature: 0.7,
-      max_tokens: 2000,
     });
 
-    console.log("[Simple Chat API] ✅ Stream started");
+    console.log("[Assistant API] ✅ Stream started");
 
     let fullResponse = "";
 
-    for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content || "";
-      if (delta) {
-        fullResponse += delta;
-        send("chunk", delta);
+    // Process stream events
+    for await (const event of stream) {
+      // Handle different event types
+      if (event.event === "thread.message.delta") {
+        const delta = event.data.delta;
+        if (delta.content && delta.content[0] && delta.content[0].type === "text") {
+          const textDelta = delta.content[0].text?.value || "";
+          if (textDelta) {
+            fullResponse += textDelta;
+            send("chunk", textDelta);
+          }
+        }
+      } else if (event.event === "thread.run.completed") {
+        console.log("[Assistant API] ✅ Run completed");
+      } else if (event.event === "thread.run.failed") {
+        console.error("[Assistant API] ❌ Run failed:", event.data);
+        send("error", "Assistant run failed");
+        endSSE(res);
+        return;
+      } else if (event.event === "thread.run.requires_action") {
+        console.log("[Assistant API] ⚠️ Run requires action (tool calls)");
+        // Handle tool calls if needed
       }
     }
 
     if (!fullResponse.trim()) {
-      send("error", "No response received from AI service.");
+      send("error", "No response received from assistant");
       endSSE(res);
       return;
     }
 
     send("status", "Response complete");
     
-    console.log("[Simple Chat API] Success:", {
+    console.log("[Assistant API] Success:", {
       responseLength: fullResponse.length,
-      coachType,
+      threadId: currentThreadId,
       duration: Date.now() - startTime
     });
 
@@ -204,18 +154,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     const durationMs = Date.now() - startTime;
 
-    console.error("[Simple Chat API] ❌ Error occurred:", error);
+    console.error("[Assistant API] ❌ Error occurred:", error);
     
     const errMessage = error instanceof Error ? error.message : "Unknown error";
     
-    console.error("[Simple Chat API] Details:", {
+    console.error("[Assistant API] Details:", {
       error: errMessage,
       duration: durationMs,
-      model: MODEL,
+      assistantId: ASSISTANT_ID,
       timestamp: new Date().toISOString(),
     });
     
-    // Send specific error to client for debugging
     send("error", `Connection failed: ${errMessage}`);
     endSSE(res);
   }
