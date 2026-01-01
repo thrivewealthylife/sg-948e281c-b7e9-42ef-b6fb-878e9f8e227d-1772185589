@@ -6,7 +6,7 @@ interface ChatMessage {
   content: string;
 }
 
-const MODEL = "gpt-4o-mini";
+const MODEL = process.env.OPENAI_COACH_MODEL || "gpt-4o-mini";
 const MAX_HISTORY = 6;
 const MAX_TOKENS = 800;
 
@@ -97,9 +97,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  const startTime = Date.now();
+
   console.log("[Simple Chat API] Request received");
   console.log("[Simple Chat API] OpenAI Key present:", !!process.env.OPENAI_API_KEY);
-  console.log("[Simple Chat API] OpenAI Key length:", process.env.OPENAI_API_KEY?.length);
   console.log("[Simple Chat API] Model:", MODEL);
 
   const { message, conversationHistory = [], userId, userName = "there" } = req.body;
@@ -114,40 +115,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ error: "OpenAI API key not configured" });
   }
 
-  console.log("[Simple Chat API] Initializing OpenAI client...");
-
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    console.error("[Coach] Missing OPENAI_API_KEY");
-    return res.status(500).json({ error: "AI service not configured" });
-  }
-
-  console.log("[Coach] Request:", {
-    userId: userId.substring(0, 8),
-    messageLength: message.length,
-    historyLength: conversationHistory.length,
-  });
-
+  // Initialize SSE immediately
   initSSE(res);
-
   const send = (type: string, content: unknown) => sendSSE(res, type, content);
 
   try {
     send("status", "Coach is thinking...");
 
-    try {
-      console.log("[Simple Chat API] Creating OpenAI client...");
-      const openai = new OpenAI({
-        apiKey: process.env.OPENAI_API_KEY,
-      });
-      console.log("[Simple Chat API] ✅ OpenAI client created");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
-      console.error("[Coach] Error initializing OpenAI client:", message);
-      send("error", "I'm having trouble connecting. Please try again.");
-      endSSE(res);
-      return;
-    }
+    console.log("[Simple Chat API] Creating OpenAI client...");
+    const openai = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+    });
+    console.log("[Simple Chat API] ✅ OpenAI client created");
 
     // Simple classification based on keywords
     const lowerMsg = message.toLowerCase();
@@ -183,14 +162,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Add current message
     messages.push({ role: "user", content: message.trim() });
 
-    console.log("[Coach] Calling OpenAI with", messages.length, "messages");
-
-    // Stream response
-    initSSE(res);
-
     console.log("[Simple Chat API] Starting OpenAI stream...");
     console.log("[Simple Chat API] Message count:", messages.length);
-    console.log("[Simple Chat API] User message:", message.substring(0, 50));
 
     const stream = await openai.chat.completions.create({
       model: MODEL,
@@ -213,16 +186,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (!fullResponse.trim()) {
-      send("error", "No response received. Please try again.");
+      send("error", "No response received from AI service.");
       endSSE(res);
       return;
     }
 
     send("status", "Response complete");
     
-    console.log("[Coach] Success:", {
+    console.log("[Simple Chat API] Success:", {
       responseLength: fullResponse.length,
       coachType,
+      duration: Date.now() - startTime
     });
 
     endSSE(res);
@@ -231,24 +205,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const durationMs = Date.now() - startTime;
 
     console.error("[Simple Chat API] ❌ Error occurred:", error);
-    console.error("[Simple Chat API] Error type:", error?.constructor?.name);
-    console.error("[Simple Chat API] Error message:", error instanceof Error ? error.message : String(error));
     
-    if (error && typeof error === 'object' && 'response' in error) {
-      console.error("[Simple Chat API] API Response error:", (error as any).response);
-    }
-
-    const errMessage =
-      error instanceof Error
-        ? error.message
-        : "An unexpected error occurred. Please try again.";
-
-    console.error("[Simple Chat API] OpenAI API Error:", {
+    const errMessage = error instanceof Error ? error.message : "Unknown error";
+    
+    console.error("[Simple Chat API] Details:", {
       error: errMessage,
       duration: durationMs,
       model: MODEL,
-      messageLength: message.length,
       timestamp: new Date().toISOString(),
     });
+    
+    // Send specific error to client for debugging
+    send("error", `Connection failed: ${errMessage}`);
+    endSSE(res);
   }
 }
