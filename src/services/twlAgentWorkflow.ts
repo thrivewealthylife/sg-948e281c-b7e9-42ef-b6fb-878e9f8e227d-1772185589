@@ -635,9 +635,11 @@ export async function runTwlWorkflowStream(context: {
 }> {
   const { userMessage, history } = context;
 
-  // Convert history to agent input format
+  // Convert history to agent input format with explicit type casting for roles
   const conversationHistory: AgentInputItem[] = history.map((msg) => ({
-    role: msg.role as "user" | "assistant" | "system",
+    role: (msg.role === "user" || msg.role === "assistant" || msg.role === "system") 
+      ? msg.role 
+      : "user",
     content: [{ type: "input_text" as const, text: msg.content }],
   }));
 
@@ -665,7 +667,7 @@ export async function runTwlWorkflowStream(context: {
   }
 
   const category = classifierResult.finalOutput.category;
-  let selectedAgent: Agent;
+  let selectedAgent: any; // Use any to bypass union type strictness for mixed output types
 
   // 2. Route to appropriate agent
   switch (category) {
@@ -695,6 +697,7 @@ export async function runTwlWorkflowStream(context: {
   }
 
   // 3. Run the selected agent and collect full response
+  // We cast selectedAgent to Agent<any, any> to satisfy TS if needed, or rely on 'any' above
   const agentResult = await runner.run(selectedAgent, [...conversationHistory]);
   
   // Extract the final text output

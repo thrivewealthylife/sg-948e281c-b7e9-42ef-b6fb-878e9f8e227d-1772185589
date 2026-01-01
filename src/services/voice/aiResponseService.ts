@@ -6,7 +6,7 @@
  */
 
 import { voiceEventBus } from '../voiceEventBus';
-import { agentChatService } from '@/services/agentChatService';
+import { supabase } from '@/integrations/supabase/client';
 import type { SupportedLanguage } from './languageDetectionService';
 
 export class AIResponseService {
@@ -144,12 +144,49 @@ export class AIResponseService {
       let streamedText = '';
       let chunkCount = 0;
       
-      console.log('[AI Voice] 🌊 Calling agentChatService.sendMessageStream...');
+      console.log('[AI Voice] 🌊 Calling /api/agent/chat stream...');
       
-      const response = await agentChatService.sendMessageStream(
-        text,
-        this.userId,
-        (chunk: string) => {
+      // Get session token for auth
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('No active session found');
+      }
+
+      // Call streaming API
+      const response = await fetch('/api/agent/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          message: text,
+          metadata: {
+            source: 'voice_mode',
+            language: this.currentLanguage
+          }
+        }),
+        signal: this.abortController.signal
+      });
+
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status} ${response.statusText}`);
+      }
+
+      if (!response.body) {
+        throw new Error('No response body from API');
+      }
+
+      // Read the stream
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        if (chunk) {
           chunkCount++;
           streamedText += chunk;
           
@@ -157,19 +194,16 @@ export class AIResponseService {
           console.log(`[AI Voice] 📤 Emitting ai.chunk #${chunkCount}:`, chunk.substring(0, 30));
           voiceEventBus.emit('ai.chunk', { text: chunk, isComplete: false });
         }
-      );
+      }
 
       console.log('[AI Voice] ✅ Streaming complete, total chunks:', chunkCount);
-
-      // Use the response message
-      streamedText = response.message || streamedText;
 
       // 🎯 FIX: Emit final completion chunk for TTS
       console.log('[AI Voice] 🏁 Emitting final ai.chunk (isComplete: true)');
       voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
       
       console.log('[AI Voice] ✅ Emitting ai.completed with full text');
-      voiceEventBus.emit('ai.completed', { fullText: streamedText || response.message });
+      voiceEventBus.emit('ai.completed', { fullText: streamedText });
 
       console.log('[AI Voice] ✅ Response complete');
     } catch (error) {

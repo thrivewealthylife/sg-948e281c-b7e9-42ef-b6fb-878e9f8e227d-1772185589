@@ -13,6 +13,7 @@ import type {
   UpdateThreadTitleParams,
   GetMessagesParams,
   TwlThreadListResponse,
+  TwlRole,
 } from "@/types/aiCoach";
 
 /**
@@ -28,13 +29,17 @@ export async function createThread(
     .insert({
       user_id: userId,
       title,
-      metadata,
+      metadata: metadata as any, // Supabase expects Json, which is compatible but TS complains
     })
     .select()
     .single();
 
   if (error) throw new Error(`Failed to create thread: ${error.message}`);
-  return data;
+  
+  return {
+    ...data,
+    metadata: (data.metadata as Record<string, unknown>) || null,
+  };
 }
 
 /**
@@ -51,7 +56,11 @@ export async function getThreadsForUser(
 
   if (error) throw new Error(`Failed to fetch threads: ${error.message}`);
 
-  const threads = data || [];
+  const threads = (data || []).map(t => ({
+    ...t,
+    metadata: (t.metadata as Record<string, unknown>) || null,
+  }));
+  
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
@@ -89,7 +98,10 @@ export async function getThread(
     throw new Error(`Failed to fetch thread: ${error.message}`);
   }
 
-  return data;
+  return {
+    ...data,
+    metadata: (data.metadata as Record<string, unknown>) || null,
+  };
 }
 
 /**
@@ -140,7 +152,7 @@ export async function appendMessage(
       user_id: userId,
       role,
       content,
-      metadata,
+      metadata: metadata as any,
     })
     .select()
     .single();
@@ -153,7 +165,11 @@ export async function appendMessage(
     .update({ updated_at: new Date().toISOString() })
     .eq("id", threadId);
 
-  return data;
+  return {
+    ...data,
+    role: data.role as TwlRole,
+    metadata: (data.metadata as Record<string, unknown>) || null,
+  };
 }
 
 /**
@@ -193,7 +209,12 @@ export async function getMessages(
     .range(offset, offset + limit - 1);
 
   if (error) throw new Error(`Failed to fetch messages: ${error.message}`);
-  return data || [];
+  
+  return (data || []).map(m => ({
+    ...m,
+    role: m.role as TwlRole,
+    metadata: (m.metadata as Record<string, unknown>) || null,
+  }));
 }
 
 /**
@@ -213,7 +234,11 @@ export async function getRecentMessages(
   if (error) throw new Error(`Failed to fetch recent messages: ${error.message}`);
   
   // Return in chronological order
-  return (data || []).reverse();
+  return (data || []).reverse().map(m => ({
+    ...m,
+    role: m.role as TwlRole,
+    metadata: (m.metadata as Record<string, unknown>) || null,
+  }));
 }
 
 export const agentChatService = {
