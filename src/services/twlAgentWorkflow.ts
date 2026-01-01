@@ -636,18 +636,19 @@ export async function runTwlWorkflowStream(context: {
   const { userMessage, history } = context;
 
   // Convert history to agent input format with explicit type casting for roles
+  // We cast to any to avoid complex union type mismatches with the strict AgentInputItem type
   const conversationHistory: AgentInputItem[] = history.map((msg) => ({
     role: (msg.role === "user" || msg.role === "assistant" || msg.role === "system") 
       ? msg.role 
       : "user",
     content: [{ type: "input_text" as const, text: msg.content }],
-  }));
+  } as any));
 
   // Add current user message
   conversationHistory.push({
     role: "user",
     content: [{ type: "input_text", text: userMessage }],
-  });
+  } as any);
 
   const runner = new Runner({
     traceMetadata: {
