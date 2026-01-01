@@ -1,150 +1,191 @@
-import type { NextApiRequest, NextApiResponse } from "next";
-import { runWorkflow, type WorkflowInput } from "@/services/agent/twlCoach";
-import { AgentInputItem } from "@openai/agents";
-
 /**
- * OPENAI AGENTS SDK ENDPOINT
- * 
- * Uses the TWL Coach Agent defined in services/agent/twlCoach.ts
- * Streams workflow execution steps to show agent reasoning in chat widget.
+ * AI Coach Chat API (Streaming)
+ * Mindvalley-style backend architecture for TWL AI Coach
  */
 
+import type { NextApiRequest, NextApiResponse } from "next";
+import { supabase } from "@/integrations/supabase/client";
+import { TwlChatRequest } from "@/types/aiCoach";
+import { agentChatService } from "@/services/agentChatService";
+import { runTwlWorkflowStream } from "@/services/twlAgentWorkflow";
+
+export const config = {
+  api: {
+    bodyParser: true,
+    responseLimit: false,
+  },
+  maxDuration: 300, // 5 minutes for long streaming responses
+};
+
+/**
+ * Set headers for text streaming
+ */
+function setStreamHeaders(res: NextApiResponse): void {
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no"); // Disable nginx buffering
+}
+
+/**
+ * Get authenticated user ID from request
+ */
+async function getAuthedUserId(req: NextApiRequest): Promise<string> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith("Bearer ")) {
+    throw new Error("Missing authorization header");
+  }
+
+  const token = authHeader.substring(7);
+  const { data: { user }, error } = await supabase.auth.getUser(token);
+
+  if (error || !user) {
+    throw new Error("Unauthorized");
+  }
+
+  return user.id;
+}
+
+/**
+ * Fallback suggestions if generation fails
+ */
+function fallbackSuggestions(userMessage: string): string[] {
+  return [
+    "Help me understand this better",
+    "What should I focus on next?",
+    "Guide me through a quick practice",
+  ];
+}
+
+/**
+ * Main streaming chat handler
+ */
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  try {
-    const {
-      messages,
-      userId,
-    } = req.body as {
-      messages: Array<{ role: string; content: string }>;
-      userId?: string;
-    };
+  setStreamHeaders(res);
 
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ error: "Messages array required" });
+  try {
+    // 1. Authenticate user
+    const userId = await getAuthedUserId(req);
+
+    // 2. Parse request body
+    const { threadId, message, metadata } = req.body as TwlChatRequest;
+
+    if (!message || typeof message !== "string") {
+      res.write("Error: Message is required");
+      return res.end();
     }
 
-    console.log("[agent/chat] 🤖 Request:", {
-      messageCount: messages.length,
-      userId: userId ? userId.substring(0, 8) : "anonymous"
+    // 3. Ensure thread exists (create if needed)
+    let ensuredThreadId = threadId;
+    if (!ensuredThreadId) {
+      const newThread = await agentChatService.createThread({
+        userId,
+        title: null,
+        metadata: metadata || null,
+      });
+      ensuredThreadId = newThread.id;
+    }
+
+    // 4. Save user message
+    await agentChatService.appendMessage({
+      threadId: ensuredThreadId,
+      userId,
+      role: "user",
+      content: message,
+      metadata: metadata || null,
     });
 
-    // Convert full conversation history to Agent Builder format
-    const conversationHistory: AgentInputItem[] = messages.map(msg => {
-      if (msg.role === "user") {
-        return {
-          role: "user",
-          content: [{ type: "input_text", text: msg.content }]
-        };
-      } else {
-        return {
-          role: "assistant",
-          status: "completed",
-          content: [{ type: "output_text", text: msg.content }]
-        };
+    // 5. Load conversation history
+    const history = await agentChatService.getRecentMessages(
+      ensuredThreadId,
+      30 // Last 30 messages for context
+    );
+
+    // 6. Create placeholder for assistant message
+    const assistantMsg = await agentChatService.appendMessage({
+      threadId: ensuredThreadId,
+      userId: null, // null for assistant
+      role: "assistant",
+      content: "",
+      metadata: { status: "streaming" },
+    });
+
+    let fullText = "";
+
+    try {
+      // 7. Stream from TWL multi-agent workflow
+      const { stream, suggestionsPromise, titlePromise } = await runTwlWorkflowStream({
+        userId,
+        threadId: ensuredThreadId,
+        history,
+        userMessage: message,
+        metadata,
+      });
+
+      // 8. Stream chunks to client
+      for await (const chunk of stream) {
+        fullText += chunk;
+        res.write(chunk);
       }
-    });
 
-    console.log("[agent/chat] 📝 Prepared conversation history:", {
-      messageCount: conversationHistory.length,
-      lastMessage: messages[messages.length - 1].content.substring(0, 50) + "..."
-    });
+      // 9. Finalize suggestions and title in parallel
+      const [suggestionsResult, titleResult] = await Promise.allSettled([
+        suggestionsPromise,
+        titlePromise,
+      ]);
 
-    // Get the last message as current input
-    const lastMessage = messages[messages.length - 1];
+      const finalSuggestions =
+        suggestionsResult.status === "fulfilled"
+          ? suggestionsResult.value
+          : fallbackSuggestions(message);
 
-    console.log("[agent/chat] 📝 Prepared input:", {
-      currentInput: lastMessage.content.substring(0, 50) + "..."
-    });
-
-    // Set up SSE streaming
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-
-    // Prepare workflow input with FULL conversation history
-    const workflowInput: WorkflowInput = {
-      conversationHistory: conversationHistory
-    };
-
-    // Stream workflow execution
-    let stepCount = 0;
-    
-    // Send initial status
-    res.write(`data: ${JSON.stringify({
-      type: "status",
-      content: "🤖 Connecting to AI Coach..."
-    })}\n\n`);
-
-    console.log("[agent/chat] 🌊 Starting workflow execution...");
-
-    // Run the workflow with streaming callback
-    const result = await runWorkflow(workflowInput, (event) => {
-      stepCount++;
-      
-      console.log(`[agent/chat] 📤 Streaming event ${stepCount}:`, event.type, event.content?.substring(0, 50));
-      
-      // Stream each workflow step
-      if (event.type === "reasoning") {
-        res.write(`data: ${JSON.stringify({
-          type: "reasoning",
-          step: stepCount,
-          content: event.content
-        })}\n\n`);
-      } else if (event.type === "tool_use") {
-        res.write(`data: ${JSON.stringify({
-          type: "tool",
-          step: stepCount,
-          tool: event.tool,
-          content: event.content
-        })}\n\n`);
-      } else if (event.type === "progress") {
-        res.write(`data: ${JSON.stringify({
-          type: "status",
-          content: event.content
-        })}\n\n`);
+      // 10. Update thread title if this is a new thread
+      if (titleResult.status === "fulfilled" && titleResult.value) {
+        await agentChatService.updateThreadTitle({
+          threadId: ensuredThreadId,
+          userId,
+          title: titleResult.value,
+        });
       }
-    });
 
-    console.log("[agent/chat] ✅ Workflow completed:", {
-      responseLength: result.output_text?.length || 0,
-      stepsShown: stepCount
-    });
+      // 11. Persist final assistant message with suggestions
+      await agentChatService.updateMessage({
+        messageId: assistantMsg.id,
+        userId,
+        content: fullText || "I apologize, but I couldn't generate a response.",
+        metadata: {
+          status: "done",
+          suggestions: finalSuggestions,
+        },
+      });
 
-    // Send final response
-    res.write(`data: ${JSON.stringify({
-      type: "final",
-      content: result.output_text || "I'm here to support you.",
-      agentType: "coach",
-      agentName: "TWL AI Coach"
-    })}\n\n`);
+      res.end();
+    } catch (streamError: any) {
+      console.error("Streaming error:", streamError);
 
-    // End stream
-    res.write('data: [DONE]\n\n');
-    res.end();
+      // Persist error state
+      await agentChatService.updateMessage({
+        messageId: assistantMsg.id,
+        userId,
+        content: fullText || "I apologize, but something went wrong while generating my response.",
+        metadata: {
+          status: "error",
+          error: String(streamError?.message || streamError),
+        },
+      });
 
-  } catch (error) {
-    console.error("[agent/chat] ❌ Error:", error);
-    console.error("[agent/chat] ❌ Error name:", error instanceof Error ? error.name : "Unknown");
-    console.error("[agent/chat] ❌ Error message:", error instanceof Error ? error.message : "Unknown error");
-    console.error("[agent/chat] ❌ Stack:", error instanceof Error ? error.stack : "No stack");
-    
-    // Send error in stream format
-    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
-    
-    res.write(`data: ${JSON.stringify({
-      type: "error",
-      content: `❌ ${errorMessage}. Please check your OpenAI API key and workflow configuration.`
-    })}\n\n`);
-    
-    res.write('data: [DONE]\n\n');
+      res.end();
+    }
+  } catch (error: any) {
+    console.error("Chat API error:", error);
+    res.write(`Error: ${error?.message || "Internal server error"}`);
     res.end();
   }
 }
