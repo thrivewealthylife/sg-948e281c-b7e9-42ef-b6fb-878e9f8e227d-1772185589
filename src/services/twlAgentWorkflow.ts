@@ -617,3 +617,187 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
     }
   });
 };
+
+/**
+ * Streaming version of the TWL workflow
+ * Adapts the agent runner to Mindvalley-style streaming architecture
+ */
+export async function runTwlWorkflowStream(context: {
+  userId: string;
+  threadId: string;
+  history: Array<{ role: string; content: string }>;
+  userMessage: string;
+  metadata?: Record<string, unknown>;
+}): Promise<{
+  stream: AsyncIterable<string>;
+  suggestionsPromise: Promise<string[]>;
+  titlePromise: Promise<string | null>;
+}> {
+  const { userMessage, history } = context;
+
+  // Convert history to agent input format
+  const conversationHistory: AgentInputItem[] = history.map((msg) => ({
+    role: msg.role as "user" | "assistant" | "system",
+    content: [{ type: "input_text" as const, text: msg.content }],
+  }));
+
+  // Add current user message
+  conversationHistory.push({
+    role: "user",
+    content: [{ type: "input_text", text: userMessage }],
+  });
+
+  const runner = new Runner({
+    traceMetadata: {
+      __trace_source__: "agent-builder",
+      workflow_id: "wf_691bcec0b5a88190950b1b5e54f01d6e08f24c65846a4c8b",
+    },
+  });
+
+  // 1. Classify the user's intent
+  const classifierResult = await runner.run(twlClassifier, [...conversationHistory]);
+  conversationHistory.push(
+    ...classifierResult.newItems.map((item) => item.rawItem)
+  );
+
+  if (!classifierResult.finalOutput) {
+    throw new Error("Classifier failed to determine category");
+  }
+
+  const category = classifierResult.finalOutput.category;
+  let selectedAgent: Agent;
+
+  // 2. Route to appropriate agent
+  switch (category) {
+    case "Meditation":
+      selectedAgent = twlMeditationCoach;
+      break;
+    case "Affirmation":
+      selectedAgent = twlAffirmationMentor;
+      break;
+    case "Visualization":
+      selectedAgent = twlVisualizationMentor;
+      break;
+    case "Innercise":
+      selectedAgent = twlInnerciseCoach;
+      break;
+    case "Quick Reset":
+      selectedAgent = twlQuickResetCoach;
+      break;
+    case "Daily Alignment":
+      selectedAgent = twlDailyAlignmentCoach;
+      break;
+    case "Money Alignment":
+      selectedAgent = twlWealthAlignmentCoach;
+      break;
+    default:
+      selectedAgent = twlConcierge;
+  }
+
+  // 3. Run the selected agent and collect full response
+  const agentResult = await runner.run(selectedAgent, [...conversationHistory]);
+  
+  // Extract the final text output
+  let fullText = "";
+  if (typeof agentResult.finalOutput === "string") {
+    fullText = agentResult.finalOutput;
+  } else if (agentResult.finalOutput && typeof agentResult.finalOutput === "object") {
+    // For structured outputs (like Meditation Coach), stringify
+    fullText = JSON.stringify(agentResult.finalOutput, null, 2);
+  }
+
+  // 4. Create async iterable stream (simulate streaming by yielding full text)
+  // Note: OpenAI Agents SDK doesn't expose token-by-token streaming yet
+  // So we simulate it by yielding the complete response
+  const stream = (async function* () {
+    yield fullText;
+  })();
+
+  // 5. Generate suggestions based on category and context
+  const suggestionsPromise = generateSuggestions(category, userMessage);
+
+  // 6. Generate thread title (only if this is a new thread with <3 messages)
+  const titlePromise = history.length < 3 
+    ? generateThreadTitle(userMessage, category)
+    : Promise.resolve(null);
+
+  return {
+    stream,
+    suggestionsPromise,
+    titlePromise,
+  };
+}
+
+/**
+ * Generate contextual follow-up suggestions based on category
+ */
+async function generateSuggestions(
+  category: string,
+  userMessage: string
+): Promise<string[]> {
+  // Template-based suggestions for speed and reliability
+  const suggestionMap: Record<string, string[]> = {
+    Meditation: [
+      "Guide me through a 5-minute mindfulness practice",
+      "Help me find clarity on a specific decision",
+      "What's a good meditation for stress relief?",
+    ],
+    Affirmation: [
+      "Create an affirmation for confidence",
+      "Help me reprogram a limiting belief",
+      "What affirmation supports wealth building?",
+    ],
+    Visualization: [
+      "Guide me to visualize my ideal day",
+      "Help me see my future business success",
+      "Visualize my financial freedom",
+    ],
+    Innercise: [
+      "Give me a quick focus exercise",
+      "Help me build mental resilience",
+      "What's a good exercise for emotional control?",
+    ],
+    "Quick Reset": [
+      "I need another calming exercise",
+      "Help me release tension in my body",
+      "Guide me through a breathing practice",
+    ],
+    "Daily Alignment": [
+      "Create my morning routine",
+      "Help me design an evening ritual",
+      "What should I focus on today?",
+    ],
+    "Money Alignment": [
+      "Help me shift my money mindset",
+      "What's blocking my wealth?",
+      "Create a practice for financial confidence",
+    ],
+    Conversation: [
+      "Tell me more about the TWL approach",
+      "How can I get started with daily practices?",
+      "What would help me most right now?",
+    ],
+  };
+
+  return suggestionMap[category] || suggestionMap.Conversation;
+}
+
+/**
+ * Generate a concise thread title from the first user message
+ */
+async function generateThreadTitle(
+  userMessage: string,
+  category: string
+): Promise<string | null> {
+  // Simple title generation: truncate user message or use category
+  if (userMessage.length > 50) {
+    return userMessage.substring(0, 47) + "...";
+  }
+  
+  // If message is too short/generic, use category-based title
+  if (userMessage.length < 10) {
+    return `${category} Session`;
+  }
+  
+  return userMessage;
+}
