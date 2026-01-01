@@ -50,7 +50,7 @@ What NOT to Do:
 - Don't give advice or solutions
 
 Remember: You're a calm presence guiding them back to center, not a therapist or life coach.`,
-  model: "gpt-4o-mini",
+  model: "gpt-4o",
   temperature: 0.7,
 });
 
