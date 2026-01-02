@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Mic, MicOff, Volume2, Loader2, AlertCircle, Settings, Heart, Globe, Brain } from 'lucide-react';
+import { Mic, Volume2, Loader2, AlertCircle, Settings, Heart, Globe, Brain } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
@@ -686,7 +686,7 @@ export function VoiceCoach() {
               {isInitializing ? (
                 <Loader2 className="h-8 w-8 animate-spin" />
               ) : isRecording ? (
-                <MicOff className="h-8 w-8" />
+                <Mic className="h-8 w-8" />
               ) : status === 'thinking' || status === 'speaking' ? (
                 <Loader2 className="h-8 w-8 animate-spin" />
               ) : (
