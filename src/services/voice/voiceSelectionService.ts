@@ -216,8 +216,13 @@ export class VoiceSelectionService {
       console.log('[Voice Selection] ✅ Initialization complete');
     } catch (error) {
       console.error('[Voice Selection] ❌ Initialization error:', error);
-      this.isInitialized = false;
-      throw error;
+      
+      // Set fallback voice to prevent hanging
+      this.voicePersonas = getFallbackVoices();
+      this.currentPersona = Object.values(this.voicePersonas)[0];
+      this.isInitialized = true; // Mark as initialized with fallback
+      
+      console.warn('[Voice Selection] ⚠️ Using fallback voice due to error:', this.currentPersona?.name);
     }
   }
 
