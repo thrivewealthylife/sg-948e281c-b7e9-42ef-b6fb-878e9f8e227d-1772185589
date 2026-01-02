@@ -596,7 +596,7 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
       const result = await runner.run(twlInnerciseCoach, [...conversationHistory]);
       conversationHistory.push(...result.newItems.map((item) => item.rawItem));
       return { output_text: result.finalOutput ?? "" };
-    } else if (twlClassifierResult.output_parsed.category === "Quick Reset") {
+    } else if (twlClassifierResult.output_parsed.category === "Quick Rest") {
       const result = await runner.run(twlQuickResetCoach, [...conversationHistory]);
       conversationHistory.push(...result.newItems.map((item) => item.rawItem));
       return { output_text: result.finalOutput ?? "" };
@@ -682,7 +682,7 @@ export async function runTwlWorkflowStream(context: {
     case "Innercise":
       selectedAgent = twlInnerciseCoach;
       break;
-    case "Quick Reset":
+    case "Quick Rest":
       selectedAgent = twlQuickResetCoach;
       break;
     case "Daily Alignment":
