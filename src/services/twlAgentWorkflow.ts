@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
 
-const TwlMeditationCoachSchema = z.object({ title: z.string(), subtitle: z.string(), sessions: z.array(z.object({ id: z.string(), icon: z.enum(["sparkle", "lightbulb", "lifesaver"]), duration: z.any(), note: z.string() })) });
-const TwlClassifierSchema = z.object({ reasoning: z.string(), category: z.enum(["Meditation", "Affirmation", "Visualization", "Innercise", "Quick Reset", "Daily Alignment", "Money Alignment", "Conversation"]) });
+const TwlClassifierSchema = z.object({ reasoning: z.string(), category: z.enum(["Meditation", "Affirmation", "Visualization", "Innercise", "Quick Rest", "Daily Alignment", "Money Alignment", "Conversation"]) });
 
 const twlQuickResetCoach = new Agent({
   name: "TWL Quick Reset Coach",
@@ -129,7 +128,6 @@ User: "I'm feeling really stuck about my career direction and can't figure out w
 TWL Meditation Coach's conversational, voice-over ready response:
 "It sounds like you're feeling a lot of uncertainty about your career path, and that's completely understandable—it's a tough place to be. If you consider your recent experiences, is there a moment that stands out as particularly energizing or draining? Sometimes, noticing how we feel in certain situations reveals clues about what matters most to us. I wonder, if you gave yourself permission to take just one small step this week—something that feels manageable—what might that look like for you?"`,
   model: "gpt-5",
-  outputType: TwlMeditationCoachSchema,
   modelSettings: {
     reasoning: {
       effort: "low",
@@ -585,7 +583,7 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
     if (twlClassifierResult.output_parsed.category === "Meditation") {
       const result = await runner.run(twlMeditationCoach, [...conversationHistory]);
       conversationHistory.push(...result.newItems.map((item) => item.rawItem));
-      return { output_text: JSON.stringify(result.finalOutput), output_parsed: result.finalOutput };
+      return { output_text: result.finalOutput ?? "" };
     } else if (twlClassifierResult.output_parsed.category === "Affirmation") {
       const result = await runner.run(twlAffirmationMentor, [...conversationHistory]);
       conversationHistory.push(...result.newItems.map((item) => item.rawItem));
