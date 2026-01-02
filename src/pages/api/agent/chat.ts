@@ -111,7 +111,7 @@ export default async function handler(
     // 6. Create placeholder for assistant message
     const assistantMsg = await agentChatService.appendMessage({
       threadId: ensuredThreadId,
-      userId: null, // null for assistant
+      userId,
       role: "assistant",
       content: "",
       metadata: { status: "streaming" },
