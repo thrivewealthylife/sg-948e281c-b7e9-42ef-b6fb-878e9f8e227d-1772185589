@@ -24,6 +24,7 @@ import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
 import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
+import { meditationLibraryService, type MeditationItem } from "@/services/contentLibraryService";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -77,12 +78,9 @@ export default function AICoachPage() {
 
   // Meditation state
   const [showMeditationPicker, setShowMeditationPicker] = useState(false);
-  const [selectedMeditation, setSelectedMeditation] = useState<{
-    id: string;
-    title: string;
-    duration: number;
-    audioUrl: string;
-  } | null>(null);
+  const [selectedMeditation, setSelectedMeditation] = useState<MeditationItem | null>(null);
+  const [availableMeditations, setAvailableMeditations] = useState<MeditationItem[]>([]);
+  const [meditationReasoning, setMeditationReasoning] = useState("Recommended meditations based on your session.");
 
   // Track selected voice name for UI
   const [currentVoiceName, setCurrentVoiceName] = useState<string>("AI Coach");
@@ -795,18 +793,27 @@ export default function AICoachPage() {
   };
 
   // Meditation handlers
-  const handleMeditationSelect = (meditation: any) => {
-    setSelectedMeditation({
-      id: meditation.id,
-      title: meditation.title,
-      duration: meditation.duration_minutes,
-      audioUrl: meditation.audio_url
-    });
+  const handleMeditationSelect = (meditation: MeditationItem) => {
+    setSelectedMeditation(meditation);
     setShowMeditationPicker(false);
   };
 
   const handleCloseMeditationPlayer = () => {
     setSelectedMeditation(null);
+  };
+
+  const handleOpenMeditationPicker = async () => {
+    setShowMeditationPicker(true);
+    // Load some default meditations if empty
+    if (availableMeditations.length === 0) {
+      try {
+        // Fetch all active meditations
+        const items = await meditationLibraryService.getAll();
+        setAvailableMeditations(items);
+      } catch (error) {
+        console.error("Failed to load meditations:", error);
+      }
+    }
   };
 
   // Accept pillar suggestion
@@ -975,7 +982,7 @@ export default function AICoachPage() {
                     )}
                     {!isLiveMode && (
                       <button
-                        onClick={() => setShowMeditationPicker(true)}
+                        onClick={handleOpenMeditationPicker}
                         className="text-xs text-white/80 hover:text-white underline"
                       >
                         Meditate
@@ -1088,6 +1095,8 @@ export default function AICoachPage() {
       {/* Meditation Picker Modal */}
       {showMeditationPicker && (
         <MeditationPicker
+          meditations={availableMeditations}
+          reasoning={meditationReasoning}
           onSelect={handleMeditationSelect}
           onClose={() => setShowMeditationPicker(false)}
         />
