@@ -5,6 +5,8 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { supabase } from "@/integrations/supabase/client";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { TwlChatRequest } from "@/types/aiCoach";
 import { agentChatService } from "@/services/agentChatService";
 import { runTwlWorkflowStream } from "@/services/twlAgentWorkflow";
@@ -74,7 +76,24 @@ export default async function handler(
     // 1. Authenticate user
     const userId = await getAuthedUserId(req);
 
-    // 2. Parse request body
+    // 2. Create authenticated Supabase client for this user
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith("Bearer ")) {
+      throw new Error("Missing authorization header");
+    }
+    const token = authHeader.substring(7);
+    
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+    const authenticatedSupabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    });
+
+    // 3. Parse request body
     const { threadId, message, metadata } = req.body as TwlChatRequest;
 
     if (!message || typeof message !== "string") {
@@ -82,45 +101,79 @@ export default async function handler(
       return res.end();
     }
 
-    // 3. Ensure thread exists (create if needed)
+    // 4. Ensure thread exists (create if needed)
     let ensuredThreadId = threadId;
     if (!ensuredThreadId) {
-      const newThread = await agentChatService.createThread({
-        userId,
-        title: null,
-        metadata: metadata || null,
-      });
+      const { data: newThread, error: threadError } = await authenticatedSupabase
+        .from("ai_coach_threads")
+        .insert({
+          user_id: userId,
+          title: null,
+          metadata: metadata || null,
+        })
+        .select()
+        .single();
+
+      if (threadError) {
+        throw new Error(`Failed to create thread: ${threadError.message}`);
+      }
       ensuredThreadId = newThread.id;
     }
 
-    // 4. Save user message
-    await agentChatService.appendMessage({
-      threadId: ensuredThreadId,
-      userId,
-      role: "user",
-      content: message,
-      metadata: metadata || null,
-    });
+    // 5. Save user message
+    const { error: userMsgError } = await authenticatedSupabase
+      .from("ai_coach_messages")
+      .insert({
+        thread_id: ensuredThreadId,
+        user_id: userId,
+        role: "user",
+        content: message,
+        metadata: metadata || null,
+      });
 
-    // 5. Load conversation history
-    const history = await agentChatService.getRecentMessages(
-      ensuredThreadId,
-      30 // Last 30 messages for context
-    );
+    if (userMsgError) {
+      throw new Error(`Failed to save user message: ${userMsgError.message}`);
+    }
 
-    // 6. Create placeholder for assistant message
-    const assistantMsg = await agentChatService.appendMessage({
-      threadId: ensuredThreadId,
-      userId,
-      role: "assistant",
-      content: "",
-      metadata: { status: "streaming" },
-    });
+    // 6. Load conversation history
+    const { data: historyData, error: historyError } = await authenticatedSupabase
+      .from("ai_coach_messages")
+      .select("*")
+      .eq("thread_id", ensuredThreadId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (historyError) {
+      throw new Error(`Failed to load history: ${historyError.message}`);
+    }
+
+    const history = (historyData || []).reverse().map(m => ({
+      ...m,
+      role: m.role as "user" | "assistant" | "system",
+      metadata: (m.metadata as Record<string, unknown>) || null,
+    }));
+
+    // 7. Create placeholder for assistant message
+    const { data: assistantMsg, error: assistantMsgError } = await authenticatedSupabase
+      .from("ai_coach_messages")
+      .insert({
+        thread_id: ensuredThreadId,
+        user_id: userId,
+        role: "assistant",
+        content: "",
+        metadata: { status: "streaming" },
+      })
+      .select()
+      .single();
+
+    if (assistantMsgError) {
+      throw new Error(`Failed to create assistant message: ${assistantMsgError.message}`);
+    }
 
     let fullText = "";
 
     try {
-      // 7. Stream from TWL multi-agent workflow
+      // 8. Stream from TWL multi-agent workflow
       const { stream, suggestionsPromise, titlePromise } = await runTwlWorkflowStream({
         userId,
         threadId: ensuredThreadId,
@@ -129,13 +182,13 @@ export default async function handler(
         metadata,
       });
 
-      // 8. Stream chunks to client
+      // 9. Stream chunks to client
       for await (const chunk of stream) {
         fullText += chunk;
         res.write(chunk);
       }
 
-      // 9. Finalize suggestions and title in parallel
+      // 10. Finalize suggestions and title in parallel
       const [suggestionsResult, titleResult] = await Promise.allSettled([
         suggestionsPromise,
         titlePromise,
@@ -146,40 +199,44 @@ export default async function handler(
           ? suggestionsResult.value
           : fallbackSuggestions(message);
 
-      // 10. Update thread title if this is a new thread
+      // 11. Update thread title if this is a new thread
       if (titleResult.status === "fulfilled" && titleResult.value) {
-        await agentChatService.updateThreadTitle({
-          threadId: ensuredThreadId,
-          userId,
-          title: titleResult.value,
-        });
+        await authenticatedSupabase
+          .from("ai_coach_threads")
+          .update({ title: titleResult.value })
+          .eq("id", ensuredThreadId)
+          .eq("user_id", userId);
       }
 
-      // 11. Persist final assistant message with suggestions
-      await agentChatService.updateMessage({
-        messageId: assistantMsg.id,
-        userId,
-        content: fullText || "I apologize, but I couldn't generate a response.",
-        metadata: {
-          status: "done",
-          suggestions: finalSuggestions,
-        },
-      });
+      // 12. Persist final assistant message with suggestions
+      await authenticatedSupabase
+        .from("ai_coach_messages")
+        .update({
+          content: fullText || "I apologize, but I couldn't generate a response.",
+          metadata: {
+            status: "done",
+            suggestions: finalSuggestions,
+          },
+        })
+        .eq("id", assistantMsg.id)
+        .eq("user_id", userId);
 
       res.end();
     } catch (streamError: any) {
       console.error("Streaming error:", streamError);
 
       // Persist error state
-      await agentChatService.updateMessage({
-        messageId: assistantMsg.id,
-        userId,
-        content: fullText || "I apologize, but something went wrong while generating my response.",
-        metadata: {
-          status: "error",
-          error: String(streamError?.message || streamError),
-        },
-      });
+      await authenticatedSupabase
+        .from("ai_coach_messages")
+        .update({
+          content: fullText || "I apologize, but something went wrong while generating my response.",
+          metadata: {
+            status: "error",
+            error: String(streamError?.message || streamError),
+          },
+        })
+        .eq("id", assistantMsg.id)
+        .eq("user_id", userId);
 
       res.end();
     }
