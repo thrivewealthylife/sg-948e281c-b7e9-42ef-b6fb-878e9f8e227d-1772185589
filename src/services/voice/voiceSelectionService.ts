@@ -446,3 +446,9 @@ export async function getVoiceSelectionService(
 
 // Export singleton for backward compatibility
 export const voiceSelectionService = new VoiceSelectionService(undefined, 'en', 'female');
+
+// 🎯 FIX: Ensure singleton is initialized on first import
+voiceSelectionService.waitForInit().catch(error => {
+  console.error('[Voice Selection] ❌ Singleton initialization failed:', error);
+  // Don't throw - allow fallback behavior
+});
