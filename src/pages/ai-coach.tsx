@@ -5,7 +5,7 @@ import { MessageList, ChatMessage as UIMessage } from "@/components/chat/Message
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
@@ -20,6 +20,10 @@ import { micPermissionService } from "@/services/voice/micPermissionService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
+import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
+import { MeditationPicker } from "@/components/chat/MeditationPicker";
+import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
+import { Badge } from "@/components/ui/badge";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -70,6 +74,15 @@ export default function AICoachPage() {
   const [currentContext, setCurrentContext] = useState<string>("general");
   const [currentGender, setCurrentGender] = useState<"male" | "female">("female");
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
+
+  // Meditation state
+  const [showMeditationPicker, setShowMeditationPicker] = useState(false);
+  const [selectedMeditation, setSelectedMeditation] = useState<{
+    id: string;
+    title: string;
+    duration: number;
+    audioUrl: string;
+  } | null>(null);
 
   // Track selected voice name for UI
   const [currentVoiceName, setCurrentVoiceName] = useState<string>("AI Coach");
@@ -781,6 +794,21 @@ export default function AICoachPage() {
     router.push("/today");
   };
 
+  // Meditation handlers
+  const handleMeditationSelect = (meditation: any) => {
+    setSelectedMeditation({
+      id: meditation.id,
+      title: meditation.title,
+      duration: meditation.duration_minutes,
+      audioUrl: meditation.audio_url
+    });
+    setShowMeditationPicker(false);
+  };
+
+  const handleCloseMeditationPlayer = () => {
+    setSelectedMeditation(null);
+  };
+
   // Accept pillar suggestion
   const acceptPillarSuggestion = () => {
     if (suggestedPillar && orchestratorRef.current) {
@@ -889,6 +917,77 @@ export default function AICoachPage() {
       )}
 
       <div className="flex-1 overflow-hidden relative">
+        {/* Voice Status Bar */}
+        <AnimatePresence>
+          {(voiceStatus !== "idle" || currentEmotion || currentLanguage !== "en" || isLiveMode) && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/60 to-transparent backdrop-blur-sm"
+            >
+              <div className="max-w-4xl mx-auto px-4 py-3">
+                <div className="flex items-center justify-between">
+                  {/* Left: Voice Status */}
+                  <div className="flex items-center gap-3">
+                    {voiceStatus === "listening" && (
+                      <>
+                        <VoiceVisualizer active={true} bars={12} height={20} />
+                        <span className="text-sm font-medium text-white">Listening...</span>
+                      </>
+                    )}
+                    {voiceStatus === "thinking" && (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
+                        <span className="text-sm font-medium text-white">Thinking...</span>
+                      </>
+                    )}
+                    {voiceStatus === "speaking" && (
+                      <>
+                        <VoiceVisualizer active={true} bars={12} height={20} />
+                        <span className="text-sm font-medium text-white">Speaking...</span>
+                      </>
+                    )}
+                    {isLiveMode && voiceStatus === "idle" && (
+                      <span className="text-sm font-medium text-green-400">🔴 Live Mode Active</span>
+                    )}
+                  </div>
+
+                  {/* Right: Badges and Actions */}
+                  <div className="flex items-center gap-2">
+                    {currentEmotion && (
+                      <Badge variant="secondary" className="bg-pink-500/20 text-pink-200 border-pink-400/30">
+                        <Heart className="h-3 w-3 mr-1" />
+                        {currentEmotion.emotion}
+                      </Badge>
+                    )}
+                    {currentLanguage && currentLanguage !== "en" && (
+                      <Badge variant="secondary" className="bg-blue-500/20 text-blue-200 border-blue-400/30">
+                        <Globe className="h-3 w-3 mr-1" />
+                        {currentLanguage.toUpperCase()}
+                      </Badge>
+                    )}
+                    {currentContext !== "general" && (
+                      <Badge variant="secondary" className="bg-purple-500/20 text-purple-200 border-purple-400/30">
+                        <Brain className="h-3 w-3 mr-1" />
+                        {currentContext}
+                      </Badge>
+                    )}
+                    {!isLiveMode && (
+                      <button
+                        onClick={() => setShowMeditationPicker(true)}
+                        className="text-xs text-white/80 hover:text-white underline"
+                      >
+                        Meditate
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="h-full max-w-4xl mx-auto flex flex-col">
           <MessageList messages={displayMessages} isLoading={isLoading} />
 
@@ -985,6 +1084,22 @@ export default function AICoachPage() {
         onVoiceChange={handleVoiceChange}
         tokenUsage={tokenUsage}
       />
+
+      {/* Meditation Picker Modal */}
+      {showMeditationPicker && (
+        <MeditationPicker
+          onSelect={handleMeditationSelect}
+          onClose={() => setShowMeditationPicker(false)}
+        />
+      )}
+
+      {/* Meditation Mini Player */}
+      {selectedMeditation && (
+        <MeditationMiniPlayer
+          meditation={selectedMeditation}
+          onClose={handleCloseMeditationPlayer}
+        />
+      )}
     </div>
   );
 }
