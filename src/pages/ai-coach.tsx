@@ -919,19 +919,15 @@ export default function AICoachPage() {
       </div>
 
       {/* Input Area */}
-      <div className="flex-shrink-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
-        <div className="max-w-4xl mx-auto">
-          <ChatComposer
-            input={input}
-            setInput={setInput}
-            onSend={onSend}
-            isLoading={isLoading}
-            listening={listening}
-            toggleListening={toggleListening}
-            onStartLiveCall={startLiveMode}
-            micLevel={micLevel}
-          />
-        </div>
+      <div className="border-t border-white/10 bg-black/40 backdrop-blur-md pb-safe">
+        <ChatComposer
+          onSend={handleSendMessage}
+          isStreaming={isLoading}
+          listening={listening}
+          toggleListening={toggleListening}
+          onStartLiveCall={startLiveMode}
+          micLevel={micLevel}
+        />
       </div>
 
       {/* Disclaimer Message */}
