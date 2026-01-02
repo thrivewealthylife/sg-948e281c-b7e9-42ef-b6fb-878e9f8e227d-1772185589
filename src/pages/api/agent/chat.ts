@@ -109,7 +109,7 @@ export default async function handler(
         .insert({
           user_id: userId,
           title: null,
-          metadata: metadata || null,
+          metadata: (metadata as any) || null,
         })
         .select()
         .single();
@@ -128,7 +128,7 @@ export default async function handler(
         user_id: userId,
         role: "user",
         content: message,
-        metadata: metadata || null,
+        metadata: (metadata as any) || null,
       });
 
     if (userMsgError) {
