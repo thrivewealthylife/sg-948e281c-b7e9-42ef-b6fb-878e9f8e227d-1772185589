@@ -1,15 +1,16 @@
 "use client";
 
 /**
- * AI Coach Page
- * Mindvalley-style chat interface with retractable sidebar
+ * AI Coach Page - Full Featured
+ * Combines text chat with thread management AND voice coaching
  */
 
 import { Button } from "@/components/ui/button";
-import { Menu, Loader2, Settings, Trash2, X, MessageSquare } from "lucide-react";
+import { Menu, Loader2, Settings, Trash2, X, MessageSquare, Mic } from "lucide-react";
 import { ChatWindow } from "@/components/chat/ChatWindow";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
+import { VoiceCoach } from "@/components/chat/VoiceCoach";
 import { useAiCoach } from "@/hooks/useAiCoach";
 import SEO from "@/components/SEO";
 import { useRouter } from "next/router";
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AICoachPage() {
   const router = useRouter();
@@ -47,6 +49,7 @@ export default function AICoachPage() {
   } = useAiCoach();
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [activeMode, setActiveMode] = useState<"chat" | "voice">("chat");
 
   const handleSuggestionClick = (suggestion: string) => {
     sendMessage(suggestion);
@@ -116,8 +119,8 @@ export default function AICoachPage() {
                 <Settings className="h-5 w-5" />
               </Button>
 
-              {/* Delete Current Thread */}
-              {currentThread && (
+              {/* Delete Current Thread (only in chat mode) */}
+              {currentThread && activeMode === "chat" && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -144,8 +147,8 @@ export default function AICoachPage() {
 
           {/* Main Content Area */}
           <div className="flex-1 flex overflow-hidden relative">
-            {/* Sidebar Panel - controlled by isSidebarOpen */}
-            {isSidebarOpen && (
+            {/* Sidebar Panel - controlled by isSidebarOpen (only in chat mode) */}
+            {isSidebarOpen && activeMode === "chat" && (
               <div className="absolute inset-y-0 left-0 z-50 w-80 bg-background border-r shadow-xl md:relative md:shadow-none md:block">
                 <ThreadSidebar
                   threads={threads}
@@ -159,32 +162,55 @@ export default function AICoachPage() {
               </div>
             )}
 
-            {/* Overlay backdrop (Mobile only) */}
-            {isSidebarOpen && (
+            {/* Overlay backdrop (Mobile only, chat mode) */}
+            {isSidebarOpen && activeMode === "chat" && (
               <div
                 className="absolute inset-0 bg-black/50 z-40 md:hidden"
                 onClick={closeSidebar}
               />
             )}
 
-            {/* Chat Area */}
+            {/* Main Content - Tabs for Chat vs Voice */}
             <div className="flex-1 flex flex-col overflow-hidden">
-              {/* Error Display */}
-              {error && (
-                <div className="bg-destructive/10 text-destructive px-4 py-3 text-sm border-b">
-                  {error}
-                </div>
-              )}
+              <Tabs value={activeMode} onValueChange={(v) => setActiveMode(v as "chat" | "voice")} className="flex-1 flex flex-col overflow-hidden">
+                <TabsList className="w-full justify-start rounded-none border-b bg-background px-4">
+                  <TabsTrigger value="chat" className="gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    Chat
+                  </TabsTrigger>
+                  <TabsTrigger value="voice" className="gap-2">
+                    <Mic className="h-4 w-4" />
+                    Voice
+                  </TabsTrigger>
+                </TabsList>
 
-              {/* Messages */}
-              <ChatWindow
-                messages={messages}
-                isStreaming={isStreaming}
-                onSuggestionClick={handleSuggestionClick}
-              />
+                {/* Chat Mode */}
+                <TabsContent value="chat" className="flex-1 flex flex-col overflow-hidden mt-0 data-[state=inactive]:hidden">
+                  {/* Error Display */}
+                  {error && (
+                    <div className="bg-destructive/10 text-destructive px-4 py-3 text-sm border-b">
+                      {error}
+                    </div>
+                  )}
 
-              {/* Composer */}
-              <ChatComposer onSend={sendMessage} isStreaming={isStreaming} />
+                  {/* Messages */}
+                  <ChatWindow
+                    messages={messages}
+                    isStreaming={isStreaming}
+                    onSuggestionClick={handleSuggestionClick}
+                  />
+
+                  {/* Composer */}
+                  <ChatComposer onSend={sendMessage} isStreaming={isStreaming} />
+                </TabsContent>
+
+                {/* Voice Mode */}
+                <TabsContent value="voice" className="flex-1 overflow-y-auto mt-0 data-[state=inactive]:hidden">
+                  <div className="container mx-auto py-8 px-4 max-w-4xl">
+                    <VoiceCoach />
+                  </div>
+                </TabsContent>
+              </Tabs>
             </div>
           </div>
         </div>
