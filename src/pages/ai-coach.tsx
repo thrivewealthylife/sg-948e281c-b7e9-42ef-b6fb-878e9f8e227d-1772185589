@@ -980,7 +980,7 @@ export default function AICoachPage() {
                         {currentContext}
                       </Badge>
                     )}
-                    {!isLiveMode && (
+                    {!isLiveMode && voiceStatus !== "thinking" && voiceStatus !== "speaking" && (
                       <button
                         onClick={handleOpenMeditationPicker}
                         className="text-xs text-white/80 hover:text-white underline"
