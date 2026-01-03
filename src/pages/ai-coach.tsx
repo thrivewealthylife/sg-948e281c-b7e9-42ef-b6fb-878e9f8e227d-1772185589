@@ -25,6 +25,7 @@ import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
 import { meditationLibraryService, type MeditationItem } from "@/services/contentLibraryService";
+import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -67,6 +68,13 @@ export default function AICoachPage() {
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
   const [isOrchestratorReady, setIsOrchestratorReady] = useState(false);
+
+  // Thread management state
+  const [threads, setThreads] = useState<{
+    today: Array<{ id: string; title: string; created_at: string }>;
+    past: Array<{ id: string; title: string; created_at: string }>;
+  }>({ today: [], past: [] });
+  const [currentThreadId, setCurrentThreadId] = useState<string | null>(null);
 
   // Advanced voice feature states
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
@@ -152,7 +160,6 @@ export default function AICoachPage() {
     if (!user) return;
 
     try {
-      // Use new thread-based history
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return;
 
@@ -165,24 +172,154 @@ export default function AICoachPage() {
       if (!response.ok) throw new Error("Failed to load threads");
 
       const threadsData = await response.json();
-      const allThreads = [...(threadsData.today || []), ...(threadsData.past || [])];
-
-      // Convert threads to session format
-      const sessions = allThreads.map(thread => ({
-        id: thread.id,
-        date: new Date(thread.created_at).toLocaleDateString(),
-        preview: thread.title || "Untitled conversation",
-        messageCount: 1
-      }));
-
-      setConversationSessions(sessions);
+      setThreads({
+        today: threadsData.today || [],
+        past: threadsData.past || []
+      });
     } catch (error) {
       console.error("Failed to load conversation history:", error);
+      toast({
+        title: "Failed to load history",
+        description: "Could not load conversation history. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
   const handleHistoryOpen = () => {
     setHistoryOpen(true);
+  };
+
+  const handleSelectThread = async (threadId: string) => {
+    console.log("[AI Coach] Loading thread:", threadId);
+    setCurrentThreadId(threadId);
+    setHistoryOpen(false);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+
+      const response = await fetch(`/api/agent/thread/${threadId}`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      if (!response.ok) throw new Error("Failed to load thread");
+
+      const threadData = await response.json();
+      
+      // Convert thread messages to chat format
+      const threadMessages: AICoachMessage[] = threadData.messages.map((msg: any) => ({
+        role: msg.role === "user" ? "user" : "assistant",
+        content: msg.content,
+        timestamp: msg.created_at
+      }));
+
+      setMessages(threadMessages);
+      
+      toast({
+        title: "Thread loaded",
+        description: threadData.title || "Previous conversation",
+        duration: 2000
+      });
+    } catch (error) {
+      console.error("[AI Coach] Failed to load thread:", error);
+      toast({
+        title: "Failed to load thread",
+        description: "Could not load the conversation. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDeleteThread = async (threadId: string) => {
+    console.log("[AI Coach] Deleting thread:", threadId);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+
+      const response = await fetch(`/api/agent/thread/${threadId}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      if (!response.ok) throw new Error("Failed to delete thread");
+
+      // Remove from local state
+      setThreads(prev => ({
+        today: prev.today.filter(t => t.id !== threadId),
+        past: prev.past.filter(t => t.id !== threadId)
+      }));
+
+      // If we deleted the current thread, clear messages
+      if (threadId === currentThreadId) {
+        handleClearThread();
+        setCurrentThreadId(null);
+      }
+
+      toast({
+        title: "Thread deleted",
+        description: "Conversation deleted successfully",
+        duration: 2000
+      });
+    } catch (error) {
+      console.error("[AI Coach] Failed to delete thread:", error);
+      toast({
+        title: "Failed to delete",
+        description: "Could not delete the conversation. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleRenameThread = async (threadId: string, newTitle: string) => {
+    console.log("[AI Coach] Renaming thread:", threadId, newTitle);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+
+      const response = await fetch(`/api/agent/thread/${threadId}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ title: newTitle })
+      });
+
+      if (!response.ok) throw new Error("Failed to rename thread");
+
+      // Update local state
+      setThreads(prev => ({
+        today: prev.today.map(t => t.id === threadId ? { ...t, title: newTitle } : t),
+        past: prev.past.map(t => t.id === threadId ? { ...t, title: newTitle } : t)
+      }));
+
+      toast({
+        title: "Thread renamed",
+        description: newTitle,
+        duration: 2000
+      });
+    } catch (error) {
+      console.error("[AI Coach] Failed to rename thread:", error);
+      toast({
+        title: "Failed to rename",
+        description: "Could not rename the conversation. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleNewThread = () => {
+    console.log("[AI Coach] Starting new thread");
+    setCurrentThreadId(null);
+    handleClearThread();
+    setHistoryOpen(false);
   };
 
   const handleSendMessage = useCallback(
