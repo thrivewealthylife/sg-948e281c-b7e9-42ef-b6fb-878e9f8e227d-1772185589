@@ -48,13 +48,20 @@ export async function createThread(
 export async function getThreadsForUser(
   userId: string
 ): Promise<TwlThreadListResponse> {
+  console.log("[agentChatService] Fetching threads for user:", userId);
+  
   const { data, error } = await supabase
     .from("ai_coach_threads")
     .select("*")
     .eq("user_id", userId)
     .order("updated_at", { ascending: false });
 
-  if (error) throw new Error(`Failed to fetch threads: ${error.message}`);
+  if (error) {
+    console.error("[agentChatService] Error fetching threads:", error);
+    throw new Error(`Failed to fetch threads: ${error.message}`);
+  }
+
+  console.log("[agentChatService] Raw threads data:", data);
 
   const threads = (data || []).map(t => ({
     ...t,
@@ -74,6 +81,11 @@ export async function getThreadsForUser(
     } else {
       past.push(thread);
     }
+  });
+
+  console.log("[agentChatService] Grouped threads:", {
+    todayCount: today.length,
+    pastCount: past.length
   });
 
   return { today, past };

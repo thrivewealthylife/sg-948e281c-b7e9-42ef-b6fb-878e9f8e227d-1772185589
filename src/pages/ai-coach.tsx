@@ -25,6 +25,7 @@ import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
 import { meditationLibraryService, type MeditationItem } from "@/services/contentLibraryService";
+import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -151,32 +152,54 @@ export default function AICoachPage() {
   // Load conversation history when history drawer opens
   useEffect(() => {
     if (isHistoryOpen && user) {
+      console.log("[AI Coach] History drawer opened, loading threads...");
       loadConversationHistory();
     }
   }, [isHistoryOpen, user]);
 
   const loadConversationHistory = async () => {
-    if (!user) return;
+    if (!user) {
+      console.log("[AI Coach] Cannot load history - no user");
+      return;
+    }
 
+    console.log("[AI Coach] Loading conversation history for user:", user.id);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return;
+      if (!session?.access_token) {
+        console.log("[AI Coach] No session token available");
+        return;
+      }
 
+      console.log("[AI Coach] Fetching from /api/agent/threads...");
       const response = await fetch("/api/agent/threads", {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
       });
 
-      if (!response.ok) throw new Error("Failed to load threads");
+      console.log("[AI Coach] Threads API response status:", response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("[AI Coach] Threads API error:", errorText);
+        throw new Error("Failed to load threads");
+      }
 
       const threadsData = await response.json();
+      console.log("[AI Coach] Received threads data:", threadsData);
+
       setThreads({
         today: threadsData.today || [],
         past: threadsData.past || []
       });
+
+      console.log("[AI Coach] Thread state updated:", {
+        todayCount: threadsData.today?.length || 0,
+        pastCount: threadsData.past?.length || 0
+      });
     } catch (error) {
-      console.error("Failed to load conversation history:", error);
+      console.error("[AI Coach] Failed to load conversation history:", error);
       toast({
         title: "Failed to load history",
         description: "Could not load conversation history. Please try again.",

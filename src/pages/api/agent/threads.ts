@@ -41,7 +41,14 @@ export default async function handler(
 
   try {
     const userId = await getAuthedUserId(req);
+    console.log("[Threads API] Fetching threads for user:", userId);
+    
     const threads = await agentChatService.getThreadsForUser(userId);
+    
+    console.log("[Threads API] Found threads:", {
+      todayCount: threads.today.length,
+      pastCount: threads.past.length
+    });
     
     return res.status(200).json(threads);
   } catch (error: any) {
