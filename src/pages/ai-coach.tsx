@@ -25,7 +25,6 @@ import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
 import { meditationLibraryService, type MeditationItem } from "@/services/contentLibraryService";
-import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {

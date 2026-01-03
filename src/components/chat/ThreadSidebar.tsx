@@ -25,11 +25,22 @@ import {
 import { ChevronLeft, PenSquare, MoreVertical, Trash2, Edit } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TwlAiThread, TwlThreadListResponse } from "@/types/aiCoach";
+import { Plus, MessageSquare, Pencil, Trash2, Check, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+
+interface Thread {
+  id: string;
+  title: string;
+  created_at: string;
+}
 
 interface ThreadSidebarProps {
-  threads: TwlThreadListResponse;
+  threads: {
+    today: Thread[];
+    past: Thread[];
+  };
   currentThreadId: string | null;
-  onClose: () => void;
   onSelectThread: (threadId: string) => void;
   onNewThread: () => void;
   onDeleteThread: (threadId: string) => void;
@@ -39,193 +50,204 @@ interface ThreadSidebarProps {
 export function ThreadSidebar({
   threads,
   currentThreadId,
-  onClose,
   onSelectThread,
   onNewThread,
   onDeleteThread,
   onRenameThread,
 }: ThreadSidebarProps) {
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [threadToDelete, setThreadToDelete] = useState<string | null>(null);
+  const [editingThreadId, setEditingThreadId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+  const [deleteThreadId, setDeleteThreadId] = useState<string | null>(null);
+
+  const handleStartEdit = (thread: Thread) => {
+    setEditingThreadId(thread.id);
+    setEditingTitle(thread.title);
+  };
+
+  const handleSaveEdit = () => {
+    if (editingThreadId && editingTitle.trim()) {
+      onRenameThread(editingThreadId, editingTitle.trim());
+      setEditingThreadId(null);
+      setEditingTitle("");
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingThreadId(null);
+    setEditingTitle("");
+  };
 
   const handleDeleteClick = (threadId: string) => {
-    setThreadToDelete(threadId);
-    setDeleteDialogOpen(true);
+    setDeleteThreadId(threadId);
   };
 
-  const handleDeleteConfirm = () => {
-    if (threadToDelete) {
-      onDeleteThread(threadToDelete);
-      setThreadToDelete(null);
+  const handleConfirmDelete = () => {
+    if (deleteThreadId) {
+      onDeleteThread(deleteThreadId);
+      setDeleteThreadId(null);
     }
-    setDeleteDialogOpen(false);
   };
 
-  const handleRenameClick = (thread: TwlAiThread) => {
-    const newTitle = window.prompt(
-      "Rename conversation:",
-      thread.title || "Untitled"
+  const renderThread = (thread: Thread) => {
+    const isActive = thread.id === currentThreadId;
+    const isEditing = thread.id === editingThreadId;
+
+    return (
+      <div
+        key={thread.id}
+        className={cn(
+          "group relative flex items-center gap-2 p-3 rounded-lg transition-colors",
+          isActive
+            ? "bg-brand-primary/10 border border-brand-primary/20"
+            : "hover:bg-accent border border-transparent"
+        )}
+      >
+        {isEditing ? (
+          <div className="flex-1 flex items-center gap-2">
+            <Input
+              value={editingTitle}
+              onChange={(e) => setEditingTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSaveEdit();
+                if (e.key === "Escape") handleCancelEdit();
+              }}
+              className="h-8 text-sm"
+              autoFocus
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={handleSaveEdit}
+              className="h-8 w-8 p-0"
+            >
+              <Check className="h-4 w-4 text-green-600" />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={handleCancelEdit}
+              className="h-8 w-8 p-0"
+            >
+              <X className="h-4 w-4 text-red-600" />
+            </Button>
+          </div>
+        ) : (
+          <>
+            <button
+              onClick={() => onSelectThread(thread.id)}
+              className="flex-1 flex items-start gap-2 text-left min-w-0"
+            >
+              <MessageSquare className="h-4 w-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{thread.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {new Date(thread.created_at).toLocaleDateString()}
+                </p>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleStartEdit(thread)}
+                className="h-7 w-7 p-0"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleDeleteClick(thread.id)}
+                className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
     );
-    if (newTitle && newTitle.trim()) {
-      onRenameThread(thread.id, newTitle.trim());
-    }
   };
 
   return (
     <>
-      <div className="flex flex-col h-full bg-background border-r">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            className="shrink-0"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-        </div>
-
-        {/* New Chat Button */}
+      <div className="flex flex-col h-full">
         <div className="p-4 border-b">
-          <Button
-            onClick={onNewThread}
-            variant="outline"
-            className="w-full justify-start gap-2"
-          >
-            <PenSquare className="h-4 w-4" />
-            Start a new chat
+          <Button onClick={onNewThread} className="w-full" size="sm">
+            <Plus className="h-4 w-4 mr-2" />
+            New Chat
           </Button>
         </div>
 
-        {/* Thread Lists */}
-        <ScrollArea className="flex-1">
-          <div className="p-4 space-y-6">
-            {/* Today Section */}
+        <ScrollArea className="flex-1 px-4">
+          <div className="space-y-6 py-4">
             {threads.today.length > 0 && (
               <div>
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase mb-3">
-                  Today
-                </h3>
-                <div className="space-y-1">
-                  {threads.today.map((thread) => (
-                    <ThreadItem
-                      key={thread.id}
-                      thread={thread}
-                      isActive={thread.id === currentThreadId}
-                      onSelect={() => onSelectThread(thread.id)}
-                      onDelete={() => handleDeleteClick(thread.id)}
-                      onRename={() => handleRenameClick(thread)}
-                    />
-                  ))}
+                <div className="flex items-center gap-2 mb-3">
+                  <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Today
+                  </h3>
+                  <Badge variant="secondary" className="h-5 text-xs">
+                    {threads.today.length}
+                  </Badge>
+                </div>
+                <div className="space-y-2">
+                  {threads.today.map(renderThread)}
                 </div>
               </div>
             )}
 
-            {/* Past Section */}
             {threads.past.length > 0 && (
               <div>
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase mb-3">
-                  Past
-                </h3>
-                <div className="space-y-1">
-                  {threads.past.map((thread) => (
-                    <ThreadItem
-                      key={thread.id}
-                      thread={thread}
-                      isActive={thread.id === currentThreadId}
-                      onSelect={() => onSelectThread(thread.id)}
-                      onDelete={() => handleDeleteClick(thread.id)}
-                      onRename={() => handleRenameClick(thread)}
-                    />
-                  ))}
+                <div className="flex items-center gap-2 mb-3">
+                  <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Previous
+                  </h3>
+                  <Badge variant="secondary" className="h-5 text-xs">
+                    {threads.past.length}
+                  </Badge>
+                </div>
+                <div className="space-y-2">
+                  {threads.past.map(renderThread)}
                 </div>
               </div>
             )}
 
-            {/* Empty State */}
             {threads.today.length === 0 && threads.past.length === 0 && (
-              <div className="text-center py-8 text-muted-foreground text-sm">
-                No conversations yet.
-                <br />
-                Start a new chat to begin!
+              <div className="text-center py-8">
+                <MessageSquare className="h-12 w-12 mx-auto mb-3 text-muted-foreground/30" />
+                <p className="text-sm text-muted-foreground">
+                  No chat history yet
+                </p>
+                <p className="text-xs text-muted-foreground/60 mt-1">
+                  Start a conversation to see it here
+                </p>
               </div>
             )}
           </div>
         </ScrollArea>
       </div>
 
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      <AlertDialog open={!!deleteThreadId} onOpenChange={() => setDeleteThreadId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
+            <AlertDialogTitle>Delete Chat?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this conversation and all its messages.
-              This action cannot be undone.
+              This will permanently delete this conversation. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-interface ThreadItemProps {
-  thread: TwlAiThread;
-  isActive: boolean;
-  onSelect: () => void;
-  onDelete: () => void;
-  onRename: () => void;
-}
-
-function ThreadItem({
-  thread,
-  isActive,
-  onSelect,
-  onDelete,
-  onRename,
-}: ThreadItemProps) {
-  return (
-    <div
-      className={cn(
-        "group flex items-center gap-2 p-3 rounded-lg hover:bg-muted cursor-pointer transition-colors",
-        isActive && "bg-muted"
-      )}
-    >
-      <div className="flex-1 min-w-0" onClick={onSelect}>
-        <p className="text-sm truncate">
-          {thread.title || "Untitled conversation"}
-        </p>
-      </div>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={onRename}>
-            <Edit className="h-4 w-4 mr-2" />
-            Rename
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={onDelete} className="text-destructive">
-            <Trash2 className="h-4 w-4 mr-2" />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
   );
 }
