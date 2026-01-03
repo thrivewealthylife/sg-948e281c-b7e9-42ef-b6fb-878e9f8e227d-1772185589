@@ -6,12 +6,17 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { 
+  Plus, 
+  MessageSquare, 
+  Pencil, 
+  Trash2, 
+  Check, 
+  X
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,12 +27,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ChevronLeft, PenSquare, MoreVertical, Trash2, Edit } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { TwlAiThread, TwlThreadListResponse } from "@/types/aiCoach";
-import { Plus, MessageSquare, Pencil, Trash2, Check, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 
 interface Thread {
   id: string;
