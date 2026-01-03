@@ -1183,37 +1183,15 @@ export default function AICoachPage() {
 
       {/* Chat History Drawer */}
       <Sheet open={isHistoryOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent className="w-full sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>Chat History</SheetTitle>
-            <SheetDescription>
-              Your recent conversations with the AI coach
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-6 space-y-2">
-            {conversationSessions.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                No conversation history yet. Start chatting to see your history here.
-              </p>
-            ) : (
-              conversationSessions.map((session) => (
-                <button
-                  key={session.id}
-                  className="w-full text-left p-3 rounded-lg border hover:bg-accent transition-colors"
-                >
-                  <div className="flex justify-between items-start mb-1">
-                    <span className="text-sm font-medium">{session.date}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {session.messageCount} {session.messageCount === 1 ? "message" : "messages"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2">
-                    {session.preview}
-                  </p>
-                </button>
-              ))
-            )}
-          </div>
+        <SheetContent className="w-full sm:max-w-md p-0">
+          <ThreadSidebar
+            threads={threads}
+            currentThreadId={currentThreadId}
+            onSelectThread={handleSelectThread}
+            onNewThread={handleNewThread}
+            onDeleteThread={handleDeleteThread}
+            onRenameThread={handleRenameThread}
+          />
         </SheetContent>
       </Sheet>
 
