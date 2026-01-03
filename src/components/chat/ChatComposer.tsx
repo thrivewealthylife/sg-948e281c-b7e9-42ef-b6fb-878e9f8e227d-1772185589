@@ -60,9 +60,9 @@ export function ChatComposer({
 
   return (
     <div className="border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="max-w-3xl mx-auto px-6 py-4">
+      <div className="max-w-3xl mx-auto px-4 py-4">
         <form onSubmit={handleSubmit} className="flex items-end gap-2">
-          <div className="relative flex items-center bg-card border border-border rounded-2xl shadow-sm">
+          <div className="relative flex items-center bg-card border border-border rounded-2xl shadow-sm w-full max-w-2xl mx-auto">
             {/* Text input - Full width */}
             <Textarea
               value={input}
@@ -72,7 +72,7 @@ export function ChatComposer({
               disabled={disabled || isStreaming}
               rows={1}
               className={cn(
-                "min-h-[56px] resize-none border-0 bg-transparent px-6 py-4 pr-28",
+                "min-h-[56px] resize-none border-0 bg-transparent px-4 py-4 pr-24",
                 "focus-visible:ring-0 focus-visible:ring-offset-0",
                 "placeholder:text-muted-foreground/60"
               )}
