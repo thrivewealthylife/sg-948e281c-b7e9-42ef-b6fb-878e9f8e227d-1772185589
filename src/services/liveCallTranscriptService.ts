@@ -1,5 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Database, Json } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/supabase/types";
+
+// Define Json type locally if not available in types
+type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 type LiveCallTranscript = Database["public"]["Tables"]["live_call_transcripts"]["Row"];
 type LiveCallTranscriptInsert = Database["public"]["Tables"]["live_call_transcripts"]["Insert"];

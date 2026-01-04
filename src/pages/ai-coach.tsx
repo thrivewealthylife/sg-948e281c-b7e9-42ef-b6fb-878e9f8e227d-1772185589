@@ -22,8 +22,17 @@ import { VoiceCoach } from "@/components/chat/VoiceCoach";
 import { FullscreenWaveAnimation } from "@/components/chat/FullscreenWaveAnimation";
 import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
 import { TranscriptHistoryPanel } from "@/components/chat/TranscriptHistoryPanel";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { VoicePersonaSelector } from "@/components/settings/VoicePersonaSelector";
+import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/contexts/I18nContext";
+import { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
+import { tokenLimitService } from "@/services/tokenLimitService";
+import { StreamAdapter } from "@/lib/stream-adapter";
+import { voiceEventBus } from "@/services/voiceEventBus";
+import { micPermissionService } from "@/services/voice/micPermissionService";
+import { AnimatePresence, motion } from "framer-motion";
+import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import type { SupportedLanguage } from "@/services/voice/languageDetectionService";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
