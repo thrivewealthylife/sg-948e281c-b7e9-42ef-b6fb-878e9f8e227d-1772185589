@@ -11,7 +11,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
 import { voiceChatService } from "@/services/voiceChatService";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { VoicePersonaSelector } from "@/components/settings/VoicePersonaSelector";
 import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
@@ -1094,11 +1093,6 @@ export default function AICoachPage() {
   );
 
   // Initialize voice from preferences
-  useEffect(() => {
-    if (chatPrefs.prefs.voiceId && !selectedVoiceId) {
-      setSelectedVoiceId(chatPrefs.prefs.voiceId);
-    }
-  }, [chatPrefs.prefs.voiceId, selectedVoiceId]);
 
   const handleGenderChange = (gender: "male" | "female") => {
     chatPrefs.setCoachGender(gender);
@@ -1385,14 +1379,6 @@ export default function AICoachPage() {
           />
           <ScrollArea className="h-full">
             <div className="p-4 space-y-6">
-              <div>
-                <h3 className="text-sm font-medium mb-2">Coach Voice</h3>
-                <VoicePersonaSelector
-                  value={chatPrefs.prefs.coachGender || "female"}
-                  onValueChange={handleGenderChange}
-                />
-              </div>
-
               {/* Call History */}
               {user && (
                 <div>
@@ -1414,10 +1400,6 @@ export default function AICoachPage() {
       <ChatSettingsDrawer
         isOpen={isDrawerOpen}
         onClose={() => setDrawerOpen(false)}
-        currentGender={chatPrefs.prefs.coachGender}
-        onGenderChange={chatPrefs.setCoachGender}
-        selectedVoiceId={selectedVoiceId}
-        onVoiceChange={handleVoiceChange}
         tokenUsage={tokenUsage}
       />
 
