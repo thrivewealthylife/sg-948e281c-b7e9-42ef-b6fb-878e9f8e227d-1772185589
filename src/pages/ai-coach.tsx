@@ -414,9 +414,9 @@ export default function AICoachPage() {
             .catch(err => console.error("[AI Coach] TTS error:", err));
         }
 
-        // 🆕 USE NEW AGENT CHAT SERVICE
+        // 🆕 USE NEW AGENT CHAT SERVICE WITH THREAD SUPPORT
         let accumulatedResponse = "";
-        console.log("[AI Coach] 🌊 Starting agent chat stream...");
+        console.log("[AI Coach] 🌊 Starting agent chat stream with thread:", currentThreadId || "new");
 
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.access_token) {
@@ -430,9 +430,13 @@ export default function AICoachPage() {
             Authorization: `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({
-            threadId: null, // Will auto-create thread
+            threadId: currentThreadId, // Pass current thread or null to create new
             message,
-            metadata: { source: "web_ui", userName: profile.full_name || undefined },
+            metadata: { 
+              source: isVoiceActive ? "voice_chat" : "web_ui",
+              userName: profile.full_name || undefined,
+              voiceMode: isLiveMode ? "live" : (listening ? "voice-to-text" : undefined)
+            },
           }),
           signal: abortController.signal,
         });
@@ -454,6 +458,26 @@ export default function AICoachPage() {
           if (done) break;
 
           const chunk = decoder.decode(value, { stream: true });
+          
+          // Check if this is a thread metadata chunk (JSON)
+          if (chunk.startsWith('{"threadId":')) {
+            try {
+              const metadata = JSON.parse(chunk);
+              if (metadata.threadId && !currentThreadId) {
+                console.log("[AI Coach] 🆕 New thread created:", metadata.threadId);
+                setCurrentThreadId(metadata.threadId);
+                
+                // Reload thread list to show new thread
+                if (user) {
+                  loadConversationHistory();
+                }
+              }
+              continue; // Skip metadata chunks from accumulation
+            } catch (e) {
+              // Not JSON, treat as regular text
+            }
+          }
+          
           accumulatedResponse += chunk;
 
           // Update UI
@@ -539,7 +563,7 @@ export default function AICoachPage() {
         }
       }
     },
-    [messages, user, profile, language, router, chatPrefs.prefs.coachGender, isLiveMode, listening]
+    [messages, user, profile, language, router, chatPrefs.prefs.coachGender, isLiveMode, listening, currentThreadId]
   );
 
   // Create orchestrator ONCE on mount (depend only on user ID)
@@ -655,29 +679,17 @@ export default function AICoachPage() {
           setListening(false);
           setVoiceStatus("idle");
         } else if (mode === "full-conversation") {
-          // Live Mode - display as user message in chat
-          console.log("[AI Coach] 📝 Live Mode transcription:", text);
-          const userMessage: AICoachMessage = {
-            role: "user",
-            content: text,
-            timestamp: new Date().toISOString(),
-          };
-          setMessages((prev) => [...prev, userMessage]);
-          setVoiceStatus("thinking");
+          // Live Mode - send directly to chat API (will be saved to thread)
+          console.log("[AI Coach] 📝 Live Mode transcription - sending to thread:", text);
+          handleSendMessage(text);
         }
     };
 
     const handleAICompleted = ({ fullText }: { fullText: string }) => {
-        // Only auto-display in Live Mode
+        // In Live Mode, AI responses are already handled by handleSendMessage
+        // This event is redundant but kept for potential future use
         if (isLiveMode) {
-          console.log("[AI Coach] 🤖 Live Mode AI response:", fullText.substring(0, 50));
-          const assistantMessage: AICoachMessage = {
-            role: "assistant",
-            content: fullText,
-            timestamp: new Date().toISOString(),
-          };
-          setMessages((prev) => [...prev, assistantMessage]);
-          setVoiceStatus("speaking");
+          console.log("[AI Coach] 🤖 Live Mode AI response complete:", fullText.substring(0, 50));
         }
     };
 
@@ -785,7 +797,7 @@ export default function AICoachPage() {
       voiceEventBus.off("pillar.switched", handlePillarSwitched);
       voiceEventBus.off("pillar.suggested", handlePillarSuggested);
     };
-  }, [user, profile, language, isLiveMode]);
+  }, [user, profile, language, isLiveMode, listening, currentThreadId]);
 
   // Toggle listening for VOICE-TO-TEXT INPUT using orchestrator in transcription-only mode
   const toggleListening = useCallback(async () => {
@@ -926,6 +938,9 @@ export default function AICoachPage() {
   const handleClearThread = async () => {
     if (!user) return;
 
+    // Clear thread ID to start fresh conversation
+    setCurrentThreadId(null);
+
     // Clear local messages (keep only assistant welcome message)
     const welcomeMessages = {
       "en": `Hi ${profile?.full_name || "there"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
@@ -944,7 +959,7 @@ export default function AICoachPage() {
     setInput("");
     setConnectionError(null);
 
-    console.log("[AI Coach] ✅ Conversation cleared - fresh start");
+    console.log("[AI Coach] ✅ Thread cleared - starting fresh conversation");
   };
 
   const handleClose = () => {
