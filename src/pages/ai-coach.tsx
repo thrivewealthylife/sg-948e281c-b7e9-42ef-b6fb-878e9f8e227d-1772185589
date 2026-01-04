@@ -27,6 +27,9 @@ import { Badge } from "@/components/ui/badge";
 import { meditationLibraryService, type MeditationItem } from "@/services/contentLibraryService";
 import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 import { Button } from "@/components/ui/button";
+import { VoiceCoach } from "@/components/chat/VoiceCoach";
+import { FullscreenWaveAnimation } from "@/components/chat/FullscreenWaveAnimation";
+import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -73,6 +76,7 @@ export default function AICoachPage() {
   // 🎯 NEW: Real-time audio visualization levels
   const [inputAudioLevel, setInputAudioLevel] = useState(0);
   const [outputAudioLevel, setOutputAudioLevel] = useState(0);
+  const [showFullscreenWave, setShowFullscreenWave] = useState(false);
 
   // Thread management state
   const [threads, setThreads] = useState<{
@@ -774,6 +778,7 @@ export default function AICoachPage() {
         setVoiceStatus("idle");
         setInputAudioLevel(0);
         setOutputAudioLevel(0);
+        setShowFullscreenWave(false);
     };
 
     // Remove old listeners to prevent duplicates
@@ -890,26 +895,32 @@ export default function AICoachPage() {
   const handleStopLiveMode = async () => {
     console.log("[AI Coach] 🛑 Stopping Live Mode...");
     
-    if (!orchestratorRef.current) {
-      console.log("[AI Coach] ⚠️ No orchestrator to stop");
-      setIsLiveMode(false);
-      setListening(false);
-      setVoiceStatus("idle");
-      return;
-    }
-
     try {
-      await orchestratorRef.current.stopConversation();
-      console.log("[AI Coach] ✅ Conversation stopped successfully");
-    } catch (error) {
-      console.error("[AI Coach] Error stopping conversation:", error);
-    } finally {
-      // Always reset UI state
+      if (orchestratorRef.current) {
+        console.log("[AI Coach] 🔄 Calling orchestrator.stopConversation()...");
+        await orchestratorRef.current.stopConversation();
+        console.log("[AI Coach] ✅ Orchestrator stopped");
+      }
+      
+      // Reset all state
       setIsLiveMode(false);
       setListening(false);
       setVoiceStatus("idle");
       setInputAudioLevel(0);
       setOutputAudioLevel(0);
+      setShowFullscreenWave(false);
+      
+      console.log("[AI Coach] ✅ Live Mode stopped successfully");
+    } catch (error) {
+      console.error("[AI Coach] ❌ Error stopping Live Mode:", error);
+      
+      // Force reset state even on error
+      setIsLiveMode(false);
+      setListening(false);
+      setVoiceStatus("idle");
+      setInputAudioLevel(0);
+      setOutputAudioLevel(0);
+      setShowFullscreenWave(false);
     }
   };
 
@@ -939,7 +950,9 @@ export default function AICoachPage() {
 
     console.log("[AI Coach] 📞 Starting Live Mode...");
     setIsLiveMode(true);
-    setConnectionError(null);
+    setListening(true);
+    setVoiceStatus("listening");
+    setShowFullscreenWave(true);
 
     // Start conversation flow
     await orchestratorRef.current.startConversation(
@@ -1413,6 +1426,14 @@ export default function AICoachPage() {
           onClose={handleCloseMeditationPlayer}
         />
       )}
+
+      {/* Fullscreen Wave Animation */}
+      <FullscreenWaveAnimation
+        isActive={showFullscreenWave}
+        onClose={handleStopLiveMode}
+        userName={profile?.full_name?.split(' ')[0]}
+        audioLevel={Math.max(inputAudioLevel, outputAudioLevel)}
+      />
     </div>
   );
 }

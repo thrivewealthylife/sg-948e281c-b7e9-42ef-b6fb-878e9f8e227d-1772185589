@@ -12,6 +12,7 @@ import { elevenLabsConversationalService } from "./elevenlabsConversationalServi
 import { voiceEventBus } from "../voiceEventBus";
 import { voiceConfigService } from "../voiceConfigService";
 import { SupportedLanguage } from "./languageDetectionService";
+import { audioCaptureService } from "./audioCaptureService";
 
 type OrchestratorMode = "idle" | "full-conversation" | "transcription-only";
 
@@ -180,8 +181,13 @@ export class VoiceCoachOrchestrator {
     const prev = this.currentState;
     
     try {
-      // End ElevenLabs conversation
-      await elevenLabsConversationalService.endConversation();
+      // Stop ElevenLabs conversation
+      if (this.currentMode === "full-conversation") {
+        await elevenLabsConversationalService.stopConversation();
+      } else {
+        // Stop legacy transcription
+        audioCaptureService.stopRecording();
+      }
       
       // Reset state
       this.currentState = "idle";

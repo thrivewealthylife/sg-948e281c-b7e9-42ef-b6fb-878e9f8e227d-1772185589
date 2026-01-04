@@ -19,6 +19,7 @@ export class ElevenLabsConversationalService {
   private conversation: Conversation | null = null;
   private isConnected = false;
   private config: ElevenLabsConversationConfig | null = null;
+  private currentStatus: "idle" | "connected" | "error" = "idle";
 
   /**
    * Initialize conversation with ElevenLabs agent
@@ -103,20 +104,33 @@ export class ElevenLabsConversationalService {
   }
 
   /**
-   * End conversation and cleanup
+   * Stop the conversation
    */
-  async endConversation(): Promise<void> {
-    if (this.conversation) {
-      try {
+  async stopConversation(): Promise<void> {
+    console.log("[ElevenLabs] 🛑 Stopping conversation...");
+
+    try {
+      if (this.conversation) {
+        // End the conversation
         await this.conversation.endSession();
-        console.log("[ElevenLabs] ✅ Conversation ended");
-      } catch (error) {
-        console.error("[ElevenLabs] ❌ Error ending conversation:", error);
+        this.conversation = null;
       }
+
+      this.isConnected = false;
+      this.currentStatus = "idle";
       
+      // Emit events
+      voiceEventBus.emit("conversation.ended");
+      voiceEventBus.emit("state.changed", { from: "listening", to: "idle" });
+      
+      console.log("[ElevenLabs] ✅ Conversation stopped");
+    } catch (error) {
+      console.error("[ElevenLabs] ❌ Error stopping conversation:", error);
+      // Force cleanup even if error
       this.conversation = null;
       this.isConnected = false;
-      voiceEventBus.emit("conversation.ended");
+      this.currentStatus = "error";
+      throw error;
     }
   }
 
