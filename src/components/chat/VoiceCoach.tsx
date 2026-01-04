@@ -311,7 +311,13 @@ export function VoiceCoach() {
           return;
         }
         setError(null);
-        await orchestratorRef.current.startConversation(user.id, null);
+        // Start recording
+        console.log('Starting conversation...');
+        await orchestratorRef.current.startConversation(
+          user.id, 
+          null, // Thread ID
+          user.email?.split('@')[0] || "Friend" // User Name
+        );
         setIsRecording(true);
         setIsVoiceMode(true);
         setStatus('listening');

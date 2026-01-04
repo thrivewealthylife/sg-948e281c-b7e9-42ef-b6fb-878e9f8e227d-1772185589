@@ -8,6 +8,7 @@ export interface VoiceProfile {
   voice_name: string;
   voice_description: string | null;
   is_active: boolean;
+  agent_id: string | null;
 }
 
 export interface TTSContextSettings {
@@ -177,6 +178,31 @@ class VoiceConfigService {
     } catch (error) {
       console.error(`[VoiceConfig] ❌ Error in getVoiceId:`, error);
       return "Atp5cNFg1Wj5gyKD7HWV"; // Always return valid voice ID (Sarah)
+    }
+  }
+
+  /**
+   * Get ElevenLabs agent ID for language + gender
+   */
+  async getAgentId(
+    language: string,
+    gender: string
+  ): Promise<string | null> {
+    try {
+      console.log(`[VoiceConfig] 🤖 Fetching agent for: ${language}:${gender}`);
+      
+      const profile = await this.getVoiceProfile(language, gender);
+      
+      if (profile?.agent_id) {
+        console.log(`[VoiceConfig] ✅ Found agent: ${profile.agent_id}`);
+        return profile.agent_id;
+      }
+
+      console.warn(`[VoiceConfig] ⚠️ No agent configured for ${language}:${gender}`);
+      return null;
+    } catch (error) {
+      console.error(`[VoiceConfig] ❌ Error in getAgentId:`, error);
+      return null;
     }
   }
 

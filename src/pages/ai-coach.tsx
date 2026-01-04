@@ -941,12 +941,19 @@ export default function AICoachPage() {
     setIsLiveMode(true);
     setConnectionError(null);
 
+    // Start conversation flow
+    await orchestratorRef.current.startConversation(
+      user!.id, 
+      null, // No thread ID initially
+      profile?.full_name?.split(' ')[0] || "Friend"
+    );
+
     try {
       console.log("[AI Coach] 📞 Calling orchestrator.startConversation()...");
       await orchestratorRef.current.startConversation(
         user!.id, 
-        currentThreadId,
-        profile?.full_name || "there"
+        null, // No thread ID initially
+        profile?.full_name?.split(' ')[0] || "Friend"
       );
       console.log("[AI Coach] 📞 Conversation started, setting UI state...");
       setListening(true);

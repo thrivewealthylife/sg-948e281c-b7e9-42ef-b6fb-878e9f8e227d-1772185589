@@ -22,8 +22,9 @@ export class VoiceCoachOrchestrator {
   private currentThreadId: string | null = null;
   private userName: string = "";
   private currentLanguage: SupportedLanguage = "en";
+  private currentGender: string = "female";
   private selectedVoiceId: string | null = null;
-  private elevenLabsAgentId: string = "";
+  private elevenLabsAgentId: string | null = null;
   public initPromise: Promise<void>;
 
   constructor(
@@ -37,21 +38,31 @@ export class VoiceCoachOrchestrator {
   }
 
   private async initialize(): Promise<void> {
-    console.log("[Orchestrator] 🎬 Initializing ElevenLabs Conversational AI...");
-    
-    try {
-      // Load ElevenLabs agent ID from environment
-      this.elevenLabsAgentId = process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID || "";
-      
-      if (!this.elevenLabsAgentId) {
-        console.warn("[Orchestrator] ⚠️ No ElevenLabs agent ID configured");
-      }
+    console.log("[VoiceOrchestrator] 🎬 Initializing...");
 
-      this.setupEventListeners();
-      console.log("[Orchestrator] ✅ Initialized with agent ID:", this.elevenLabsAgentId);
-    } catch (error) {
-      console.error("[Orchestrator] ❌ Initialization failed:", error);
-    }
+    // Fetch voice configuration from database
+    const voiceId = await voiceConfigService.getVoiceId(
+      this.currentLanguage,
+      this.currentGender
+    );
+    
+    // Fetch agent ID from database
+    const agentId = await voiceConfigService.getAgentId(
+      this.currentLanguage,
+      this.currentGender
+    );
+
+    this.selectedVoiceId = voiceId;
+    this.elevenLabsAgentId = agentId;
+
+    console.log("[VoiceOrchestrator] ✅ Voice configuration loaded:", {
+      voiceId,
+      agentId: agentId || "Not configured (will use TTS)",
+      language: this.currentLanguage,
+      gender: this.currentGender
+    });
+
+    console.log("[VoiceOrchestrator] ✅ Initialized successfully");
   }
 
   private setupEventListeners(): void {
@@ -66,16 +77,19 @@ export class VoiceCoachOrchestrator {
     currentThreadId: string | null,
     userName?: string
   ): Promise<void> {
-    const prev = this.currentState;
-    this.currentState = "listening";
-    this.userId = userId;
-    this.currentThreadId = currentThreadId;
-    this.userName = userName || "there";
-
     try {
-      console.log("[Orchestrator] 🎤 Starting ElevenLabs conversation...");
-      
-      voiceEventBus.emit("state.changed", { from: prev, to: "listening" });
+      console.log("[VoiceOrchestrator] 🎤 Starting live conversation mode...");
+
+      // Check if ElevenLabs agent is configured
+      if (!this.elevenLabsAgentId) {
+        throw new Error("ElevenLabs agent not configured. Please add an Agent ID in Voice Management.");
+      }
+
+      const prev = this.currentState;
+      this.currentState = "listening";
+      this.userId = userId;
+      this.currentThreadId = currentThreadId;
+      this.userName = userName || "there";
 
       // Get API key
       const apiKey = process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY || "";
@@ -139,7 +153,8 @@ export class VoiceCoachOrchestrator {
     } catch (error) {
       console.error("[Orchestrator] ❌ Failed to start conversation:", error);
       this.currentState = "idle";
-      voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
+      // Fallback if prev is not defined
+      voiceEventBus.emit("state.changed", { from: "idle", to: "idle" });
       throw error;
     }
   }
@@ -208,6 +223,9 @@ export class VoiceCoachOrchestrator {
     this.currentLanguage = language;
     voiceEventBus.emit("language.changed", { language });
     console.log("[Orchestrator] 🌍 Language set to:", language);
+    
+    // Refresh agent ID when language changes
+    await this.refreshAgentConfig();
   }
 
   getCurrentLanguage(): SupportedLanguage {
@@ -228,9 +246,32 @@ export class VoiceCoachOrchestrator {
   /**
    * Set the context/topic for the conversation
    */
-  setContext(context: string): void {
-    console.log("[Orchestrator] 🧠 Context set to:", context);
-    // In a real implementation, this might update agent variables
+  async setContext(contextId: string): Promise<void> {
+    console.log(`[VoiceOrchestrator] 🧠 Setting behavioral context: ${contextId}`);
+    // Logic to update prompt context based on behavior (if supported by agent)
+    // For now we just log it, but in future this could switch prompt presets
+  }
+  
+  /**
+   * Helper to refresh agent config based on current language/gender
+   */
+  private async refreshAgentConfig(): Promise<void> {
+    try {
+      const voiceId = await voiceConfigService.getVoiceId(this.currentLanguage, this.currentGender);
+      const agentId = await voiceConfigService.getAgentId(this.currentLanguage, this.currentGender);
+      
+      this.selectedVoiceId = voiceId;
+      this.elevenLabsAgentId = agentId;
+      
+      console.log(`[VoiceOrchestrator] 🔄 Config refreshed:`, {
+        voiceId,
+        agentId: agentId || "Not configured",
+        language: this.currentLanguage,
+        gender: this.currentGender
+      });
+    } catch (error) {
+      console.error("[VoiceOrchestrator] ❌ Failed to refresh config:", error);
+    }
   }
 
   /**
@@ -246,9 +287,10 @@ export class VoiceCoachOrchestrator {
   /**
    * Set the coach gender preference
    */
-  setGender(gender: "male" | "female"): void {
+  async setGender(gender: "male" | "female"): Promise<void> {
     console.log("[Orchestrator] 🚻 Gender set to:", gender);
-    // This might select a different agent ID configured for that gender
+    this.currentGender = gender;
+    await this.refreshAgentConfig();
   }
 
   /**

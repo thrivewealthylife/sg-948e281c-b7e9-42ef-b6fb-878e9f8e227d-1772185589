@@ -4759,6 +4759,7 @@ export type Database = {
       }
       voice_profiles: {
         Row: {
+          agent_id: string | null
           created_at: string | null
           gender: string
           id: string
@@ -4770,6 +4771,7 @@ export type Database = {
           voice_name: string
         }
         Insert: {
+          agent_id?: string | null
           created_at?: string | null
           gender: string
           id?: string
@@ -4781,6 +4783,7 @@ export type Database = {
           voice_name: string
         }
         Update: {
+          agent_id?: string | null
           created_at?: string | null
           gender?: string
           id?: string

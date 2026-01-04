@@ -85,6 +85,7 @@ export default function VoiceManagementPage() {
   const [editFormVoiceId, setEditFormVoiceId] = useState("");
   const [editFormVoiceName, setEditFormVoiceName] = useState("");
   const [editFormDescription, setEditFormDescription] = useState("");
+  const [editFormAgentId, setEditFormAgentId] = useState("");
 
   // Context edit form state
   const [contextEditForm, setContextEditForm] = useState<Partial<TTSContextSettings>>({});
@@ -197,6 +198,7 @@ export default function VoiceManagementPage() {
         voice_id: editFormVoiceId.trim(),
         voice_name: editFormVoiceName.trim(),
         voice_description: editFormDescription?.trim() || null,
+        agent_id: editFormAgentId?.trim() || null,
         updated_at: new Date().toISOString()
       };
 
@@ -225,6 +227,7 @@ export default function VoiceManagementPage() {
       setEditFormVoiceId("");
       setEditFormVoiceName("");
       setEditFormDescription("");
+      setEditFormAgentId("");
 
       console.log('[Voice Management] ✅ Complete!');
 
@@ -272,13 +275,15 @@ export default function VoiceManagementPage() {
     setEditFormVoiceId(profile.voice_id || "");
     setEditFormVoiceName(profile.voice_name || "");
     setEditFormDescription(profile.voice_description || "");
+    setEditFormAgentId(profile.agent_id || "");
     
     setEditingVoice(profile.id);
     
     console.log('[Voice Management] Form initialized with:', {
       voice_id: profile.voice_id,
       voice_name: profile.voice_name,
-      voice_description: profile.voice_description
+      voice_description: profile.voice_description,
+      agent_id: profile.agent_id
     });
   };
 
@@ -293,6 +298,12 @@ export default function VoiceManagementPage() {
     setEditFormVoiceId("");
     setEditFormVoiceName("");
     setEditFormDescription("");
+    setEditFormAgentId("");
+  };
+
+  const handleCancelEditContext = () => {
+    setEditingContext(null);
+    setContextEditForm({});
   };
 
   const handleTestVoiceId = async () => {
@@ -411,11 +422,6 @@ export default function VoiceManagementPage() {
     } finally {
       setTestingVoiceId(false);
     }
-  };
-
-  const handleCancelEditContext = () => {
-    setEditingContext(null);
-    setContextEditForm({});
   };
 
   const handleTestVoice = async (profileId: string, voiceId: string, voiceName: string, context: string = "general") => {
@@ -622,6 +628,7 @@ export default function VoiceManagementPage() {
           voice_id: editFormVoiceId.trim(),
           voice_name: editFormVoiceName.trim(),
           voice_description: editFormDescription?.trim() || null,
+          agent_id: editFormAgentId?.trim() || null,
           is_active: true
         })
         .select()
@@ -644,6 +651,7 @@ export default function VoiceManagementPage() {
       setEditFormVoiceId("");
       setEditFormVoiceName("");
       setEditFormDescription("");
+      setEditFormAgentId("");
 
     } catch (error) {
       console.error("[Voice Management] ❌ Error creating profile:", error);
@@ -662,6 +670,7 @@ export default function VoiceManagementPage() {
     setEditFormVoiceId("");
     setEditFormVoiceName("");
     setEditFormDescription("");
+    setEditFormAgentId("");
   };
 
   const handleCancelCreate = () => {
@@ -669,6 +678,7 @@ export default function VoiceManagementPage() {
     setEditFormVoiceId("");
     setEditFormVoiceName("");
     setEditFormDescription("");
+    setEditFormAgentId("");
   };
 
   const renderVoiceCard = () => {
@@ -725,12 +735,32 @@ export default function VoiceManagementPage() {
                     <Label className="text-xs text-muted-foreground">Description</Label>
                     <Textarea
                       value={editFormDescription}
-                      onChange={(e) => setEditFormDescription(e.target.value)}
+                      onChange={(e) => {
+                        console.log('[Voice Management] Description input changed:', e.target.value);
+                        setEditFormDescription(e.target.value);
+                      }}
                       placeholder="Describe the voice characteristics..."
                       rows={2}
                       className="mt-1"
                       autoComplete="off"
                     />
+                  </div>
+                  
+                  <div>
+                    <Label className="text-xs text-muted-foreground">ElevenLabs Agent ID (Optional)</Label>
+                    <Input
+                      value={editFormAgentId}
+                      onChange={(e) => {
+                        console.log('[Voice Management] Agent ID input changed:', e.target.value);
+                        setEditFormAgentId(e.target.value);
+                      }}
+                      placeholder="For conversational AI (optional)"
+                      className="mt-1"
+                      autoComplete="off"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Optional: Use ElevenLabs Conversational AI agent for natural conversations
+                    </p>
                   </div>
                 </div>
 
@@ -836,49 +866,15 @@ export default function VoiceManagementPage() {
           <CardContent className="space-y-4">
             {isEditing ? (
               <>
-                <div className="space-y-3">
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Voice ID</Label>
-                    <Input
-                      value={editFormVoiceId}
-                      onChange={(e) => {
-                        console.log('[Voice Management] Voice ID input changed:', e.target.value);
-                        setEditFormVoiceId(e.target.value);
-                      }}
-                      placeholder="ElevenLabs Voice ID"
-                      className="mt-1"
-                      autoComplete="off"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Voice Name</Label>
-                    <Input
-                      value={editFormVoiceName}
-                      onChange={(e) => {
-                        console.log('[Voice Management] Voice Name input changed:', e.target.value);
-                        setEditFormVoiceName(e.target.value);
-                      }}
-                      placeholder="e.g., Sarah"
-                      className="mt-1"
-                      autoComplete="off"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Description</Label>
-                    <Textarea
-                      value={editFormDescription}
-                      onChange={(e) => {
-                        console.log('[Voice Management] Description input changed:', e.target.value);
-                        setEditFormDescription(e.target.value);
-                      }}
-                      placeholder="Describe the voice characteristics..."
-                      rows={2}
-                      className="mt-1"
-                      autoComplete="off"
-                    />
-                  </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t">
+                  <Badge variant="outline" className="text-xs font-mono">
+                    {profile.voice_id}
+                  </Badge>
+                  {profile.agent_id && (
+                    <Badge variant="outline" className="text-xs font-mono bg-purple-50 dark:bg-purple-950">
+                      🤖 {profile.agent_id}
+                    </Badge>
+                  )}
                 </div>
 
                 <div className="flex gap-2 pt-2">
@@ -934,6 +930,11 @@ export default function VoiceManagementPage() {
                   <Badge variant="outline" className="text-xs font-mono">
                     {profile.voice_id}
                   </Badge>
+                  {profile.agent_id && (
+                    <Badge variant="outline" className="text-xs font-mono bg-purple-50 dark:bg-purple-950">
+                      🤖 {profile.agent_id}
+                    </Badge>
+                  )}
                 </div>
 
                 <div className="flex gap-2 pt-2">
