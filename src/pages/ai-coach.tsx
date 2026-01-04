@@ -1366,36 +1366,6 @@ export default function AICoachPage() {
          </div>
       </div>
 
-      {/* Chat History Drawer */}
-      <Sheet open={isHistoryOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent className="w-full sm:max-w-md p-0">
-          <ThreadSidebar
-            threads={threads}
-            currentThreadId={currentThreadId}
-            onSelectThread={handleSelectThread}
-            onNewThread={handleNewThread}
-            onDeleteThread={handleDeleteThread}
-            onRenameThread={handleRenameThread}
-          />
-          <ScrollArea className="h-full">
-            <div className="p-4 space-y-6">
-              {/* Call History */}
-              {user && (
-                <div>
-                  <TranscriptHistoryPanel
-                    userId={user.id}
-                    onSelectTranscript={(transcript) => {
-                      console.log("Selected transcript:", transcript);
-                      // Optionally load transcript into chat view
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </ScrollArea>
-        </SheetContent>
-      </Sheet>
-
       {/* Settings Drawer */}
       <ChatSettingsDrawer
         isOpen={isDrawerOpen}
@@ -1437,6 +1407,28 @@ export default function AICoachPage() {
         userName={profile?.full_name?.split(' ')[0]}
         audioLevel={Math.max(inputAudioLevel, outputAudioLevel)}
       />
+
+      {/* Chat History Drawer */}
+      <Sheet open={isHistoryOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent className="w-full sm:max-w-md p-0">
+          <ScrollArea className="h-full">
+            <div className="p-4 space-y-6">
+              {/* Live Call History */}
+              {user && (
+                <div>
+                  <TranscriptHistoryPanel
+                    userId={user.id}
+                    onSelectTranscript={(transcript) => {
+                      console.log("Selected transcript:", transcript);
+                      // Transcript viewer is built into the panel
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
