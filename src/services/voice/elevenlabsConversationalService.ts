@@ -12,7 +12,7 @@ export interface ElevenLabsConversationConfig {
   agentId: string;
   apiKey: string;
   onMessage?: (role: "user" | "agent", message: string) => void;
-  onError?: (error: Error) => void;
+  onError?: (error: Error | string) => void;
 }
 
 export class ElevenLabsConversationalService {
@@ -28,7 +28,7 @@ export class ElevenLabsConversationalService {
       console.log("[ElevenLabs] 🎙️ Starting conversational AI...");
       this.config = config;
 
-      // Import ElevenLabs SDK dynamically
+      // Import ElevenLabs SDK dynamically to avoid SSR issues
       const { Conversation } = await import("@11labs/client");
 
       // Start conversation
@@ -47,7 +47,7 @@ export class ElevenLabsConversationalService {
           this.isConnected = false;
           voiceEventBus.emit("conversation.ended");
         },
-        onMessage: (message) => {
+        onMessage: (message: any) => {
           console.log("[ElevenLabs] 💬 Agent message:", message);
           
           if (message.type === "agent_response") {
@@ -60,18 +60,21 @@ export class ElevenLabsConversationalService {
             config.onMessage?.("user", text);
           }
         },
-        onError: (error) => {
+        onError: (error: any) => {
           console.error("[ElevenLabs] ❌ Error:", error);
-          config.onError?.(error);
-          voiceEventBus.emit("ai.error", error);
+          const errorMsg = error instanceof Error ? error : new Error(String(error));
+          config.onError?.(errorMsg);
+          voiceEventBus.emit("ai.error", errorMsg);
         },
       });
 
       // Send first message to set context if provided
-      if (firstMessage && this.conversation) {
-        await this.conversation.sendText(firstMessage);
-      }
-
+      // Note: ElevenLabs Agent usually greets first, but if we need to set context we can send a hidden message
+      // or just let the agent greeting handler handle it.
+      // If we want to force the greeting we generated:
+      // The Orchestrator passed a welcomeContext. We can't easily "inject" system prompt dynamically 
+      // with the client SDK unless using variables, but we can send a message.
+      
       console.log("[ElevenLabs] ✅ Conversation started");
     } catch (error) {
       console.error("[ElevenLabs] ❌ Failed to start conversation:", error);

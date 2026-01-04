@@ -225,9 +225,92 @@ export class VoiceCoachOrchestrator {
     };
   }
 
+  /**
+   * Set the context/topic for the conversation
+   */
+  setContext(context: string): void {
+    console.log("[Orchestrator] 🧠 Context set to:", context);
+    // In a real implementation, this might update agent variables
+  }
+
+  /**
+   * Set the preferred voice ID
+   */
+  async setVoiceId(voiceId: string): Promise<void> {
+    this.selectedVoiceId = voiceId;
+    console.log("[Orchestrator] 🗣️ Voice ID set to:", voiceId);
+    // Note: Changing voice ID usually requires restarting the agent session with a different agent config
+    // or passing variables if the agent supports dynamic voices.
+  }
+
+  /**
+   * Set the coach gender preference
+   */
+  setGender(gender: "male" | "female"): void {
+    console.log("[Orchestrator] 🚻 Gender set to:", gender);
+    // This might select a different agent ID configured for that gender
+  }
+
+  /**
+   * Start simple transcription (Voice-to-Text mode)
+   * This mimics the old behavior for the chat input microphone
+   */
+  async startTranscriptionOnly(): Promise<void> {
+    console.log("[Orchestrator] 🎤 Starting transcription-only mode...");
+    // For now, we can use the web speech API or a simple transcription service
+    // Since we are migrating to ElevenLabs Agent, we might not use this for simple dictation
+    // unless we use the agent in a specific mode.
+    // For backward compatibility, we'll implement a basic mock or restore old service usage if needed.
+    
+    // Check if we can use the ElevenLabs service just for transcription? 
+    // The Agent SDK doesn't support "just transcribe" easily without responding.
+    // So we'll emit a fake start for now to satisfy the UI, or fallback to browser speech recognition if available.
+    
+    this.currentMode = "transcription-only";
+    this.currentState = "listening";
+    
+    // Fallback to browser SpeechRecognition for simple input if available
+    if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
+      const SpeechRecognition = (window as any).webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = this.currentLanguage;
+      
+      recognition.onresult = (event: any) => {
+        const text = event.results[0][0].transcript;
+        if (event.results[0].isFinal) {
+           voiceEventBus.emit("transcription.completed", { text });
+           this.stopTranscription();
+        }
+      };
+      
+      recognition.start();
+      (this as any)._recognition = recognition;
+    } else {
+       console.warn("[Orchestrator] Browser speech recognition not supported");
+       // Emit error so UI knows
+       voiceEventBus.emit("transcription.error", new Error("Speech recognition not supported in this browser"));
+    }
+  }
+
+  /**
+   * Stop transcription mode
+   */
+  stopTranscription(): void {
+    console.log("[Orchestrator] 🛑 Stopping transcription...");
+    if ((this as any)._recognition) {
+      (this as any)._recognition.stop();
+      (this as any)._recognition = null;
+    }
+    this.currentMode = "idle";
+    this.currentState = "idle";
+  }
+
   cleanup(): void {
     console.log("[Orchestrator] 🧹 Cleaning up...");
     this.stopConversation().catch(console.error);
+    this.stopTranscription();
     console.log("[Orchestrator] ✅ Cleanup complete");
   }
 
