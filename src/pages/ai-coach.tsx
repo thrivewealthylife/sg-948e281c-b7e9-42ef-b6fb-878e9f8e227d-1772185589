@@ -583,14 +583,9 @@ export default function AICoachPage() {
 
     // Create orchestrator only if it doesn't exist
     if (!orchestratorRef.current) {
-      const selectedVoice = chatPrefs.prefs.voiceId;
       console.log("[AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance");
 
-      const orchestrator = new VoiceCoachOrchestrator(
-        currentLanguage, 
-        chatPrefs.prefs.coachGender,
-        selectedVoice || undefined
-      );
+      const orchestrator = new VoiceCoachOrchestrator();
       orchestratorRef.current = orchestrator;
 
       // Set user context
