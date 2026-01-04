@@ -721,46 +721,42 @@ export default function VoiceManagementPage() {
                   </div>
                   
                   <div>
-                    <Label className="text-xs text-muted-foreground">Voice Name *</Label>
+                    <Label className="text-xs text-muted-foreground mb-1">
+                      Voice Name *
+                    </Label>
                     <Input
                       value={editFormVoiceName}
                       onChange={(e) => setEditFormVoiceName(e.target.value)}
                       placeholder="e.g., Sarah"
-                      className="mt-1"
-                      autoComplete="off"
+                      className="text-sm"
                     />
                   </div>
                   
                   <div>
-                    <Label className="text-xs text-muted-foreground">Description</Label>
+                    <Label className="text-xs text-muted-foreground mb-1">
+                      Description (Optional)
+                    </Label>
                     <Textarea
                       value={editFormDescription}
-                      onChange={(e) => {
-                        console.log('[Voice Management] Description input changed:', e.target.value);
-                        setEditFormDescription(e.target.value);
-                      }}
-                      placeholder="Describe the voice characteristics..."
-                      rows={2}
-                      className="mt-1"
-                      autoComplete="off"
+                      onChange={(e) => setEditFormDescription(e.target.value)}
+                      placeholder="Optional description of voice characteristics"
+                      className="text-sm min-h-[60px]"
                     />
                   </div>
                   
                   <div>
-                    <Label className="text-xs text-muted-foreground">ElevenLabs Agent ID (Optional)</Label>
+                    <Label className="text-xs text-muted-foreground mb-1">
+                      Agent ID (Optional)
+                      <span className="text-xs text-muted-foreground ml-2">
+                        For ElevenLabs Conversational AI
+                      </span>
+                    </Label>
                     <Input
                       value={editFormAgentId}
-                      onChange={(e) => {
-                        console.log('[Voice Management] Agent ID input changed:', e.target.value);
-                        setEditFormAgentId(e.target.value);
-                      }}
-                      placeholder="For conversational AI (optional)"
-                      className="mt-1"
-                      autoComplete="off"
+                      onChange={(e) => setEditFormAgentId(e.target.value)}
+                      placeholder="e.g., agent_abc123xyz"
+                      className="text-sm"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Optional: Use ElevenLabs Conversational AI agent for natural conversations
-                    </p>
                   </div>
                 </div>
 

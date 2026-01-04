@@ -189,17 +189,28 @@ class VoiceConfigService {
     gender: string
   ): Promise<string | null> {
     try {
-      console.log(`[VoiceConfig] 🤖 Fetching agent for: ${language}:${gender}`);
+      console.log(`[VoiceConfig] 🔍 Fetching agent ID for: ${language}, ${gender}`);
       
-      const profile = await this.getVoiceProfile(language, gender);
-      
-      if (profile?.agent_id) {
-        console.log(`[VoiceConfig] ✅ Found agent: ${profile.agent_id}`);
-        return profile.agent_id;
+      const { data, error } = await supabase
+        .from("voice_profiles")
+        .select("agent_id")
+        .eq("language", language)
+        .eq("gender", gender)
+        .eq("is_active", true)
+        .single();
+
+      if (error) {
+        console.error(`[VoiceConfig] ❌ Database error in getAgentId:`, error);
+        return null;
       }
 
-      console.warn(`[VoiceConfig] ⚠️ No agent configured for ${language}:${gender}`);
-      return null;
+      if (!data) {
+        console.warn(`[VoiceConfig] ⚠️ No active voice profile found for ${language}/${gender}`);
+        return null;
+      }
+
+      console.log(`[VoiceConfig] ✅ Agent ID found:`, data.agent_id || "Not configured");
+      return data.agent_id || null;
     } catch (error) {
       console.error(`[VoiceConfig] ❌ Error in getAgentId:`, error);
       return null;

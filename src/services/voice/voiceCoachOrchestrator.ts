@@ -39,31 +39,38 @@ export class VoiceCoachOrchestrator {
   }
 
   private async initialize(): Promise<void> {
-    console.log("[VoiceOrchestrator] 🎬 Initializing...");
+    try {
+      console.log("[VoiceOrchestrator] 🎬 Initializing...");
+      console.log("[VoiceOrchestrator] 📍 Current language:", this.currentLanguage);
+      console.log("[VoiceOrchestrator] 📍 Current gender:", this.currentGender);
 
-    // Fetch voice configuration from database
-    const voiceId = await voiceConfigService.getVoiceId(
-      this.currentLanguage,
-      this.currentGender
-    );
-    
-    // Fetch agent ID from database
-    const agentId = await voiceConfigService.getAgentId(
-      this.currentLanguage,
-      this.currentGender
-    );
+      // Fetch voice ID from database
+      const voiceId = await voiceConfigService.getVoiceId(
+        this.currentLanguage,
+        this.currentGender
+      );
+      this.selectedVoiceId = voiceId;
+      console.log("[VoiceOrchestrator] 🎤 Voice ID fetched:", voiceId);
 
-    this.selectedVoiceId = voiceId;
-    this.elevenLabsAgentId = agentId;
+      // Fetch agent ID from database
+      const agentId = await voiceConfigService.getAgentId(
+        this.currentLanguage,
+        this.currentGender
+      );
+      this.elevenLabsAgentId = agentId;
+      console.log("[VoiceOrchestrator] 🤖 Agent ID fetched:", agentId);
 
-    console.log("[VoiceOrchestrator] ✅ Voice configuration loaded:", {
-      voiceId,
-      agentId: agentId || "Not configured (will use TTS)",
-      language: this.currentLanguage,
-      gender: this.currentGender
-    });
-
-    console.log("[VoiceOrchestrator] ✅ Initialized successfully");
+      // Log initialization result
+      console.log("[VoiceOrchestrator] ✅ Initialized successfully with:", {
+        voiceId: this.selectedVoiceId,
+        agentId: this.elevenLabsAgentId,
+        language: this.currentLanguage,
+        gender: this.currentGender
+      });
+    } catch (error) {
+      console.error("[VoiceOrchestrator] ❌ Initialization failed:", error);
+      throw error;
+    }
   }
 
   private setupEventListeners(): void {
@@ -75,21 +82,48 @@ export class VoiceCoachOrchestrator {
    */
   async startConversation(
     userId: string,
-    currentThreadId: string | null,
+    threadId: string | null,
     userName?: string
   ): Promise<void> {
     try {
       console.log("[VoiceOrchestrator] 🎤 Starting live conversation mode...");
 
+      // CRITICAL: Wait for initialization to complete first
+      console.log("[VoiceOrchestrator] ⏳ Waiting for initialization...");
+      await this.initPromise;
+      console.log("[VoiceOrchestrator] ✅ Initialization complete");
+
       // Check if ElevenLabs agent is configured
       if (!this.elevenLabsAgentId) {
-        throw new Error("ElevenLabs agent not configured. Please add an Agent ID in Voice Management.");
+        const errorMsg = `ElevenLabs agent not configured for ${this.currentLanguage}/${this.currentGender}.
+
+📋 Setup Instructions:
+
+1. Go to https://elevenlabs.io/conversational-ai
+2. Create a new Conversational AI agent
+3. Configure the agent's personality and voice
+4. Copy the Agent ID
+5. In your app, go to: Admin → Voice Management
+6. Find the voice profile for "${this.currentLanguage}" / "${this.currentGender}"
+7. Click Edit and paste the Agent ID
+8. Save and try again
+
+Current configuration:
+- Language: ${this.currentLanguage}
+- Gender: ${this.currentGender}
+- Voice ID: ${this.selectedVoiceId || "Not set"}
+- Agent ID: Not configured ❌`;
+        
+        console.error("[VoiceOrchestrator] ❌", errorMsg);
+        throw new Error(errorMsg);
       }
+
+      console.log("[VoiceOrchestrator] 🤖 Using agent ID:", this.elevenLabsAgentId);
 
       const prev = this.currentState;
       this.currentState = "listening";
       this.userId = userId;
-      this.currentThreadId = currentThreadId;
+      this.currentThreadId = threadId;
       this.userName = userName || "there";
 
       // Get API key
@@ -148,7 +182,7 @@ export class VoiceCoachOrchestrator {
       
       voiceEventBus.emit("conversation.started", {
         welcomeMessage: `Hi ${this.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
-        threadId: currentThreadId
+        threadId: threadId
       });
 
     } catch (error) {

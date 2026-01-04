@@ -942,9 +942,14 @@ export default function AICoachPage() {
       return;
     }
 
+    // CRITICAL: Wait for orchestrator to be ready
     if (!isOrchestratorReady) {
       console.error("[AI Coach] Orchestrator not ready yet");
-      setConnectionError("Voice system is still initializing. Please wait...");
+      toast({
+        title: "Voice System Initializing",
+        description: "Please wait a moment for the voice system to finish initializing...",
+        variant: "default",
+      });
       return;
     }
 
@@ -954,18 +959,11 @@ export default function AICoachPage() {
     setVoiceStatus("listening");
     setShowFullscreenWave(true);
 
-    // Start conversation flow
-    await orchestratorRef.current.startConversation(
-      user!.id, 
-      null, // No thread ID initially
-      profile?.full_name?.split(' ')[0] || "Friend"
-    );
-
     try {
       console.log("[AI Coach] 📞 Calling orchestrator.startConversation()...");
       await orchestratorRef.current.startConversation(
         user!.id, 
-        null, // No thread ID initially
+        currentThreadId,
         profile?.full_name?.split(' ')[0] || "Friend"
       );
       console.log("[AI Coach] 📞 Conversation started, setting UI state...");
@@ -973,26 +971,20 @@ export default function AICoachPage() {
       setVoiceStatus("listening");
       console.log("[AI Coach] ✅ Live Mode fully activated");
     } catch (error) {
-      console.error("[AI Coach] ❌ Failed to start live mode:", error);
+      console.error("[AI Coach] ❌ Failed to start Live Mode:", error);
       
-      // Provide helpful error message
-      let errorMessage = "Could not start voice conversation. ";
-      if (error instanceof Error) {
-        if (error.message.includes("configuration missing")) {
-          errorMessage += "ElevenLabs agent is not configured. Please contact support.";
-        } else if (error.message.includes("permission") || error.message.includes("denied")) {
-          errorMessage += "Microphone access was denied. Please allow microphone access and try again.";
-        } else {
-          errorMessage += error.message;
-        }
-      } else {
-        errorMessage += "Please check your settings and try again.";
-      }
-
-      setConnectionError(errorMessage);
+      const errorMessage = error instanceof Error ? error.message : "Failed to start live mode";
+      
+      toast({
+        title: "Cannot Start Voice Call",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      
       setIsLiveMode(false);
       setListening(false);
       setVoiceStatus("idle");
+      setShowFullscreenWave(false);
     }
   };
 
