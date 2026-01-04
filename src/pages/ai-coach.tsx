@@ -1400,7 +1400,7 @@ export default function AICoachPage() {
       <ChatSettingsDrawer
         isOpen={isDrawerOpen}
         onClose={() => setDrawerOpen(false)}
-        tokenUsage={tokenUsage}
+        tokenUsage={tokenUsage || undefined}
       />
 
       {/* Meditation Picker Modal */}
