@@ -308,6 +308,9 @@ export class AudioCaptureService {
       }
       const rms = Math.sqrt(sum / bufferLength);
 
+      // 🎯 NEW: Emit audio level for visualization
+      voiceEventBus.emit('audio.input.level', { level: rms });
+
       // Check if speaking or silent
       const isSpeaking = rms > this.SILENCE_THRESHOLD;
 

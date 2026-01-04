@@ -17,6 +17,10 @@ export class AudioPlaybackService {
   private isPaused: boolean = false;
   private currentSource: AudioBufferSourceNode | null = null;
   private nextIndex: number = 0;
+  
+  // 🎯 NEW: Audio analysis for visualization
+  private analyser: AnalyserNode | null = null;
+  private visualizationFrameId: number | null = null;
 
   constructor() {
     console.log('[AudioPlayback] 🎧 ========== SERVICE INITIALIZED ==========');
@@ -29,6 +33,49 @@ export class AudioPlaybackService {
     voiceEventBus.on('ai.interrupted', this.handleInterruption.bind(this));
     
     console.log('[AudioPlayback] 🎧 Event listeners attached');
+  }
+
+  /**
+   * 🎯 NEW: Start audio level monitoring for visualization
+   */
+  private startVisualization(): void {
+    if (!this.analyser) return;
+
+    const updateLevel = () => {
+      if (!this.analyser || !this.isPlaying) {
+        this.visualizationFrameId = null;
+        return;
+      }
+
+      const bufferLength = this.analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      this.analyser.getByteTimeDomainData(dataArray);
+
+      // Calculate RMS for output level
+      let sum = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        const normalized = (dataArray[i] - 128) / 128;
+        sum += normalized * normalized;
+      }
+      const rms = Math.sqrt(sum / bufferLength);
+
+      // Emit output level for visualization
+      voiceEventBus.emit('audio.output.level', { level: rms });
+
+      this.visualizationFrameId = requestAnimationFrame(updateLevel);
+    };
+
+    updateLevel();
+  }
+
+  /**
+   * 🎯 NEW: Stop audio level monitoring
+   */
+  private stopVisualization(): void {
+    if (this.visualizationFrameId) {
+      cancelAnimationFrame(this.visualizationFrameId);
+      this.visualizationFrameId = null;
+    }
   }
 
   /**
@@ -73,6 +120,7 @@ export class AudioPlaybackService {
     if (this.audioQueue.length === 0) {
       console.log('[AudioPlayback] 🎬 ❌ Queue empty, stopping');
       this.isPlaying = false;
+      this.stopVisualization();
       voiceEventBus.emit('playback.ended');
       return;
     }
@@ -89,6 +137,11 @@ export class AudioPlaybackService {
         console.log('[AudioPlayback] 🎧 Creating NEW AudioContext...');
         this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
         console.log('[AudioPlayback] 🎧 ✅ AudioContext created! State:', this.audioContext.state);
+        
+        // 🎯 NEW: Create analyser for visualization
+        this.analyser = this.audioContext.createAnalyser();
+        this.analyser.fftSize = 2048;
+        this.analyser.smoothingTimeConstant = 0.8;
       }
 
       // Resume context if suspended (for iOS/Safari)
@@ -97,6 +150,9 @@ export class AudioPlaybackService {
         await this.audioContext.resume();
         console.log('[AudioPlayback] 🎧 ✅ AudioContext resumed! New state:', this.audioContext.state);
       }
+
+      // 🎯 NEW: Start visualization
+      this.startVisualization();
 
       console.log('[AudioPlayback] 🔄 ========== STARTING QUEUE LOOP ==========');
       let chunkCount = 0;
@@ -126,7 +182,14 @@ export class AudioPlaybackService {
           // Create audio source
           const source = this.audioContext.createBufferSource();
           source.buffer = decodedBuffer;
-          source.connect(this.audioContext.destination);
+          
+          // 🎯 NEW: Connect through analyser for visualization
+          if (this.analyser) {
+            source.connect(this.analyser);
+            this.analyser.connect(this.audioContext.destination);
+          } else {
+            source.connect(this.audioContext.destination);
+          }
 
           this.currentSource = source;
 
@@ -177,6 +240,7 @@ export class AudioPlaybackService {
       } else {
         console.log('[AudioPlayback] 🏁 All audio played, ending playback');
         this.isPlaying = false;
+        this.stopVisualization();
         voiceEventBus.emit('playback.ended');
       }
       
@@ -185,6 +249,7 @@ export class AudioPlaybackService {
       console.error('[AudioPlayback] ❌ Fatal error in playQueue:', error);
       console.error('[AudioPlayback] ❌ Stack:', (error as Error)?.stack);
       this.isPlaying = false;
+      this.stopVisualization();
       voiceEventBus.emit('playback.error', error as Error);
     }
   }
@@ -241,6 +306,9 @@ export class AudioPlaybackService {
     this.isPaused = false;
     this.isPlaying = false;
     this.audioQueue = [];
+    
+    // 🎯 NEW: Stop visualization
+    this.stopVisualization();
 
     if (this.currentSource) {
       console.log('[AudioPlayback] 🛑 Stopping current audio source');
@@ -291,6 +359,10 @@ export class AudioPlaybackService {
   cleanup(): void {
     console.log('[AudioPlayback] 🧹 CLEANUP called');
     this.handleStop();
+    
+    // 🎯 NEW: Cleanup visualization
+    this.stopVisualization();
+    this.analyser = null;
     
     if (this.audioContext) {
       this.audioContext.close();

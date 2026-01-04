@@ -69,6 +69,10 @@ export default function AICoachPage() {
   const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
   const [isOrchestratorReady, setIsOrchestratorReady] = useState(false);
 
+  // 🎯 NEW: Real-time audio visualization levels
+  const [inputAudioLevel, setInputAudioLevel] = useState(0);
+  const [outputAudioLevel, setOutputAudioLevel] = useState(0);
+
   // Thread management state
   const [threads, setThreads] = useState<{
     today: Array<{ id: string; title: string; created_at: string }>;
@@ -767,6 +771,15 @@ export default function AICoachPage() {
         setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
     };
 
+    // 🎯 NEW: Audio level handlers for real-time visualization
+    const handleInputLevel = (data: { level: number }) => {
+        setInputAudioLevel(data.level);
+    };
+
+    const handleOutputLevel = (data: { level: number }) => {
+        setOutputAudioLevel(data.level);
+    };
+
     // Remove old listeners to prevent duplicates
     voiceEventBus.off("transcription.completed", handleTranscriptionCompleted);
     voiceEventBus.off("transcription.error", handleTranscriptionError);
@@ -796,6 +809,10 @@ export default function AICoachPage() {
     voiceEventBus.on("voice.changed", handleVoiceChanged);
     voiceEventBus.on("pillar.switched", handlePillarSwitched);
     voiceEventBus.on("pillar.suggested", handlePillarSuggested);
+    
+    // 🎯 NEW: Audio level events
+    voiceEventBus.on("audio.input.level", handleInputLevel);
+    voiceEventBus.on("audio.output.level", handleOutputLevel);
 
     return () => {
       // Cleanup event listeners only
@@ -812,6 +829,10 @@ export default function AICoachPage() {
       voiceEventBus.off("voice.changed", handleVoiceChanged);
       voiceEventBus.off("pillar.switched", handlePillarSwitched);
       voiceEventBus.off("pillar.suggested", handlePillarSuggested);
+      
+      // 🎯 NEW: Cleanup audio level events
+      voiceEventBus.off("audio.input.level", handleInputLevel);
+      voiceEventBus.off("audio.output.level", handleOutputLevel);
     };
   }, [user, profile, language, isLiveMode, listening, currentThreadId]);
 
@@ -1124,59 +1145,93 @@ export default function AICoachPage() {
               className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/60 to-transparent backdrop-blur-sm"
             >
               <div className="max-w-4xl mx-auto px-4 py-3">
-                <div className="flex items-center justify-between">
-                  {/* Left: Voice Status */}
-                  <div className="flex items-center gap-3">
-                    {voiceStatus === "listening" && (
-                      <>
-                        <VoiceVisualizer active={true} bars={12} height={20} />
-                        <span className="text-sm font-medium text-white">Listening...</span>
-                      </>
-                    )}
-                    {voiceStatus === "thinking" && (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
-                        <span className="text-sm font-medium text-white">Thinking...</span>
-                      </>
-                    )}
-                    {voiceStatus === "speaking" && (
-                      <>
-                        <VoiceVisualizer active={true} bars={12} height={20} />
-                        <span className="text-sm font-medium text-white">Speaking...</span>
-                      </>
-                    )}
-                    {isLiveMode && voiceStatus === "idle" && (
-                      <span className="text-sm font-medium text-green-400">🔴 Live Mode Active</span>
-                    )}
+                <div className="flex flex-col gap-3">
+                  {/* Top Row: Status and Badges */}
+                  <div className="flex items-center justify-between">
+                    {/* Left: Voice Status */}
+                    <div className="flex items-center gap-3">
+                      {voiceStatus === "listening" && (
+                        <>
+                          <VoiceVisualizer active={true} bars={12} height={20} />
+                          <span className="text-sm font-medium text-white">Listening...</span>
+                        </>
+                      )}
+                      {voiceStatus === "thinking" && (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
+                          <span className="text-sm font-medium text-white">Thinking...</span>
+                        </>
+                      )}
+                      {voiceStatus === "speaking" && (
+                        <>
+                          <VoiceVisualizer active={true} bars={12} height={20} />
+                          <span className="text-sm font-medium text-white">Speaking...</span>
+                        </>
+                      )}
+                      {isLiveMode && voiceStatus === "idle" && (
+                        <span className="text-sm font-medium text-green-400">🔴 Live Mode Active</span>
+                      )}
+                    </div>
+
+                    {/* Right: Badges and Actions */}
+                    <div className="flex items-center gap-2">
+                      {currentEmotion && (
+                        <Badge variant="secondary" className="bg-pink-500/20 text-pink-200 border-pink-400/30">
+                          <Heart className="h-3 w-3 mr-1" />
+                          {currentEmotion.emotion}
+                        </Badge>
+                      )}
+                      {currentLanguage && currentLanguage !== "en" && (
+                        <Badge variant="secondary" className="bg-blue-500/20 text-blue-200 border-blue-400/30">
+                          <Globe className="h-3 w-3 mr-1" />
+                          {currentLanguage.toUpperCase()}
+                        </Badge>
+                      )}
+                      {currentContext !== "general" && (
+                        <Badge variant="secondary" className="bg-purple-500/20 text-purple-200 border-purple-400/30">
+                          <Brain className="h-3 w-3 mr-1" />
+                          {currentContext}
+                        </Badge>
+                      )}
+                      {!isLiveMode && voiceStatus === "idle" && (
+                        <button
+                          onClick={handleOpenMeditationPicker}
+                          className="text-xs text-white/80 hover:text-white underline"
+                        >
+                          Meditate
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Right: Badges and Actions */}
-                  <div className="flex items-center gap-2">
-                    {currentEmotion && (
-                      <Badge variant="secondary" className="bg-pink-500/20 text-pink-200 border-pink-400/30">
-                        <Heart className="h-3 w-3 mr-1" />
-                        {currentEmotion.emotion}
-                      </Badge>
+                  {/* Bottom Row: Audio Visualizers */}
+                  <div className="flex gap-2">
+                    {/* Input Visualizer (Microphone) */}
+                    {(voiceStatus === "listening" || inputAudioLevel > 0) && (
+                      <div className="flex-1 flex flex-col gap-1">
+                        <span className="text-[10px] text-white/60 uppercase tracking-wider">Input</span>
+                        <VoiceVisualizer 
+                          active={voiceStatus === "listening"} 
+                          bars={16} 
+                          height={32} 
+                          inputLevel={inputAudioLevel}
+                          mode="input"
+                        />
+                      </div>
                     )}
-                    {currentLanguage && currentLanguage !== "en" && (
-                      <Badge variant="secondary" className="bg-blue-500/20 text-blue-200 border-blue-400/30">
-                        <Globe className="h-3 w-3 mr-1" />
-                        {currentLanguage.toUpperCase()}
-                      </Badge>
-                    )}
-                    {currentContext !== "general" && (
-                      <Badge variant="secondary" className="bg-purple-500/20 text-purple-200 border-purple-400/30">
-                        <Brain className="h-3 w-3 mr-1" />
-                        {currentContext}
-                      </Badge>
-                    )}
-                    {!isLiveMode && voiceStatus === "idle" && (
-                      <button
-                        onClick={handleOpenMeditationPicker}
-                        className="text-xs text-white/80 hover:text-white underline"
-                      >
-                        Meditate
-                      </button>
+
+                    {/* Output Visualizer (Speaker) */}
+                    {(voiceStatus === "speaking" || outputAudioLevel > 0) && (
+                      <div className="flex-1 flex flex-col gap-1">
+                        <span className="text-[10px] text-white/60 uppercase tracking-wider">Output</span>
+                        <VoiceVisualizer 
+                          active={voiceStatus === "speaking"} 
+                          bars={16} 
+                          height={32} 
+                          inputLevel={outputAudioLevel}
+                          mode="output"
+                        />
+                      </div>
                     )}
                   </div>
                 </div>
