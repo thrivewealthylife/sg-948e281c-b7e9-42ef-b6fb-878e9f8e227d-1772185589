@@ -7,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
 type AiCoachSession = Database["public"]["Tables"]["ai_coach_sessions"]["Row"];
-type AiCoachSessionInsert = Database["public"]["Tables"]["ai_coach_sessions"]["Insert"];
 type AiCoachMessage = Database["public"]["Tables"]["ai_coach_messages"]["Row"];
 
 export interface SessionMessage {
@@ -75,6 +74,7 @@ export async function createSession(params: CreateSessionParams): Promise<Sessio
 
   return {
     ...data,
+    session_type: data.session_type as "text" | "voice",
     metadata: (data.metadata as Record<string, unknown>) || null,
   };
 }
@@ -106,6 +106,7 @@ export async function getUserSessions(userId: string): Promise<Session[]> {
 
   return (data || []).map((s) => ({
     ...s,
+    session_type: s.session_type as "text" | "voice",
     metadata: (s.metadata as Record<string, unknown>) || null,
   }));
 }
@@ -131,6 +132,7 @@ export async function getSession(
 
   return {
     ...data,
+    session_type: data.session_type as "text" | "voice",
     metadata: (data.metadata as Record<string, unknown>) || null,
   };
 }
@@ -184,6 +186,7 @@ export async function deleteSession(sessionId: string, userId: string): Promise<
 export async function appendMessage(params: AppendMessageParams): Promise<SessionMessage> {
   const { sessionId, userId, role, content, metadata = null } = params;
 
+  // Note: thread_id is now nullable in DB, so we don't need to pass it
   const { data, error } = await supabase
     .from("ai_coach_messages")
     .insert({
@@ -215,6 +218,9 @@ export async function appendMessage(params: AppendMessageParams): Promise<Sessio
 
   return {
     ...data,
+    session_id: data.session_id!, // Non-null assertion since we enforce it in DB now
+    user_id: data.user_id || userId, // Fallback if DB returns null (shouldn't happen)
+    role: data.role as "user" | "assistant" | "system",
     metadata: (data.metadata as Record<string, unknown>) || null,
   };
 }
@@ -238,6 +244,9 @@ export async function getSessionMessages(
 
   return (data || []).map((m) => ({
     ...m,
+    session_id: m.session_id!,
+    user_id: m.user_id || "", // Handle potential nulls safely
+    role: m.role as "user" | "assistant" | "system",
     metadata: (m.metadata as Record<string, unknown>) || null,
   }));
 }
@@ -260,6 +269,9 @@ export async function getRecentMessages(
 
   return (data || []).reverse().map((m) => ({
     ...m,
+    session_id: m.session_id!,
+    user_id: m.user_id || "",
+    role: m.role as "user" | "assistant" | "system",
     metadata: (m.metadata as Record<string, unknown>) || null,
   }));
 }

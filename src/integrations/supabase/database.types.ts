@@ -240,8 +240,8 @@ export type Database = {
           id: string
           metadata: Json | null
           role: string
-          session_id: string | null
-          thread_id: string
+          session_id: string
+          thread_id: string | null
           user_id: string | null
         }
         Insert: {
@@ -250,8 +250,8 @@ export type Database = {
           id?: string
           metadata?: Json | null
           role: string
-          session_id?: string | null
-          thread_id: string
+          session_id: string
+          thread_id?: string | null
           user_id?: string | null
         }
         Update: {
@@ -260,8 +260,8 @@ export type Database = {
           id?: string
           metadata?: Json | null
           role?: string
-          session_id?: string | null
-          thread_id?: string
+          session_id?: string
+          thread_id?: string | null
           user_id?: string | null
         }
         Relationships: [
