@@ -580,7 +580,7 @@ export default function AICoachPage() {
     // Create orchestrator only if it doesn't exist
     if (!orchestratorRef.current) {
       const selectedVoice = chatPrefs.prefs.voiceId;
-      console.log("[AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice:", selectedVoice || "default");
+      console.log("[AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance");
 
       const orchestrator = new VoiceCoachOrchestrator(
         currentLanguage, 
@@ -589,27 +589,14 @@ export default function AICoachPage() {
       );
       orchestratorRef.current = orchestrator;
 
-      // Set user ID for AI context
+      // Set user context
       orchestrator.setUserId(user.id);
+      orchestrator.setUserName(profile.full_name || "there");
 
       // Wait for initialization
       orchestrator.initPromise.then(() => {
         console.log("[AI Coach] ✅ Orchestrator Lifecycle: Ready");
         setIsOrchestratorReady(true);
-        orchestrator.setContext("general").catch(console.error);
-
-        // Initial voice name fetch
-        import("@/services/voice/voiceSelectionService").then(({ voiceSelectionService }) => {
-            try {
-            const persona = voiceSelectionService.getCurrentPersona();
-            if (persona) {
-                setCurrentVoiceName(persona.name);
-                setCurrentVoiceId(persona.voiceId);
-            }
-            } catch (e) {
-            // Service might not be ready yet
-            }
-        });
       }).catch(error => {
         console.error("[AI Coach] ❌ Orchestrator Lifecycle: Init failed:", error);
         setConnectionError("Failed to initialize voice system. Voice features may not work.");
@@ -625,7 +612,7 @@ export default function AICoachPage() {
         setIsOrchestratorReady(false);
       }
     };
-  }, [user?.id]); // Only recreate if user ID changes (login/logout)
+  }, [user?.id, profile?.id, profile?.full_name]); // Include user name for personalization
 
   // Handle language changes separately (without recreating orchestrator)
   useEffect(() => {
@@ -901,19 +888,29 @@ export default function AICoachPage() {
 
   // Define handleStopLiveMode BEFORE it's used in startLiveMode or JSX
   const handleStopLiveMode = async () => {
-      console.log("[AI Coach] 🛑 Stopping Live Mode...");
-      if (orchestratorRef.current) {
-        try {
-          await orchestratorRef.current.stopConversation();
-        } catch (error) {
-          console.error("[AI Coach] Error stopping conversation:", error);
-        }
-      }
+    console.log("[AI Coach] 🛑 Stopping Live Mode...");
+    
+    if (!orchestratorRef.current) {
+      console.log("[AI Coach] ⚠️ No orchestrator to stop");
+      setIsLiveMode(false);
+      setListening(false);
+      setVoiceStatus("idle");
+      return;
+    }
+
+    try {
+      await orchestratorRef.current.stopConversation();
+      console.log("[AI Coach] ✅ Conversation stopped successfully");
+    } catch (error) {
+      console.error("[AI Coach] Error stopping conversation:", error);
+    } finally {
+      // Always reset UI state
       setIsLiveMode(false);
       setListening(false);
       setVoiceStatus("idle");
       setInputAudioLevel(0);
       setOutputAudioLevel(0);
+    }
   };
 
   const startLiveMode = async () => {
@@ -948,7 +945,8 @@ export default function AICoachPage() {
       console.log("[AI Coach] 📞 Calling orchestrator.startConversation()...");
       await orchestratorRef.current.startConversation(
         user!.id, 
-        currentThreadId
+        currentThreadId,
+        profile?.full_name || "there"
       );
       console.log("[AI Coach] 📞 Conversation started, setting UI state...");
       setListening(true);
@@ -960,17 +958,15 @@ export default function AICoachPage() {
       // Provide helpful error message
       let errorMessage = "Could not start voice conversation. ";
       if (error instanceof Error) {
-        if (error.message.includes("permission") || error.message.includes("denied")) {
+        if (error.message.includes("configuration missing")) {
+          errorMessage += "ElevenLabs agent is not configured. Please contact support.";
+        } else if (error.message.includes("permission") || error.message.includes("denied")) {
           errorMessage += "Microphone access was denied. Please allow microphone access and try again.";
-        } else if (error.message.includes("not found") || error.message.includes("device")) {
-          errorMessage += "No microphone found. Please connect a microphone and try again.";
-        } else if (error.message.includes("failed to start")) {
-          errorMessage += "Microphone is busy or unavailable. Please close other apps using the microphone and try again.";
         } else {
           errorMessage += error.message;
         }
       } else {
-        errorMessage += "Please check your microphone settings and try again.";
+        errorMessage += "Please check your settings and try again.";
       }
 
       setConnectionError(errorMessage);

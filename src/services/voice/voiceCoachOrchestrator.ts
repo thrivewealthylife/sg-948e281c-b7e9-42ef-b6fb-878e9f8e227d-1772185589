@@ -1,303 +1,217 @@
 /**
  * Voice Coach Orchestrator
  * 
- * Coordinates the full voice conversation pipeline:
- * 1. Audio capture (microphone)
- * 2. Transcription (Speech-to-Text)
- * 3. AI response (via agentChatService)
- * 4. TTS synthesis
- * 5. Audio playback
+ * Coordinates the full voice conversation pipeline using ElevenLabs Conversational AI:
+ * 1. Start ElevenLabs agent with welcome message
+ * 2. User speaks → Transcription captured by ElevenLabs
+ * 3. Transcription sent to TWL agent workflow
+ * 4. Agent response sent back to ElevenLabs to speak naturally
  */
 
-import { audioCaptureService } from "./audioCaptureService";
-import { transcriptionService } from "./transcriptionService";
-import { aiResponseService } from "./aiResponseService";
-import { ttsStreamingService } from "./ttsStreamingService";
-import { audioPlaybackService } from "./audioPlaybackService";
-import { emotionDetectionService } from "./emotionDetectionService";
-import { languageDetectionService, SupportedLanguage } from "./languageDetectionService";
-import { voiceSelectionService, VoicePersona } from "./voiceSelectionService";
-import { advancedPromptingService } from "./advancedPromptingService";
-import { micPermissionService } from "./micPermissionService";
+import { elevenLabsConversationalService } from "./elevenlabsConversationalService";
 import { voiceEventBus } from "../voiceEventBus";
 import { voiceConfigService } from "../voiceConfigService";
+import { SupportedLanguage } from "./languageDetectionService";
 
 type OrchestratorMode = "idle" | "full-conversation" | "transcription-only";
 
 export class VoiceCoachOrchestrator {
-  private isConversationActive = false;
-  private conversationHistory: Array<{ role: "user" | "assistant"; content: string }> = [];
-  private currentLanguage: SupportedLanguage = "en";
-  private currentGender: "male" | "female" = "female";
-  private currentContext: string = "general";
   private currentMode: OrchestratorMode = "idle";
-  private currentState: "idle" | "listening" | "thinking" | "speaking" = "idle"; // 🎯 Added missing property
+  private currentState: "idle" | "listening" | "thinking" | "speaking" = "idle";
   private userId: string = "";
-  private selectedVoiceId: string | null = null; // 🎯 NEW: Store selected voice ID
+  private currentThreadId: string | null = null;
+  private userName: string = "";
+  private currentLanguage: SupportedLanguage = "en";
+  private selectedVoiceId: string | null = null;
+  private elevenLabsAgentId: string = "";
   public initPromise: Promise<void>;
 
   constructor(
-    language: SupportedLanguage = "en", 
+    language: SupportedLanguage = "en",
     gender: "male" | "female" = "female",
-    voiceId?: string // 🎯 NEW: Accept optional voice ID
+    voiceId?: string
   ) {
     this.currentLanguage = language;
-    this.currentGender = gender;
-    this.selectedVoiceId = voiceId || null; // 🎯 NEW: Store voice ID
+    this.selectedVoiceId = voiceId || null;
     this.initPromise = this.initialize();
   }
 
   private async initialize(): Promise<void> {
-    console.log("[Orchestrator] 🎬 Initializing services...");
+    console.log("[Orchestrator] 🎬 Initializing ElevenLabs Conversational AI...");
     
     try {
-      // 🎯 NEW: Wait for voice service to load from database
-      console.log("[Orchestrator] ⏳ Loading voice personas from database...");
-      await voiceSelectionService.waitForInit();
-      console.log("[Orchestrator] ✅ Voice personas loaded");
+      // Load ElevenLabs agent ID from environment
+      this.elevenLabsAgentId = process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID || "";
       
-      // 🎯 UPDATED: Get persona using voice ID if provided, otherwise fallback to language/gender
-      let persona: VoicePersona;
-      try {
-        if (this.selectedVoiceId) {
-          // Try to find voice by ID first
-          console.log("[Orchestrator] 🎯 Looking for voice by ID:", this.selectedVoiceId);
-          const allVoices = voiceSelectionService.getAllVoices();
-          const matchingVoice = allVoices.find(v => v.voiceId === this.selectedVoiceId);
-          
-          if (matchingVoice) {
-            console.log("[Orchestrator] ✅ Found voice by ID:", matchingVoice.name);
-            persona = matchingVoice;
-            // Update language and gender from the found voice
-            this.currentLanguage = persona.language;
-            this.currentGender = persona.gender as "male" | "female";
-          } else {
-            console.warn("[Orchestrator] ⚠️ Voice ID not found, falling back to language/gender");
-            persona = voiceSelectionService.getCurrentPersona();
-          }
-        } else {
-          // Fallback to language/gender based selection
-          console.log("[Orchestrator] 🔄 No voice ID provided, using language/gender");
-          persona = voiceSelectionService.getCurrentPersona();
-        }
-        
-        console.log("[Orchestrator] 🎙️ Voice persona loaded:", {
-          id: persona.id,
-          name: persona.name,
-          voiceId: persona.voiceId,
-          language: persona.language,
-          gender: persona.gender,
-          tone: persona.tone
-        });
-      } catch (personaError) {
-        console.error("[Orchestrator] ❌ Failed to get persona:", personaError);
-        // Create a fallback persona
-        persona = {
-          id: 'sarah-fallback',
-          name: 'Sarah',
-          voiceId: 'EXAVITQu4vr4xnSDxMaL',
-          language: this.currentLanguage,
-          gender: this.currentGender,
-          tone: 'friendly' as const,
-          description: 'Fallback voice',
-          use_case: []
-        };
-        console.log("[Orchestrator] 🔄 Using fallback persona:", persona.name);
+      if (!this.elevenLabsAgentId) {
+        console.warn("[Orchestrator] ⚠️ No ElevenLabs agent ID configured");
       }
-      
-      // Configure TTS with the database voice ID
-      ttsStreamingService.setVoiceId(persona.voiceId);
-      console.log("[Orchestrator] ✅ TTS configured with voice ID:", persona.voiceId);
-      
-      // Set initial context settings for TTS
-      const contextSettings = await voiceConfigService.getContextSettings(this.currentContext);
-      ttsStreamingService.setContextSettings(contextSettings);
-      console.log("[Orchestrator] ✅ TTS context settings applied:", {
-        context: this.currentContext,
-        speed: contextSettings.speed,
-        stability: contextSettings.stability,
-        hasToneInstruction: !!contextSettings.tone_instruction,
-        tonePreview: contextSettings.tone_instruction?.substring(0, 100)
-      });
-      
+
       this.setupEventListeners();
-      console.log("[Orchestrator] ✅ Initialized");
+      console.log("[Orchestrator] ✅ Initialized with agent ID:", this.elevenLabsAgentId);
     } catch (error) {
       console.error("[Orchestrator] ❌ Initialization failed:", error);
-      // Don't throw - use fallback configuration
-      console.log("[Orchestrator] 🔄 Using fallback configuration");
-      ttsStreamingService.setVoiceId('EXAVITQu4vr4xnSDxMaL');
-      this.setupEventListeners();
     }
   }
 
   private setupEventListeners(): void {
-    voiceEventBus.on("ai.completed", async ({ fullText }: { fullText: string }) => {
-      console.log("[Orchestrator] 🎤 AI completed, TTS should auto-start via ai.chunk events");
-      // TTS service listens to ai.chunk events directly - no need to trigger here
-    });
-
-    console.log("[Orchestrator] 🎧 Event listeners configured");
+    console.log("[Orchestrator] 🎧 Setting up event listeners...");
   }
 
   /**
-   * Start a new live conversation (full-conversation mode)
+   * Start a new live conversation with ElevenLabs Conversational AI
    */
   async startConversation(
     userId: string,
     currentThreadId: string | null,
-    onResponse?: (response: string, threadId: string) => void
+    userName?: string
   ): Promise<void> {
     const prev = this.currentState;
-    voiceEventBus.emit("state.changed", { from: prev, to: "listening" });
     this.currentState = "listening";
+    this.userId = userId;
+    this.currentThreadId = currentThreadId;
+    this.userName = userName || "there";
 
     try {
-      console.log("[VoiceOrchestrator] 🎤 Starting live conversation mode...");
+      console.log("[Orchestrator] 🎤 Starting ElevenLabs conversation...");
+      
+      voiceEventBus.emit("state.changed", { from: prev, to: "listening" });
 
-      // Generate and play welcome message
-      const welcomeResponse = await aiResponseService.generateResponse(
-        "Greet the user warmly and naturally as their AI coach. Keep it brief (1-2 sentences) and conversational.",
-        userId,
-        currentThreadId
-      );
-
-      if (welcomeResponse.text) {
-        voiceEventBus.emit("conversation.started", {
-          welcomeMessage: welcomeResponse.text,
-          threadId: welcomeResponse.threadId || currentThreadId,
-        });
-
-        // Play welcome audio
-        await ttsStreamingService.synthesizeAndPlay(
-          welcomeResponse.text,
-          userId
-        );
-
-        // Wait for playback to complete before starting to listen
-        await new Promise<void>((resolve) => {
-          const handler = () => {
-            voiceEventBus.off("playback.ended", handler);
-            resolve();
-          };
-          voiceEventBus.on("playback.ended", handler);
-        });
+      // Get API key
+      const apiKey = process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY || "";
+      
+      if (!apiKey || !this.elevenLabsAgentId) {
+        throw new Error("ElevenLabs configuration missing");
       }
 
-      // Start listening after welcome message
-      await audioCaptureService.startRecording();
-      console.log("[VoiceOrchestrator] ✅ Live conversation started");
+      // Welcome message context for the agent
+      const welcomeContext = `You are starting a conversation with ${this.userName}. Greet them warmly and naturally by saying: "Hi ${this.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?"`;
+
+      // Start ElevenLabs conversation
+      await elevenLabsConversationalService.startConversation(
+        {
+          agentId: this.elevenLabsAgentId,
+          apiKey,
+          onMessage: async (role, message) => {
+            console.log(`[Orchestrator] 💬 ${role}:`, message);
+
+            if (role === "user") {
+              // User spoke - send to TWL agent workflow
+              this.currentState = "thinking";
+              voiceEventBus.emit("state.changed", { from: "listening", to: "thinking" });
+              
+              // Emit for UI display
+              voiceEventBus.emit("transcription.completed", { text: message });
+              
+              // TODO: Send to TWL agent workflow and get response
+              // For now, we'll echo back through the agent
+              // In production, this should call your agent API
+            } else if (role === "agent") {
+              // Agent speaking
+              this.currentState = "speaking";
+              voiceEventBus.emit("state.changed", { from: "thinking", to: "speaking" });
+              voiceEventBus.emit("ai.response", { text: message });
+              
+              // Return to listening when done
+              setTimeout(() => {
+                this.currentState = "listening";
+                voiceEventBus.emit("state.changed", { from: "speaking", to: "listening" });
+              }, 1000);
+            }
+          },
+          onError: (error) => {
+            console.error("[Orchestrator] ❌ Conversation error:", error);
+            voiceEventBus.emit("ai.error", error);
+          }
+        },
+        welcomeContext
+      );
+
+      this.currentMode = "full-conversation";
+      
+      console.log("[Orchestrator] ✅ ElevenLabs conversation started");
+      
+      voiceEventBus.emit("conversation.started", {
+        welcomeMessage: `Hi ${this.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+        threadId: currentThreadId
+      });
+
     } catch (error) {
-      console.error("[VoiceOrchestrator] ❌ Failed to start conversation:", error);
+      console.error("[Orchestrator] ❌ Failed to start conversation:", error);
+      this.currentState = "idle";
       voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
       throw error;
     }
   }
 
   /**
-   * Transcription-only mode (voice-to-text, no AI reply)
+   * Send agent response to ElevenLabs to speak naturally
    */
-  async startTranscriptionOnly(): Promise<void> {
-    console.log("[Orchestrator] 📝 Starting transcription-only mode...");
-    const previousMode = this.currentMode;
-    this.currentMode = "transcription-only";
-    voiceEventBus.emit("state.changed", { from: previousMode, to: "transcription-only" });
-
-    const permissionResult = await micPermissionService.requestPermission();
-    if (!permissionResult.canCapture) {
-      voiceEventBus.emit("permission.denied", {
-        type: "microphone",
-        message: permissionResult.message || "Microphone access is required for transcription",
-      });
-      throw new Error("Microphone permission denied");
+  async sendAgentResponse(text: string): Promise<void> {
+    try {
+      console.log("[Orchestrator] 📤 Sending agent response to ElevenLabs:", text.substring(0, 50));
+      await elevenLabsConversationalService.sendAgentResponse(text);
+    } catch (error) {
+      console.error("[Orchestrator] ❌ Failed to send agent response:", error);
     }
-
-    this.isConversationActive = true;
-    await audioCaptureService.startRecording();
-    console.log("[Orchestrator] ✅ Transcription-only mode active");
-  }
-
-  stopTranscription(): void {
-    console.log("[Orchestrator] 🛑 Stopping transcription");
-    this.stopConversation();
   }
 
   /**
    * Stop the current conversation and cleanup all resources
    */
   async stopConversation(): Promise<void> {
-    console.log("[VoiceOrchestrator] 🛑 Stopping conversation...");
+    console.log("[Orchestrator] 🛑 Stopping conversation...");
     
     const prev = this.currentState;
     
     try {
-      // Stop all audio services
-      await audioCaptureService.stopRecording();
-      await audioPlaybackService.stop();
-      
-      // Cleanup AI response service
-      aiResponseService.cleanup();
+      // End ElevenLabs conversation
+      await elevenLabsConversationalService.endConversation();
       
       // Reset state
       this.currentState = "idle";
+      this.currentMode = "idle";
       voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
       voiceEventBus.emit("conversation.ended");
       
-      console.log("[VoiceOrchestrator] ✅ Conversation stopped successfully");
+      console.log("[Orchestrator] ✅ Conversation stopped successfully");
     } catch (error) {
-      console.error("[VoiceOrchestrator] ❌ Error stopping conversation:", error);
+      console.error("[Orchestrator] ❌ Error stopping conversation:", error);
       // Force state to idle even if cleanup fails
       this.currentState = "idle";
+      this.currentMode = "idle";
       voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
       throw error;
     }
   }
 
   /**
-   * Set user ID so AI responses are correctly scoped
+   * Set user ID for context
    */
   setUserId(userId: string): void {
     this.userId = userId;
-    aiResponseService.setUserId(userId);
     console.log("[Orchestrator] 👤 User ID set:", userId);
   }
 
   /**
-   * Set conversation language and propagate to services
+   * Set user name for personalization
+   */
+  setUserName(userName: string): void {
+    this.userName = userName;
+    console.log("[Orchestrator] 👤 User name set:", userName);
+  }
+
+  /**
+   * Set conversation language
    */
   async setLanguage(language: SupportedLanguage): Promise<void> {
     this.currentLanguage = language;
     voiceEventBus.emit("language.changed", { language });
-    aiResponseService.setLanguage(language);
-    transcriptionService.setLanguage(language);
-    
     console.log("[Orchestrator] 🌍 Language set to:", language);
   }
 
   getCurrentLanguage(): SupportedLanguage {
     return this.currentLanguage;
-  }
-
-  setGender(gender: "male" | "female"): void {
-    this.currentGender = gender;
-    voiceEventBus.emit("gender.changed", { gender });
-    
-    console.log("[Orchestrator] 🎭 Gender set to:", gender);
-  }
-
-  async setContext(context: string): Promise<void> {
-    const previousContext = this.currentContext;
-    this.currentContext = context;
-    
-    // 🎯 FIX: Update TTS context settings when context changes
-    const contextSettings = await voiceConfigService.getContextSettings(context);
-    ttsStreamingService.setContextSettings(contextSettings);
-    
-    voiceEventBus.emit("pillar.switched", {
-      context,
-      previous: previousContext,
-    });
-    console.log("[Orchestrator] 🎯 Context switched:", { from: previousContext, to: context });
   }
 
   getCurrentMode(): "full-conversation" | "transcription-only" {
@@ -307,60 +221,20 @@ export class VoiceCoachOrchestrator {
   getVoiceConfig(): any {
     return {
       language: this.currentLanguage,
-      gender: this.currentGender,
-      context: this.currentContext,
+      agentId: this.elevenLabsAgentId,
     };
-  }
-
-  getConversationHistory(): Array<{ role: "user" | "assistant"; content: string }> {
-    return [...this.conversationHistory];
-  }
-
-  clearHistory(): void {
-    this.conversationHistory = [];
-    voiceEventBus.emit("history.cleared");
-    console.log("[Orchestrator] 🧹 History cleared");
   }
 
   cleanup(): void {
     console.log("[Orchestrator] 🧹 Cleaning up...");
-    this.stopConversation();
-    this.clearHistory();
+    this.stopConversation().catch(console.error);
     console.log("[Orchestrator] ✅ Cleanup complete");
   }
 
   /**
-   * 🎯 NEW: Set voice by ID (for when user changes voice in settings)
+   * Check if conversation is active
    */
-  async setVoiceId(voiceId: string): Promise<void> {
-    try {
-      console.log("[Orchestrator] 🎤 Changing voice to ID:", voiceId);
-      
-      // Find the voice in the service
-      const allVoices = voiceSelectionService.getAllVoices();
-      const matchingVoice = allVoices.find(v => v.voiceId === voiceId);
-      
-      if (matchingVoice) {
-        this.selectedVoiceId = voiceId;
-        this.currentLanguage = matchingVoice.language;
-        this.currentGender = matchingVoice.gender as "male" | "female";
-        
-        // Update TTS service
-        ttsStreamingService.setVoiceId(voiceId);
-        
-        console.log("[Orchestrator] ✅ Voice updated:", {
-          name: matchingVoice.name,
-          voiceId: voiceId,
-          language: matchingVoice.language,
-          gender: matchingVoice.gender
-        });
-        
-        voiceEventBus.emit("voice.changed", { persona: matchingVoice });
-      } else {
-        console.error("[Orchestrator] ❌ Voice ID not found:", voiceId);
-      }
-    } catch (error) {
-      console.error("[Orchestrator] ❌ Failed to set voice ID:", error);
-    }
+  isActive(): boolean {
+    return elevenLabsConversationalService.isActive();
   }
 }
