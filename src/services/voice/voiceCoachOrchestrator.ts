@@ -19,8 +19,13 @@ export class VoiceCoachOrchestrator {
   private userName: string = "";
   private currentLanguage: SupportedLanguage = "en";
   public initPromise: Promise<void>;
+  private currentUserId?: string;
+  private currentUserName?: string;
+  private elevenLabsAgentId: string = "";
+  private conversationStartTime?: Date;
+  private transcriptMessages: Array<{ role: "user" | "assistant"; content: string; timestamp: string }> = [];
 
-  constructor() {
+  constructor(userId?: string, userName?: string) {
     this.initPromise = this.initialize();
   }
 
@@ -44,7 +49,7 @@ export class VoiceCoachOrchestrator {
     userName?: string
   ): Promise<void> {
     try {
-      console.log("[VoiceOrchestrator] 🎤 Starting live conversation with ElevenLabs agent...");
+      console.log("[VoiceOrchestrator] 🎙️ Starting live conversation with ElevenLabs agent...");
 
       // Wait for initialization
       await this.initPromise;
@@ -69,30 +74,25 @@ export class VoiceCoachOrchestrator {
         throw new Error("ElevenLabs API key not configured");
       }
 
+      // Reset transcript
+      this.conversationStartTime = new Date();
+      this.transcriptMessages = [];
+
       console.log("[VoiceOrchestrator] 🚀 Connecting to agent (GPT-4o will handle responses)...");
 
       // Start ElevenLabs conversation - agent handles everything
       await elevenLabsConversationalService.startConversation({
         agentId,
         apiKey,
-        onMessage: async (role, message) => {
-          if (role === "user") {
-            // User spoke
-            this.currentState = "thinking";
-            voiceEventBus.emit("state.changed", { from: "listening", to: "thinking" });
-            voiceEventBus.emit("transcription.completed", { text: message });
-          } else if (role === "agent") {
-            // Agent speaking (GPT-4o generated response)
-            this.currentState = "speaking";
-            voiceEventBus.emit("state.changed", { from: "thinking", to: "speaking" });
-            voiceEventBus.emit("ai.response", { text: message });
-            
-            // Return to listening
-            setTimeout(() => {
-              this.currentState = "listening";
-              voiceEventBus.emit("state.changed", { from: "speaking", to: "listening" });
-            }, 1000);
-          }
+        onMessage: (message) => {
+          console.log("[VoiceOrchestrator] 📝 Message received:", message);
+          
+          // Add to transcript
+          this.transcriptMessages.push({
+            role: message.source === "user" ? "user" : "assistant",
+            content: message.message,
+            timestamp: new Date().toISOString(),
+          });
         },
         onError: (error) => {
           console.error("[VoiceOrchestrator] ❌ Error:", error);
@@ -123,24 +123,35 @@ export class VoiceCoachOrchestrator {
    */
   async stopConversation(): Promise<void> {
     console.log("[VoiceOrchestrator] 🛑 Stopping conversation...");
-    
+
+    // Calculate duration
+    const duration = this.conversationStartTime
+      ? Math.floor((Date.now() - this.conversationStartTime.getTime()) / 1000)
+      : undefined;
+
+    // Save transcript if there are messages
+    if (this.transcriptMessages.length > 0 && this.currentUserId) {
+      console.log("[VoiceOrchestrator] 💾 Saving transcript...");
+      const { liveCallTranscriptService } = await import("../liveCallTranscriptService");
+      await liveCallTranscriptService.saveTranscript(
+        this.currentUserId,
+        this.transcriptMessages,
+        duration
+      );
+    }
+
+    // Stop the conversation service
+    await elevenLabsConversationalService.stopConversation();
+
+    // Emit stopped event
     const prev = this.currentState;
     
-    try {
-      await elevenLabsConversationalService.stopConversation();
-      
-      this.currentState = "idle";
-      this.currentMode = "idle";
-      voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
-      voiceEventBus.emit("conversation.ended");
-      
-      console.log("[VoiceOrchestrator] ✅ Conversation stopped");
-    } catch (error) {
-      console.error("[VoiceOrchestrator] ❌ Error stopping:", error);
-      this.currentState = "idle";
-      this.currentMode = "idle";
-      throw error;
-    }
+    this.currentState = "idle";
+    this.currentMode = "idle";
+    voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
+    voiceEventBus.emit("conversation.ended");
+    
+    console.log("[VoiceOrchestrator] ✅ Conversation stopped");
   }
 
   /**

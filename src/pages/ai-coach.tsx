@@ -30,6 +30,8 @@ import { Button } from "@/components/ui/button";
 import { VoiceCoach } from "@/components/chat/VoiceCoach";
 import { FullscreenWaveAnimation } from "@/components/chat/FullscreenWaveAnimation";
 import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
+import { TranscriptHistoryPanel } from "@/components/chat/TranscriptHistoryPanel";
+import type { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -1376,6 +1378,27 @@ export default function AICoachPage() {
             onDeleteThread={handleDeleteThread}
             onRenameThread={handleRenameThread}
           />
+          <ScrollArea className="h-64">
+            <div className="p-4">
+              <VoicePersonaSelector
+                value={chatPrefs.gender || "female"}
+                onValueChange={handleGenderChange}
+              />
+
+              {/* Call History */}
+              {user && (
+                <div className="mt-6">
+                  <TranscriptHistoryPanel
+                    userId={user.id}
+                    onSelectTranscript={(transcript) => {
+                      console.log("Selected transcript:", transcript);
+                      // Optionally load transcript into chat view
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          </ScrollArea>
         </SheetContent>
       </Sheet>
 

@@ -1832,6 +1832,47 @@ export type Database = {
           },
         ]
       }
+      live_call_transcripts: {
+        Row: {
+          conversation_data: Json
+          created_at: string | null
+          duration_seconds: number | null
+          id: string
+          language: string | null
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          conversation_data?: Json
+          created_at?: string | null
+          duration_seconds?: number | null
+          id?: string
+          language?: string | null
+          title?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          conversation_data?: Json
+          created_at?: string | null
+          duration_seconds?: number | null
+          id?: string
+          language?: string | null
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_call_transcripts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       master_agent_sections: {
         Row: {
           created_at: string | null
