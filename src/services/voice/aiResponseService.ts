@@ -239,6 +239,103 @@ export class AIResponseService {
     this.isProcessing = false;
     this.isEnabled = false;
   }
+
+  /**
+   * Generate AI response for a given prompt (used for welcome messages)
+   * Streams the response and emits events for TTS
+   */
+  async generateResponse(prompt: string, conversationHistory: Array<{ role: "user" | "assistant"; content: string }>): Promise<string> {
+    console.log('[AI Voice] 🎤 Generating response for prompt:', prompt.substring(0, 50));
+    
+    if (!this.userId) {
+      throw new Error('User ID not set');
+    }
+
+    try {
+      this.isProcessing = true;
+      this.abortController = new AbortController();
+
+      voiceEventBus.emit('ai.thinking');
+
+      let streamedText = '';
+      let chunkCount = 0;
+      
+      console.log('[AI Voice] 🌊 Calling /api/agent/chat stream for welcome message...');
+      
+      // Get session token for auth
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('No active session found');
+      }
+
+      // Call streaming API
+      const response = await fetch('/api/agent/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          message: prompt,
+          metadata: {
+            source: 'voice_mode',
+            language: this.currentLanguage,
+            isWelcome: true
+          }
+        }),
+        signal: this.abortController.signal
+      });
+
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status} ${response.statusText}`);
+      }
+
+      if (!response.body) {
+        throw new Error('No response body from API');
+      }
+
+      // Read the stream
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        if (chunk) {
+          chunkCount++;
+          streamedText += chunk;
+          
+          // Emit chunk for TTS
+          console.log(`[AI Voice] 📤 Emitting ai.chunk #${chunkCount}:`, chunk.substring(0, 30));
+          voiceEventBus.emit('ai.chunk', { text: chunk, isComplete: false });
+        }
+      }
+
+      console.log('[AI Voice] ✅ Welcome message generation complete, total chunks:', chunkCount);
+
+      // Emit final completion chunk for TTS
+      console.log('[AI Voice] 🏁 Emitting final ai.chunk (isComplete: true)');
+      voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
+      
+      console.log('[AI Voice] ✅ Emitting ai.completed with full text');
+      voiceEventBus.emit('ai.completed', { fullText: streamedText });
+
+      return streamedText;
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') {
+        console.log('[AI Voice] ⚠️ Welcome message generation aborted');
+      } else {
+        console.error('[AI Voice] ❌ Error generating welcome message:', error);
+        voiceEventBus.emit('ai.error', error as Error);
+      }
+      throw error;
+    } finally {
+      this.isProcessing = false;
+      this.abortController = null;
+    }
+  }
 }
 
 export const aiResponseService = new AIResponseService();
