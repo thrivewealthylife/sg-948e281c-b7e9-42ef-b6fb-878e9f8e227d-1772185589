@@ -240,6 +240,7 @@ export type Database = {
           id: string
           metadata: Json | null
           role: string
+          session_id: string | null
           thread_id: string
           user_id: string | null
         }
@@ -249,6 +250,7 @@ export type Database = {
           id?: string
           metadata?: Json | null
           role: string
+          session_id?: string | null
           thread_id: string
           user_id?: string | null
         }
@@ -258,10 +260,18 @@ export type Database = {
           id?: string
           metadata?: Json | null
           role?: string
+          session_id?: string | null
           thread_id?: string
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "ai_coach_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "ai_coach_sessions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ai_coach_messages_thread_id_fkey"
             columns: ["thread_id"]
@@ -270,6 +280,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ai_coach_sessions: {
+        Row: {
+          created_at: string
+          duration_seconds: number | null
+          ended_at: string | null
+          id: string
+          language: string | null
+          metadata: Json | null
+          session_type: string
+          started_at: string
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_seconds?: number | null
+          ended_at?: string | null
+          id?: string
+          language?: string | null
+          metadata?: Json | null
+          session_type: string
+          started_at?: string
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_seconds?: number | null
+          ended_at?: string | null
+          id?: string
+          language?: string | null
+          metadata?: Json | null
+          session_type?: string
+          started_at?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       ai_coach_threads: {
         Row: {
