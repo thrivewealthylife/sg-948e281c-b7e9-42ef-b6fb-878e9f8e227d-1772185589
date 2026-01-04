@@ -5,25 +5,22 @@ import { MessageList, ChatMessage as UIMessage } from "@/components/chat/Message
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain, PhoneOff, Phone, Send, Settings, Sparkles, Volume2, X } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain, PhoneOff } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
 import { voiceChatService } from "@/services/voiceChatService";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
 import { meditationLibraryService, type MeditationItem } from "@/services/contentLibraryService";
 import { Button } from "@/components/ui/button";
-import { VoiceCoach } from "@/components/chat/VoiceCoach";
 import { FullscreenWaveAnimation } from "@/components/chat/FullscreenWaveAnimation";
 import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
 import { TranscriptHistoryPanel } from "@/components/chat/TranscriptHistoryPanel";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/contexts/I18nContext";
 import { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
-import { tokenLimitService } from "@/services/tokenLimitService";
 import { StreamAdapter } from "@/lib/stream-adapter";
 import { voiceEventBus } from "@/services/voiceEventBus";
 import { micPermissionService } from "@/services/voice/micPermissionService";
@@ -52,22 +49,31 @@ export default function AICoachPage() {
   const { language } = useI18n();
   const chatPrefs = useChatPreferences();
 
+  // Core Chat State
   const [messages, setMessages] = useState<AICoachMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [loadingDuration, setLoadingDuration] = useState(0);
   const [showSlowWarning, setShowSlowWarning] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [input, setInput] = useState("");
+  const [currentThreadId, setCurrentThreadId] = useState<string | null>(null);
+  
+  // Voice & Audio State
+  const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
   const [listening, setListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
+  const [inputAudioLevel, setInputAudioLevel] = useState(0);
+  const [outputAudioLevel, setOutputAudioLevel] = useState(0);
+  const [showFullscreenWave, setShowFullscreenWave] = useState(false);
+  const [isLiveMode, setIsLiveMode] = useState(false);
+  const [isOrchestratorReady, setIsOrchestratorReady] = useState(false);
+
+  // UI State
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
-  const [isLiveMode, setIsLiveMode] = useState(false);
-  const [currentThreadId, setCurrentThreadId] = useState<string | null>(null);
 
-  // Advanced voice feature states
+  // Advanced Voice Feature States
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
   const [currentLanguage, setCurrentLanguage] = useState<string>("en");
   const [currentContext, setCurrentContext] = useState<string>("general");
@@ -77,32 +83,42 @@ export default function AICoachPage() {
   const [currentGender, setCurrentGender] = useState<"male" | "female">("female");
   const [tokenUsage, setTokenUsage] = useState<any>(null);
 
-  // Meditation state
+  // Meditation State
   const [showMeditationPicker, setShowMeditationPicker] = useState(false);
   const [selectedMeditation, setSelectedMeditation] = useState<MeditationItem | null>(null);
   const [availableMeditations, setAvailableMeditations] = useState<MeditationItem[]>([]);
   const [meditationReasoning, setMeditationReasoning] = useState<string>("");
 
-  // Refs for audio handling
+  // Refs
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const isProcessingRef = useRef(false);
   const messageQueueRef = useRef<string[]>([]);
 
+  // --- Handlers ---
+
   const handleHistoryOpen = () => {
     setHistoryOpen(true);
   };
 
-  const handleSelectThread = async (threadId: string) => {
-    console.log("[AI Coach] Loading thread:", threadId);
-    setCurrentThreadId(threadId);
+  const handleSelectHistoryItem = async (item: any) => {
+    // Determine if it's a thread or a transcript
+    // Both usually have an ID.
+    // If it comes from TranscriptHistoryPanel, it might be a full object.
+    const itemId = item.id;
+    
+    console.log("[AI Coach] Loading history item:", itemId);
+    setCurrentThreadId(itemId);
     setHistoryOpen(false);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return;
 
-      const response = await fetch(`/api/agent/thread/${threadId}`, {
+      // Try to fetch as a thread
+      // Note: If we need to distinguish between thread and transcript, we might need a type check or separate endpoints.
+      // For now, assuming standard chat threads.
+      const response = await fetch(`/api/agent/thread/${itemId}`, {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
@@ -122,107 +138,45 @@ export default function AICoachPage() {
       setMessages(threadMessages);
       
       toast({
-        title: "Thread loaded",
+        title: "Conversation loaded",
         description: threadData.title || "Previous conversation",
         duration: 2000
       });
     } catch (error) {
       console.error("[AI Coach] Failed to load thread:", error);
       toast({
-        title: "Failed to load thread",
+        title: "Failed to load",
         description: "Could not load the conversation. Please try again.",
         variant: "destructive"
       });
     }
   };
 
-  const handleDeleteThread = async (threadId: string) => {
-    console.log("[AI Coach] Deleting thread:", threadId);
+  const handleClearThread = async () => {
+    if (!user) return;
 
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return;
-
-      const response = await fetch(`/api/agent/thread/${threadId}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-
-      if (!response.ok) throw new Error("Failed to delete thread");
-
-      // Remove from local state
-      setThreads(prev => ({
-        today: prev.today.filter(t => t.id !== threadId),
-        past: prev.past.filter(t => t.id !== threadId)
-      }));
-
-      // If we deleted the current thread, clear messages
-      if (threadId === currentThreadId) {
-        handleClearThread();
-        setCurrentThreadId(null);
-      }
-
-      toast({
-        title: "Thread deleted",
-        description: "Conversation deleted successfully",
-        duration: 2000
-      });
-    } catch (error) {
-      console.error("[AI Coach] Failed to delete thread:", error);
-      toast({
-        title: "Failed to delete",
-        description: "Could not delete the conversation. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleRenameThread = async (threadId: string, newTitle: string) => {
-    console.log("[AI Coach] Renaming thread:", threadId, newTitle);
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return;
-
-      const response = await fetch(`/api/agent/thread/${threadId}`, {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ title: newTitle })
-      });
-
-      if (!response.ok) throw new Error("Failed to rename thread");
-
-      // Update local state
-      setThreads(prev => ({
-        today: prev.today.map(t => t.id === threadId ? { ...t, title: newTitle } : t),
-        past: prev.past.map(t => t.id === threadId ? { ...t, title: newTitle } : t)
-      }));
-
-      toast({
-        title: "Thread renamed",
-        description: newTitle,
-        duration: 2000
-      });
-    } catch (error) {
-      console.error("[AI Coach] Failed to rename thread:", error);
-      toast({
-        title: "Failed to rename",
-        description: "Could not rename the conversation. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleNewThread = () => {
-    console.log("[AI Coach] Starting new thread");
+    // Clear thread ID to start fresh conversation
     setCurrentThreadId(null);
-    handleClearThread();
-    setHistoryOpen(false);
+
+    // Clear local messages (keep only assistant welcome message)
+    const welcomeMessages = {
+      "en": `Hi ${profile?.full_name || "there"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+      "fr": `Bonjour ${profile?.full_name || "there"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
+      "es": `¡Hola ${profile?.full_name || "there"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
+      "ar": `مرحباً ${profile?.full_name || "there"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
+    };
+
+    const welcomeMessage: AICoachMessage = {
+      role: "assistant",
+      content: welcomeMessages[language as keyof typeof welcomeMessages] || welcomeMessages["en"],
+      timestamp: new Date().toISOString(),
+    };
+
+    setMessages([welcomeMessage]);
+    setInput("");
+    setConnectionError(null);
+
+    console.log("[AI Coach] ✅ Thread cleared - starting fresh conversation");
   };
 
   const handleSendMessage = useCallback(
@@ -442,24 +396,23 @@ export default function AICoachPage() {
     [messages, user, profile, language, router, chatPrefs.prefs.coachGender, isLiveMode, listening, currentThreadId]
   );
 
-  // Create orchestrator ONCE on mount (depend only on user ID)
+  // --- Effects ---
+
+  // Create orchestrator ONCE on mount
   useEffect(() => {
     if (!user?.id || !profile?.id) return;
 
     console.log("[AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...");
 
-    // Create orchestrator only if it doesn't exist
     if (!orchestratorRef.current) {
       console.log("[AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance");
 
       const orchestrator = new VoiceCoachOrchestrator();
       orchestratorRef.current = orchestrator;
 
-      // Set user context
       orchestrator.setUserId(user.id);
       orchestrator.setUserName(profile.full_name || "there");
 
-      // Wait for initialization
       orchestrator.initPromise.then(() => {
         console.log("[AI Coach] ✅ Orchestrator Lifecycle: Ready");
         setIsOrchestratorReady(true);
@@ -469,7 +422,6 @@ export default function AICoachPage() {
       });
     }
 
-    // Cleanup only on unmount or if user changes
     return () => {
       if (orchestratorRef.current) {
         console.log("[AI Coach] 🧹 Orchestrator Lifecycle: Cleaning up");
@@ -478,9 +430,9 @@ export default function AICoachPage() {
         setIsOrchestratorReady(false);
       }
     };
-  }, [user?.id, profile?.id, profile?.full_name]); // Include user name for personalization
+  }, [user?.id, profile?.id, profile?.full_name]);
 
-  // Handle language changes separately (without recreating orchestrator)
+  // Handle language changes
   useEffect(() => {
     if (orchestratorRef.current && isOrchestratorReady && language) {
       const currentOrchestratorLanguage = orchestratorRef.current.getCurrentLanguage();
@@ -514,7 +466,6 @@ export default function AICoachPage() {
       timestamp: new Date().toISOString(),
     };
 
-    // Only set welcome message if no messages exist (clean slate)
     setMessages(prev => {
        if (prev.length === 0) {
            return [welcomeMessage];
@@ -526,26 +477,21 @@ export default function AICoachPage() {
 
     // Event handlers
     const handleTranscriptionCompleted = ({ text, context }: { text: string; context?: any }) => {
-      // Check orchestrator mode
       const mode = orchestratorRef.current?.getCurrentMode();
       console.log("[AI Coach] 📝 Transcription completed:", { text, mode, context });
 
       if (mode === "transcription-only") {
-          // Voice-to-text input: show in input field
           console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
           setInput(text);
           setListening(false);
           setVoiceStatus("idle");
         } else if (mode === "full-conversation") {
-          // Live Mode - send directly to chat API (will be saved to thread)
           console.log("[AI Coach] 📝 Live Mode transcription - sending to thread:", text);
           handleSendMessage(text);
         }
     };
 
     const handleAICompleted = ({ fullText }: { fullText: string }) => {
-        // In Live Mode, AI responses are already handled by handleSendMessage
-        // This event is redundant but kept for potential future use
         if (isLiveMode) {
           console.log("[AI Coach] 🤖 Live Mode AI response complete:", fullText.substring(0, 50));
         }
@@ -585,7 +531,6 @@ export default function AICoachPage() {
         console.log("[AI Coach] 📞 Conversation started - showing welcome state");
         setVoiceStatus("thinking");
         
-        // Add a temporary welcome message placeholder
         const welcomePlaceholder: AICoachMessage = {
           role: "assistant",
           content: "...",
@@ -601,7 +546,6 @@ export default function AICoachPage() {
     const handleLanguageDetected = (data: any) => {
         console.log("[AI Coach] 🌍 Language detected:", data.language);
         setCurrentLanguage(data.language);
-        // Auto-update orchestrator language
         if (orchestratorRef.current) {
           orchestratorRef.current.setLanguage(data.language);
         }
@@ -625,7 +569,6 @@ export default function AICoachPage() {
         setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
     };
 
-    // 🎯 NEW: Audio level handlers for real-time visualization
     const handleInputLevel = (data: { level: number }) => {
         setInputAudioLevel(data.level);
     };
@@ -643,21 +586,6 @@ export default function AICoachPage() {
         setShowFullscreenWave(false);
     };
 
-    // Remove old listeners to prevent duplicates
-    voiceEventBus.off("transcription.completed", handleTranscriptionCompleted);
-    voiceEventBus.off("transcription.error", handleTranscriptionError);
-    voiceEventBus.off("ai.thinking", handleAIThinking);
-    voiceEventBus.off("ai.completed", handleAICompleted);
-    voiceEventBus.off("ai.error", handleAIError);
-    voiceEventBus.off("playback.started", handlePlaybackStarted);
-    voiceEventBus.off("playback.ended", handlePlaybackEnded);
-    voiceEventBus.off("conversation.started", handleConversationStarted);
-    voiceEventBus.off("emotion.detected", handleEmotionDetected);
-    voiceEventBus.off("language.detected", handleLanguageDetected);
-    voiceEventBus.off("voice.changed", handleVoiceChanged);
-    voiceEventBus.off("pillar.switched", handlePillarSwitched);
-    voiceEventBus.off("pillar.suggested", handlePillarSuggested);
-
     // Attach event listeners
     voiceEventBus.on("transcription.completed", handleTranscriptionCompleted);
     voiceEventBus.on("transcription.error", handleTranscriptionError);
@@ -672,13 +600,10 @@ export default function AICoachPage() {
     voiceEventBus.on("voice.changed", handleVoiceChanged);
     voiceEventBus.on("pillar.switched", handlePillarSwitched);
     voiceEventBus.on("pillar.suggested", handlePillarSuggested);
-    
-    // 🎯 NEW: Audio level events
     voiceEventBus.on("audio.input.level", handleInputLevel);
     voiceEventBus.on("audio.output.level", handleOutputLevel);
 
     return () => {
-      // Cleanup event listeners only
       voiceEventBus.off("transcription.completed", handleTranscriptionCompleted);
       voiceEventBus.off("transcription.error", handleTranscriptionError);
       voiceEventBus.off("ai.thinking", handleAIThinking);
@@ -692,17 +617,14 @@ export default function AICoachPage() {
       voiceEventBus.off("voice.changed", handleVoiceChanged);
       voiceEventBus.off("pillar.switched", handlePillarSwitched);
       voiceEventBus.off("pillar.suggested", handlePillarSuggested);
-      
-      // 🎯 NEW: Cleanup audio level events
       voiceEventBus.off("audio.input.level", handleInputLevel);
       voiceEventBus.off("audio.output.level", handleOutputLevel);
     };
   }, [user, profile, language, isLiveMode, listening, currentThreadId]);
 
-  // Toggle listening for VOICE-TO-TEXT INPUT using orchestrator in transcription-only mode
+  // Voice Functions
   const toggleListening = useCallback(async () => {
     if (listening || isTranscribing) {
-      // Stop transcription
       console.log("[AI Coach] 🛑 Stopping voice-to-text capture...");
       if (orchestratorRef.current) {
         orchestratorRef.current.stopTranscription();
@@ -711,7 +633,6 @@ export default function AICoachPage() {
       setIsTranscribing(false);
       setVoiceStatus("idle");
     } else {
-      // Check microphone permission first
       console.log("[AI Coach] Checking microphone permission...");
       const permissionResult = await micPermissionService.requestPermission();
       
@@ -720,7 +641,6 @@ export default function AICoachPage() {
         setConnectionError(permissionResult.message || "Microphone access denied");
         return;
       }
-      console.log("[AI Coach] ✅ Microphone permission granted");
 
       if (!orchestratorRef.current || !isOrchestratorReady) {
         console.error("[AI Coach] Orchestrator not ready for transcription");
@@ -730,18 +650,14 @@ export default function AICoachPage() {
 
       try {
         console.log("[AI Coach] 🎤 Starting voice-to-text capture (transcription-only mode)...");
-        
-        // Use orchestrator in transcription-only mode
         await orchestratorRef.current.startTranscriptionOnly();
-        
         setListening(true);
         setIsTranscribing(true);
         setVoiceStatus("listening");
         setConnectionError(null);
-        console.log("[AI Coach] ✅ Voice-to-text capture started (will auto-stop on silence)");
       } catch (error) {
         console.error("[AI Coach] ❌ Failed to start voice-to-text:", error);
-        setConnectionError(error instanceof Error ? error.message : "Could not access microphone. Please check permissions.");
+        setConnectionError(error instanceof Error ? error.message : "Could not access microphone.");
         setListening(false);
         setIsTranscribing(false);
         setVoiceStatus("idle");
@@ -749,60 +665,41 @@ export default function AICoachPage() {
     }
   }, [listening, isTranscribing, isOrchestratorReady]);
 
-  // Define handleStopLiveMode BEFORE it's used in startLiveMode or JSX
   const handleStopLiveMode = async () => {
     console.log("[AI Coach] 🛑 Stopping Live Mode...");
-    
     try {
       if (orchestratorRef.current) {
-        console.log("[AI Coach] 🔄 Calling orchestrator.stopConversation()...");
         await orchestratorRef.current.stopConversation();
-        console.log("[AI Coach] ✅ Orchestrator stopped");
       }
-      
-      // Reset all state
       setIsLiveMode(false);
       setListening(false);
       setVoiceStatus("idle");
       setInputAudioLevel(0);
       setOutputAudioLevel(0);
       setShowFullscreenWave(false);
-      
-      console.log("[AI Coach] ✅ Live Mode stopped successfully");
     } catch (error) {
       console.error("[AI Coach] ❌ Error stopping Live Mode:", error);
-      
-      // Force reset state even on error
       setIsLiveMode(false);
       setListening(false);
       setVoiceStatus("idle");
-      setInputAudioLevel(0);
-      setOutputAudioLevel(0);
-      setShowFullscreenWave(false);
     }
   };
 
   const startLiveMode = async () => {
-    // Check microphone permission first
     console.log("[AI Coach] Checking microphone permission for Live Mode...");
     const permissionResult = await micPermissionService.requestPermission();
     
     if (!permissionResult.canCapture) {
-      console.error("[AI Coach] ❌ Microphone permission denied for Live Mode");
       setConnectionError(permissionResult.message || "Microphone access denied");
       return;
     }
-    console.log("[AI Coach] ✅ Microphone permission granted for Live Mode");
 
     if (!orchestratorRef.current) {
-      console.error("[AI Coach] Orchestrator not initialized");
-      setConnectionError("Voice system not ready. Please wait a moment and try again.");
+      setConnectionError("Voice system not ready.");
       return;
     }
 
-    // CRITICAL: Wait for orchestrator to be ready
     if (!isOrchestratorReady) {
-      console.error("[AI Coach] Orchestrator not ready yet");
       toast({
         title: "Voice System Initializing",
         description: "Please wait a moment for the voice system to finish initializing...",
@@ -818,96 +715,46 @@ export default function AICoachPage() {
     setShowFullscreenWave(true);
 
     try {
-      console.log("[AI Coach] 📞 Calling orchestrator.startConversation()...");
       await orchestratorRef.current.startConversation(
         user!.id, 
         currentThreadId,
         profile?.full_name?.split(' ')[0] || "Friend"
       );
-      console.log("[AI Coach] 📞 Conversation started, setting UI state...");
-      setListening(true);
-      setVoiceStatus("listening");
-      console.log("[AI Coach] ✅ Live Mode fully activated");
     } catch (error) {
       console.error("[AI Coach] ❌ Failed to start Live Mode:", error);
-      
-      const errorMessage = error instanceof Error ? error.message : "Failed to start live mode";
-      
       toast({
         title: "Cannot Start Voice Call",
-        description: errorMessage,
+        description: error instanceof Error ? error.message : "Failed to start live mode",
         variant: "destructive",
       });
-      
-      setIsLiveMode(false);
-      setListening(false);
-      setVoiceStatus("idle");
-      setShowFullscreenWave(false);
+      handleStopLiveMode();
     }
   };
 
-  const endLiveMode = async () => {
-    await handleStopLiveMode();
-  };
+  const handleVoiceChange = useCallback(
+    async (voiceId: string) => {
+      console.log("[AI Coach] 🎤 Voice changed:", voiceId);
+      setCurrentVoiceId(voiceId);
+      chatPrefs.setVoiceId(voiceId);
+      toast({
+        title: `✅ Voice updated`,
+        description: `Voice changed successfully`,
+        duration: 2000
+      });
+    },
+    [chatPrefs, toast]
+  );
 
-  const onSend = () => {
-    handleSendMessage(input);
-  };
-
-  const retryConnection = () => {
-    setConnectionError(null);
-    if (input.trim()) {
-      handleSendMessage(input);
-    }
-  };
-
-  const handleClearThread = async () => {
-    if (!user) return;
-
-    // Clear thread ID to start fresh conversation
-    setCurrentThreadId(null);
-
-    // Clear local messages (keep only assistant welcome message)
-    const welcomeMessages = {
-      "en": `Hi ${profile?.full_name || "there"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
-      "fr": `Bonjour ${profile?.full_name || "there"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
-      "es": `¡Hola ${profile?.full_name || "there"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
-      "ar": `مرحباً ${profile?.full_name || "there"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
-    };
-
-    const welcomeMessage: AICoachMessage = {
-      role: "assistant",
-      content: welcomeMessages[language as keyof typeof welcomeMessages] || welcomeMessages["en"],
-      timestamp: new Date().toISOString(),
-    };
-
-    setMessages([welcomeMessage]);
-    setInput("");
-    setConnectionError(null);
-
-    console.log("[AI Coach] ✅ Thread cleared - starting fresh conversation");
-  };
-
-  const handleClose = () => {
-    router.push("/today");
-  };
-
-  // Meditation handlers
+  // Meditation Handlers
   const handleMeditationSelect = (meditation: MeditationItem) => {
     setSelectedMeditation(meditation);
     setShowMeditationPicker(false);
   };
 
-  const handleCloseMeditationPlayer = () => {
-    setSelectedMeditation(null);
-  };
-
   const handleOpenMeditationPicker = async () => {
     setShowMeditationPicker(true);
-    // Load some default meditations if empty
     if (availableMeditations.length === 0) {
       try {
-        // Fetch all active meditations
         const items = await meditationLibraryService.getAll();
         setAvailableMeditations(items);
       } catch (error) {
@@ -916,7 +763,6 @@ export default function AICoachPage() {
     }
   };
 
-  // Accept pillar suggestion
   const acceptPillarSuggestion = () => {
     if (suggestedPillar && orchestratorRef.current) {
       const contextId = suggestedPillar.suggested.toLowerCase();
@@ -927,44 +773,11 @@ export default function AICoachPage() {
     }
   };
 
-  // Handle voice changes from settings
-  const setSelectedVoiceId = (voiceId: string) => {
-    setCurrentVoiceId(voiceId);
-  };
-
-  const handleVoiceChange = useCallback(
-    async (voiceId: string) => {
-      console.log("[AI Coach] 🎤 Voice changed:", voiceId);
-      setSelectedVoiceId(voiceId);
-      chatPrefs.setVoiceId(voiceId);
-
-      // Update orchestrator with new voice ID
-      if (orchestratorRef.current && isOrchestratorReady) {
-        try {
-          toast({
-            title: `✅ Voice updated`,
-            description: `Voice changed successfully`,
-            duration: 2000
-          });
-        } catch (error) {
-          console.error("[AI Coach] Failed to update orchestrator voice:", error);
-          toast({
-            title: "⚠️ Voice Update",
-            description: "Voice will be used on next session",
-            duration: 2000
-          });
-        }
-      } else {
-        console.log("[AI Coach] ℹ️ Orchestrator not ready, voice will be used on next session");
-      }
-    },
-    [isOrchestratorReady, chatPrefs, toast]
-  );
-
-  // Initialize voice from preferences
-
-  const handleGenderChange = (gender: "male" | "female") => {
-    chatPrefs.setCoachGender(gender);
+  const retryConnection = () => {
+    setConnectionError(null);
+    if (input.trim()) {
+      handleSendMessage(input);
+    }
   };
 
   if (initialLoading) {
@@ -987,7 +800,7 @@ export default function AICoachPage() {
             onClear={handleClearThread}
             onHistory={handleHistoryOpen}
             onSettings={() => setDrawerOpen(true)}
-            onClose={handleClose}
+            onClose={() => router.push("/today")}
           />
         </div>
       </div>
@@ -1018,14 +831,14 @@ export default function AICoachPage() {
           >
             <AlertCircle className="h-4 w-4 text-yellow-600" />
             <AlertDescription className="text-sm text-yellow-800 dark:text-yellow-200">
-              The AI is taking longer than usual ({loadingDuration}s). Your request is still processing...
+              The AI is taking longer than usual. Your request is still processing...
             </AlertDescription>
           </Alert>
         </div>
       )}
 
       <div className="flex-1 overflow-hidden relative">
-        {/* Voice Status Bar */}
+        {/* Voice Status Overlay */}
         <AnimatePresence>
           {(voiceStatus !== "idle" || currentEmotion || currentLanguage !== "en" || isLiveMode) && (
             <motion.div
@@ -1036,9 +849,7 @@ export default function AICoachPage() {
             >
               <div className="max-w-4xl mx-auto px-4 py-3">
                 <div className="flex flex-col gap-3">
-                  {/* Top Row: Status and Badges */}
                   <div className="flex items-center justify-between">
-                    {/* Left: Voice Status */}
                     <div className="flex items-center gap-3">
                       {voiceStatus === "listening" && (
                         <>
@@ -1063,7 +874,6 @@ export default function AICoachPage() {
                       )}
                     </div>
 
-                    {/* Right: Badges and Actions */}
                     <div className="flex items-center gap-2">
                       {currentEmotion && (
                         <Badge variant="secondary" className="bg-pink-500/20 text-pink-200 border-pink-400/30">
@@ -1077,12 +887,6 @@ export default function AICoachPage() {
                           {currentLanguage.toUpperCase()}
                         </Badge>
                       )}
-                      {currentContext !== "general" && (
-                        <Badge variant="secondary" className="bg-purple-500/20 text-purple-200 border-purple-400/30">
-                          <Brain className="h-3 w-3 mr-1" />
-                          {currentContext}
-                        </Badge>
-                      )}
                       {!isLiveMode && voiceStatus === "idle" && (
                         <button
                           onClick={handleOpenMeditationPicker}
@@ -1094,9 +898,7 @@ export default function AICoachPage() {
                     </div>
                   </div>
 
-                  {/* Bottom Row: Audio Visualizers */}
                   <div className="flex gap-2">
-                    {/* Input Visualizer (Microphone) */}
                     {(voiceStatus === "listening" || inputAudioLevel > 0) && (
                       <div className="flex-1 flex flex-col gap-1">
                         <span className="text-[10px] text-white/60 uppercase tracking-wider">Input</span>
@@ -1109,8 +911,6 @@ export default function AICoachPage() {
                         />
                       </div>
                     )}
-
-                    {/* Output Visualizer (Speaker) */}
                     {(voiceStatus === "speaking" || outputAudioLevel > 0) && (
                       <div className="flex-1 flex flex-col gap-1">
                         <span className="text-[10px] text-white/60 uppercase tracking-wider">Output</span>
@@ -1128,12 +928,13 @@ export default function AICoachPage() {
               </div>
             </motion.div>
           )}
+
           {isLiveMode && (
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-lg p-4 mb-4"
+              className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-lg p-4 mb-4 absolute top-24 left-4 right-4 z-10"
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 flex-1">
@@ -1141,42 +942,15 @@ export default function AICoachPage() {
                     <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
                     <div className="absolute inset-0 w-3 h-3 bg-red-500 rounded-full animate-ping opacity-75" />
                   </div>
-                  
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-sm font-medium text-foreground">
-                        {voiceStatus === "listening" && "Listening..."}
-                        {voiceStatus === "thinking" && "Processing..."}
-                        {voiceStatus === "speaking" && "AI Speaking..."}
+                        {voiceStatus === "listening" ? "Listening..." : voiceStatus === "speaking" ? "AI Speaking..." : "Processing..."}
                       </span>
-                    </div>
-                    
-                    <div className="flex gap-2">
-                      {voiceStatus === "listening" && inputAudioLevel > 0 && (
-                        <VoiceVisualizer 
-                          audioLevel={inputAudioLevel} 
-                          color="blue"
-                          label="Your Voice"
-                        />
-                      )}
-                      {voiceStatus === "speaking" && outputAudioLevel > 0 && (
-                        <VoiceVisualizer 
-                          audioLevel={outputAudioLevel} 
-                          color="purple"
-                          label="AI Voice"
-                        />
-                      )}
                     </div>
                   </div>
                 </div>
-
-                {/* Hang Up Button */}
-                <Button
-                  onClick={handleStopLiveMode}
-                  variant="destructive"
-                  size="sm"
-                  className="gap-2 shrink-0"
-                >
+                <Button onClick={handleStopLiveMode} variant="destructive" size="sm" className="gap-2 shrink-0">
                   <PhoneOff className="w-4 h-4" />
                   Hang Up
                 </Button>
@@ -1187,9 +961,9 @@ export default function AICoachPage() {
 
         <div className="h-full max-w-4xl mx-auto flex flex-col">
           <MessageList messages={displayMessages} isLoading={isLoading} />
+        </div>
 
-          {/* Pillar Suggestion Alert */}
-          <AnimatePresence>
+        <AnimatePresence>
             {suggestedPillar && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
@@ -1210,11 +984,9 @@ export default function AICoachPage() {
                 </div>
               </motion.div>
             )}
-          </AnimatePresence>
-        </div>
+        </AnimatePresence>
       </div>
 
-      {/* Input Area */}
       <div className="border-t border-white/10 bg-black/40 backdrop-blur-md pb-safe">
         <ChatComposer
           onSend={handleSendMessage}
@@ -1226,23 +998,20 @@ export default function AICoachPage() {
         />
       </div>
 
-      {/* Disclaimer Message */}
       <div className="flex-shrink-0 bg-background/80 backdrop-blur border-t border-slate-100 dark:border-slate-800">
          <div className="max-w-4xl mx-auto px-4 py-2">
             <p className="text-[10px] text-center text-muted-foreground/60 leading-tight">
-              TWL AI provides general information only. Not medical, financial, therapeutic, or professional advice.
+              TWL AI provides general information only. Not medical, financial, or professional advice.
             </p>
          </div>
       </div>
 
-      {/* Settings Drawer */}
       <ChatSettingsDrawer
         isOpen={isDrawerOpen}
         onClose={() => setDrawerOpen(false)}
         tokenUsage={tokenUsage || undefined}
       />
 
-      {/* Meditation Picker Modal */}
       {showMeditationPicker && (
         <MeditationPicker
           meditations={availableMeditations}
@@ -1252,15 +1021,13 @@ export default function AICoachPage() {
         />
       )}
 
-      {/* Meditation Mini Player */}
       {selectedMeditation && (
         <MeditationMiniPlayer
           meditation={selectedMeditation}
-          onClose={handleCloseMeditationPlayer}
+          onClose={() => setSelectedMeditation(null)}
         />
       )}
 
-      {/* Live Conversation Mode Overlay */}
       <LiveConversationMode
         isActive={isLiveMode}
         onEndCall={handleStopLiveMode}
@@ -1269,7 +1036,6 @@ export default function AICoachPage() {
         voiceStatus={voiceStatus}
       />
 
-      {/* Fullscreen Wave Animation */}
       <FullscreenWaveAnimation
         isActive={showFullscreenWave && !isLiveMode}
         onClose={handleStopLiveMode}
@@ -1277,15 +1043,12 @@ export default function AICoachPage() {
         audioLevel={Math.max(inputAudioLevel, outputAudioLevel)}
       />
 
-      {/* Chat History Drawer */}
       <Sheet open={isHistoryOpen} onOpenChange={setHistoryOpen}>
         <SheetContent className="w-full sm:max-w-md p-0">
           {user && (
             <TranscriptHistoryPanel
               userId={user.id}
-              onSelectTranscript={(transcript) => {
-                console.log("Selected item:", transcript);
-              }}
+              onSelectTranscript={handleSelectHistoryItem}
             />
           )}
         </SheetContent>
