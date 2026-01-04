@@ -28,6 +28,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { SupportedLanguage } from "@/services/voice/languageDetectionService";
+import { tokenLimitService } from "@/services/tokenLimitService";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -81,7 +82,13 @@ export default function AICoachPage() {
   const [currentVoiceId, setCurrentVoiceId] = useState<string | null>(null);
   const [currentVoiceName, setCurrentVoiceName] = useState<string | null>(null);
   const [currentGender, setCurrentGender] = useState<"male" | "female">("female");
-  const [tokenUsage, setTokenUsage] = useState<any>(null);
+  const [tokenUsage, setTokenUsage] = useState<{
+    dailyUsed: number;
+    dailyLimit: number;
+    monthlyUsed: number;
+    monthlyLimit: number;
+    plan: string;
+  } | null>(null);
 
   // Meditation State
   const [showMeditationPicker, setShowMeditationPicker] = useState(false);
@@ -431,6 +438,38 @@ export default function AICoachPage() {
       }
     };
   }, [user?.id, profile?.id, profile?.full_name]);
+
+  // Fetch token usage when drawer opens
+  useEffect(() => {
+    if (!user?.id || !isDrawerOpen) return;
+
+    const fetchUsage = async () => {
+      const usage = await tokenLimitService.getTokenUsage(user.id);
+      const plan = profile?.plan || "free";
+      const limits = tokenLimitService.getLimitsForPlan(plan);
+      
+      if (usage) {
+        setTokenUsage({
+          dailyUsed: usage.tokens_used_today,
+          dailyLimit: limits.daily,
+          monthlyUsed: usage.tokens_used_month,
+          monthlyLimit: limits.monthly,
+          plan: plan
+        });
+      } else {
+        // Fallback if no usage record yet
+        setTokenUsage({
+          dailyUsed: 0,
+          dailyLimit: limits.daily,
+          monthlyUsed: 0,
+          monthlyLimit: limits.monthly,
+          plan: plan
+        });
+      }
+    };
+
+    fetchUsage();
+  }, [user?.id, profile?.plan, isDrawerOpen]);
 
   // Handle language changes
   useEffect(() => {
@@ -1007,9 +1046,9 @@ export default function AICoachPage() {
       </div>
 
       <ChatSettingsDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        tokenUsage={tokenUsage || undefined}
+        open={isDrawerOpen}
+        onOpenChange={setDrawerOpen}
+        usageData={tokenUsage || undefined}
       />
 
       {showMeditationPicker && (

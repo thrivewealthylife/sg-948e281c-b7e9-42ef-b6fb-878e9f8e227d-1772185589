@@ -1,11 +1,21 @@
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+/**
+ * Chat Settings Drawer
+ * Simplified - Only shows token usage (no voice/gender selection)
+ */
+
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { TokenUsageDisplay } from "@/components/settings/TokenUsageDisplay";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface ChatSettingsDrawerProps {
-  isOpen: boolean;
-  onClose: () => void;
-  tokenUsage?: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  usageData?: {
     dailyUsed: number;
     dailyLimit: number;
     monthlyUsed: number;
@@ -15,33 +25,36 @@ interface ChatSettingsDrawerProps {
 }
 
 export function ChatSettingsDrawer({
-  isOpen,
-  onClose,
-  tokenUsage
+  open,
+  onOpenChange,
+  usageData,
 }: ChatSettingsDrawerProps) {
   return (
-    <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>Coaching Settings</SheetTitle>
-          <SheetDescription>
-            Manage your coaching session preferences
-          </SheetDescription>
-        </SheetHeader>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="max-w-md mx-auto">
+        <DrawerHeader>
+          <DrawerTitle>AI Coach Settings</DrawerTitle>
+          <DrawerDescription>
+            View your current usage limits and consumption
+          </DrawerDescription>
+        </DrawerHeader>
 
-        <ScrollArea className="h-full pr-4">
-          <div className="space-y-6 py-6">
-            {/* Token Usage Stats */}
-            {tokenUsage && (
-              <div className="space-y-2">
-                <h3 className="text-sm font-medium">Usage & Limits</h3>
-                <TokenUsageDisplay {...tokenUsage} />
-              </div>
-            )}
-            
-          </div>
-        </ScrollArea>
-      </SheetContent>
-    </Sheet>
+        <div className="p-6 space-y-6">
+          {usageData ? (
+            <TokenUsageDisplay
+              dailyUsed={usageData.dailyUsed}
+              dailyLimit={usageData.dailyLimit}
+              monthlyUsed={usageData.monthlyUsed}
+              monthlyLimit={usageData.monthlyLimit}
+              plan={usageData.plan}
+            />
+          ) : (
+            <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <p>Loading usage details...</p>
+            </div>
+          )}
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
