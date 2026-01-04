@@ -157,8 +157,43 @@ export class VoiceCoachOrchestrator {
     voiceEventBus.emit("conversation.started");
 
     try {
-      // 🎯 FIX: Start audio capture immediately - NO WELCOME MESSAGE
-      console.log("[Orchestrator] 🎙️ Starting audio capture (no welcome message)...");
+      // 🎯 NEW: Generate and play AI welcome message FIRST
+      console.log("[Orchestrator] 👋 Generating AI welcome message...");
+      
+      try {
+        // Generate welcome message using AI service
+        const welcomePrompt = "Start a warm, natural voice conversation with the user. Greet them naturally as if you're happy to connect, and ask how you can support them today. Keep it brief (1-2 sentences) and conversational.";
+        
+        // Generate AI welcome response
+        await aiResponseService.generateResponse(welcomePrompt, []);
+        
+        // Wait for TTS and playback to complete
+        console.log("[Orchestrator] 🔊 Playing welcome message...");
+        
+        // Wait for playback to finish before starting to listen
+        await new Promise<void>((resolve) => {
+          const handlePlaybackEnded = () => {
+            voiceEventBus.off("playback.ended", handlePlaybackEnded);
+            resolve();
+          };
+          voiceEventBus.on("playback.ended", handlePlaybackEnded);
+          
+          // Fallback timeout in case playback event doesn't fire
+          setTimeout(() => {
+            voiceEventBus.off("playback.ended", handlePlaybackEnded);
+            resolve();
+          }, 10000); // 10 second max wait
+        });
+        
+        console.log("[Orchestrator] ✅ Welcome message completed");
+        
+      } catch (welcomeError) {
+        console.error("[Orchestrator] ⚠️ Welcome message failed, continuing anyway:", welcomeError);
+        // Continue with conversation even if welcome fails
+      }
+      
+      // 🎯 NOW start listening for user response
+      console.log("[Orchestrator] 🎙️ Starting audio capture for conversation...");
       
       try {
         await audioCaptureService.startRecording();

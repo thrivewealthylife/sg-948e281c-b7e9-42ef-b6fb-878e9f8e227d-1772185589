@@ -723,6 +723,19 @@ export default function AICoachPage() {
         setVoiceStatus("idle");
     };
 
+    const handleConversationStarted = () => {
+        console.log("[AI Coach] 📞 Conversation started - showing welcome state");
+        setVoiceStatus("thinking");
+        
+        // Add a temporary welcome message placeholder
+        const welcomePlaceholder: AICoachMessage = {
+          role: "assistant",
+          content: "...",
+          timestamp: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, welcomePlaceholder]);
+    };
+
     const handleEmotionDetected = (data: any) => {
         setCurrentEmotion({ emotion: data.emotion, confidence: data.confidence });
     };
@@ -762,6 +775,7 @@ export default function AICoachPage() {
     voiceEventBus.off("ai.error", handleAIError);
     voiceEventBus.off("playback.started", handlePlaybackStarted);
     voiceEventBus.off("playback.ended", handlePlaybackEnded);
+    voiceEventBus.off("conversation.started", handleConversationStarted);
     voiceEventBus.off("emotion.detected", handleEmotionDetected);
     voiceEventBus.off("language.detected", handleLanguageDetected);
     voiceEventBus.off("voice.changed", handleVoiceChanged);
@@ -776,6 +790,7 @@ export default function AICoachPage() {
     voiceEventBus.on("ai.error", handleAIError);
     voiceEventBus.on("playback.started", handlePlaybackStarted);
     voiceEventBus.on("playback.ended", handlePlaybackEnded);
+    voiceEventBus.on("conversation.started", handleConversationStarted);
     voiceEventBus.on("emotion.detected", handleEmotionDetected);
     voiceEventBus.on("language.detected", handleLanguageDetected);
     voiceEventBus.on("voice.changed", handleVoiceChanged);
@@ -791,6 +806,7 @@ export default function AICoachPage() {
       voiceEventBus.off("ai.error", handleAIError);
       voiceEventBus.off("playback.started", handlePlaybackStarted);
       voiceEventBus.off("playback.ended", handlePlaybackEnded);
+      voiceEventBus.off("conversation.started", handleConversationStarted);
       voiceEventBus.off("emotion.detected", handleEmotionDetected);
       voiceEventBus.off("language.detected", handleLanguageDetected);
       voiceEventBus.off("voice.changed", handleVoiceChanged);
