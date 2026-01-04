@@ -42,7 +42,7 @@ interface ChatThread {
 
 interface ChatMessage {
   id: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "system";
   content: string;
   created_at: string;
 }
@@ -74,15 +74,18 @@ export function TranscriptHistoryPanel({ userId, onSelectTranscript }: Transcrip
       // Load live call transcripts
       const transcriptsData = await liveCallTranscriptService.getUserTranscripts(userId);
       // Map DB response to component state
-      const mappedTranscripts: LiveCallTranscript[] = transcriptsData.map((t) => ({
-        id: t.id,
-        title: t.title || "Untitled Call",
-        transcript: (t.conversation_data as unknown) as TranscriptMessage[],
-        duration_seconds: t.duration_seconds || 0,
-        message_count: t.message_count || 0,
-        created_at: t.created_at,
-        language: t.language || undefined,
-      }));
+      const mappedTranscripts: LiveCallTranscript[] = transcriptsData.map((t) => {
+        const transcriptMessages = (t.conversation_data as unknown) as TranscriptMessage[];
+        return {
+          id: t.id,
+          title: t.title || "Untitled Call",
+          transcript: transcriptMessages,
+          duration_seconds: t.duration_seconds || 0,
+          message_count: Array.isArray(transcriptMessages) ? transcriptMessages.length : 0,
+          created_at: t.created_at || new Date().toISOString(),
+          language: t.language || undefined,
+        };
+      });
       setLiveTranscripts(mappedTranscripts);
 
       // Load text chat threads
@@ -208,7 +211,7 @@ export function TranscriptHistoryPanel({ userId, onSelectTranscript }: Transcrip
       // Map service messages to local ChatMessage type if needed
       const mappedMessages: ChatMessage[] = messages.map(m => ({
         id: m.id,
-        role: m.role,
+        role: m.role as "user" | "assistant" | "system",
         content: m.content,
         created_at: m.created_at
       }));
