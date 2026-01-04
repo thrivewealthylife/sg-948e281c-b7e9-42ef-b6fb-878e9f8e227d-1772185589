@@ -15,7 +15,6 @@ import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
 import { meditationLibraryService, type MeditationItem } from "@/services/contentLibraryService";
-import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
 import { Button } from "@/components/ui/button";
 import { VoiceCoach } from "@/components/chat/VoiceCoach";
 import { FullscreenWaveAnimation } from "@/components/chat/FullscreenWaveAnimation";
@@ -65,12 +64,6 @@ export default function AICoachPage() {
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
-  const [conversationSessions, setConversationSessions] = useState<Array<{
-    id: string;
-    date: string;
-    preview: string;
-    messageCount: number;
-  }>>([]);
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
   const [isOrchestratorReady, setIsOrchestratorReady] = useState(false);
@@ -79,145 +72,6 @@ export default function AICoachPage() {
   const [inputAudioLevel, setInputAudioLevel] = useState(0);
   const [outputAudioLevel, setOutputAudioLevel] = useState(0);
   const [showFullscreenWave, setShowFullscreenWave] = useState(false);
-
-  // Thread management state
-  const [threads, setThreads] = useState<{
-    today: Array<{ id: string; title: string; created_at: string }>;
-    past: Array<{ id: string; title: string; created_at: string }>;
-  }>({ today: [], past: [] });
-  const [currentThreadId, setCurrentThreadId] = useState<string | null>(null);
-
-  // Advanced voice feature states
-  const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
-  const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>("en");
-  const [currentVoiceId, setCurrentVoiceId] = useState<string>("");
-  const [currentContext, setCurrentContext] = useState<string>("general");
-  const [currentGender, setCurrentGender] = useState<"male" | "female">("female");
-  const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
-
-  // Meditation state
-  const [showMeditationPicker, setShowMeditationPicker] = useState(false);
-  const [selectedMeditation, setSelectedMeditation] = useState<MeditationItem | null>(null);
-  const [availableMeditations, setAvailableMeditations] = useState<MeditationItem[]>([]);
-  const [meditationReasoning, setMeditationReasoning] = useState("Recommended meditations based on your session.");
-
-  // Track selected voice name for UI
-  const [currentVoiceName, setCurrentVoiceName] = useState<string>("AI Coach");
-
-  // Token usage for drawer
-  const [tokenUsage, setTokenUsage] = useState<{
-    dailyUsed: number;
-    dailyLimit: number;
-    monthlyUsed: number;
-    monthlyLimit: number;
-    plan: string;
-  } | null>(null);
-
-  // Voice preference state (ElevenLabs voice_id)
-  const [selectedVoiceId, setSelectedVoiceId] = useState<string>("");
-
-  const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const messageQueueRef = useRef<string[]>([]);
-  const isProcessingRef = useRef(false);
-
-  useEffect(() => {
-    if (!isLoading) {
-      setLoadingDuration(0);
-      setShowSlowWarning(false);
-      return;
-    }
-
-    const startTime = Date.now();
-    const interval = setInterval(() => {
-      const duration = Math.floor((Date.now() - startTime) / 1000);
-      setLoadingDuration(duration);
-      if (duration >= 10) {
-        setShowSlowWarning(true);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isLoading]);
-
-  // Load token usage
-  useEffect(() => {
-    if (user && isDrawerOpen) {
-      const fetchUsage = async () => {
-        const usage = await tokenLimitService.getTokenUsage(user.id);
-        const limits = tokenLimitService.getLimitsForPlan(profile?.plan || "free");
-        if (usage) {
-          setTokenUsage({
-            dailyUsed: usage.tokens_used_today,
-            dailyLimit: limits.daily,
-            monthlyUsed: usage.tokens_used_month,
-            monthlyLimit: limits.monthly,
-            plan: limits.plan
-          });
-        }
-      };
-      fetchUsage();
-    }
-  }, [user, isDrawerOpen, profile?.plan]);
-
-  // Load conversation history when history drawer opens
-  useEffect(() => {
-    if (isHistoryOpen && user) {
-      console.log("[AI Coach] History drawer opened, loading threads...");
-      loadConversationHistory();
-    }
-  }, [isHistoryOpen, user]);
-
-  const loadConversationHistory = async () => {
-    if (!user) {
-      console.log("[AI Coach] Cannot load history - no user");
-      return;
-    }
-
-    console.log("[AI Coach] Loading conversation history for user:", user.id);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        console.log("[AI Coach] No session token available");
-        return;
-      }
-
-      console.log("[AI Coach] Fetching from /api/agent/threads...");
-      const response = await fetch("/api/agent/threads", {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-
-      console.log("[AI Coach] Threads API response status:", response.status);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("[AI Coach] Threads API error:", errorText);
-        throw new Error("Failed to load threads");
-      }
-
-      const threadsData = await response.json();
-      console.log("[AI Coach] Received threads data:", threadsData);
-
-      setThreads({
-        today: threadsData.today || [],
-        past: threadsData.past || []
-      });
-
-      console.log("[AI Coach] Thread state updated:", {
-        todayCount: threadsData.today?.length || 0,
-        pastCount: threadsData.past?.length || 0
-      });
-    } catch (error) {
-      console.error("[AI Coach] Failed to load conversation history:", error);
-      toast({
-        title: "Failed to load history",
-        description: "Could not load conversation history. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
 
   const handleHistoryOpen = () => {
     setHistoryOpen(true);
@@ -477,11 +331,6 @@ export default function AICoachPage() {
               if (metadata.threadId && !currentThreadId) {
                 console.log("[AI Coach] 🆕 New thread created:", metadata.threadId);
                 setCurrentThreadId(metadata.threadId);
-                
-                // Reload thread list to show new thread
-                if (user) {
-                  loadConversationHistory();
-                }
               }
               continue; // Skip metadata chunks from accumulation
             } catch (e) {
@@ -1411,22 +1260,14 @@ export default function AICoachPage() {
       {/* Chat History Drawer */}
       <Sheet open={isHistoryOpen} onOpenChange={setHistoryOpen}>
         <SheetContent className="w-full sm:max-w-md p-0">
-          <ScrollArea className="h-full">
-            <div className="p-4 space-y-6">
-              {/* Live Call History */}
-              {user && (
-                <div>
-                  <TranscriptHistoryPanel
-                    userId={user.id}
-                    onSelectTranscript={(transcript) => {
-                      console.log("Selected transcript:", transcript);
-                      // Transcript viewer is built into the panel
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </ScrollArea>
+          {user && (
+            <TranscriptHistoryPanel
+              userId={user.id}
+              onSelectTranscript={(transcript) => {
+                console.log("Selected item:", transcript);
+              }}
+            />
+          )}
         </SheetContent>
       </Sheet>
     </div>

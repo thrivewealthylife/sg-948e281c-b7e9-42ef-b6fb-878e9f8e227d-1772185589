@@ -12,8 +12,6 @@ import { ChatComposer } from "./ChatComposer";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { History, Settings } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { ThreadSidebar } from "./ThreadSidebar";
 
 interface ChatWindowProps {
   messages: TwlAiMessage[];
@@ -21,15 +19,6 @@ interface ChatWindowProps {
   onSuggestionClick: (suggestion: string) => void;
   onSendMessage: (message: string) => void;
   isLoading?: boolean;
-  threads?: {
-    today: Array<{ id: string; title: string; created_at: string }>;
-    past: Array<{ id: string; title: string; created_at: string }>;
-  };
-  currentThreadId?: string | null;
-  onSelectThread?: (threadId: string) => void;
-  onNewThread?: () => void;
-  onDeleteThread?: (threadId: string) => void;
-  onRenameThread?: (threadId: string, newTitle: string) => void;
 }
 
 export function ChatWindow({
@@ -38,16 +27,9 @@ export function ChatWindow({
   onSuggestionClick,
   onSendMessage,
   isLoading = false,
-  threads = { today: [], past: [] },
-  currentThreadId = null,
-  onSelectThread = () => {},
-  onNewThread = () => {},
-  onDeleteThread = () => {},
-  onRenameThread = () => {},
 }: ChatWindowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   // Auto-scroll to bottom when new messages arrive or during streaming
   useEffect(() => {
