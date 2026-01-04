@@ -1,120 +1,95 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
+import { cn } from "@/lib/utils";
 
 export interface VoiceVisualizerProps {
   active?: boolean;
   bars?: number;
+  height?: number;
+  gap?: number;
+  inputLevel?: number; // 0 to 1
+  audioLevel?: number; // Alias for inputLevel (legacy support)
+  mode?: "input" | "output";
+  color?: string;      // Legacy prop
+  label?: string;      // Label to display
   className?: string;
-  height?: number | string;
-  inputLevel?: number;
-  mode?: "input" | "output" | "auto";
 }
 
 export function VoiceVisualizer({
   active = false,
   bars = 20,
-  className = "",
   height = 40,
-  inputLevel,
-  mode = "auto"
+  gap = 4,
+  inputLevel = 0,
+  audioLevel,
+  mode = "input",
+  color = "blue",
+  label,
+  className
 }: VoiceVisualizerProps) {
-  const [levels, setLevels] = useState<number[]>(
-    () => Array.from({ length: bars }, () => 0.2 + Math.random() * 0.3)
-  );
-  const rafRef = useRef<number | null>(null);
-  const lastTick = useRef<number>(0);
+  // Use audioLevel if inputLevel is not provided (backwards compatibility)
+  const level = audioLevel !== undefined ? audioLevel : inputLevel;
 
-  const barWidth = useMemo(() => {
-    if (bars <= 10) return 8;
-    if (bars <= 16) return 6;
-    if (bars <= 24) return 4;
-    return 3;
-  }, [bars]);
+  // Calculate bar heights
+  const levels = useMemo(() => {
+    // If not active and level is 0, show minimal activity
+    const effectiveLevel = active ? Math.max(0.05, level) : level;
+    const base = Math.max(0.02, Math.min(1, effectiveLevel * 2)); // Amplify input
+    
+    return Array.from({ length: bars }, (_, i) => {
+      if (!active && level < 0.01) return 0.1; // Idle state
+      
+      // Create wave pattern with phase shift
+      const phase = (i / bars) * Math.PI * 2;
+      // Use a fixed time-like value for SSR/snapshot consistency if needed, 
+      // but here we want animation so we'd typically use requestAnimationFrame or similar.
+      // For simplicity in this static render, we assume random-ish variation
+      const wave = Math.sin(phase + (Date.now() / 100)) * 0.2;
+      const spread = 0.7 + ((i % 5) * 0.06);
+      const target = Math.max(0.08, Math.min(1, base * spread * (0.9 + wave)));
+      return target;
+    });
+  }, [level, bars, active]);
 
-  // Color scheme based on mode
+  // Determine colors
   const colors = useMemo(() => {
-    if (mode === "input") {
+    if (color === "purple" || mode === "output") {
       return {
-        from: "from-blue-500",
-        via: "via-cyan-500",
-        to: "to-teal-500",
-        bg: "from-blue-500/10 via-cyan-500/10 to-teal-500/10",
-        border: "border-blue-500/20",
-        shadow: "shadow-blue-500/30"
-      };
-    } else if (mode === "output") {
-      return {
-        from: "from-purple-500",
-        via: "via-pink-500",
-        to: "to-rose-500",
-        bg: "from-purple-500/10 via-pink-500/10 to-rose-500/10",
+        bg: "from-purple-500/10 to-indigo-500/10",
         border: "border-purple-500/20",
-        shadow: "shadow-purple-500/30"
+        from: "from-purple-500",
+        via: "via-indigo-500",
+        to: "to-blue-500",
+        shadow: "shadow-purple-500/20"
       };
     }
-    // Auto mode (gradient from input to output)
     return {
-      from: "from-emerald-500",
-      via: "via-blue-500",
-      to: "to-purple-500",
-      bg: "from-emerald-500/10 via-blue-500/10 to-purple-500/10",
-      border: "border-emerald-500/20",
-      shadow: "shadow-emerald-500/30"
+      bg: "from-blue-500/10 to-cyan-500/10",
+      border: "border-blue-500/20",
+      from: "from-blue-500",
+      via: "via-cyan-500",
+      to: "to-teal-500",
+      shadow: "shadow-blue-500/20"
     };
-  }, [mode]);
+  }, [color, mode]);
 
-  useEffect(() => {
-    function animate(ts: number) {
-      const elapsed = ts - lastTick.current;
-      const interval = inputLevel !== undefined ? 50 : 110; // Faster updates with real audio data
-      if (elapsed >= interval) {
-        lastTick.current = ts;
-        setLevels((prev) => {
-          if (inputLevel !== undefined && active) {
-            // Real audio data - create responsive waveform
-            const base = Math.max(0.02, Math.min(1, inputLevel * 2)); // Amplify input
-            return prev.map((v, i) => {
-              // Create wave pattern with phase shift
-              const phase = (i / bars) * Math.PI * 2;
-              const wave = Math.sin(phase + ts * 0.003) * 0.2;
-              const spread = 0.7 + ((i % 5) * 0.06);
-              const target = Math.max(0.08, Math.min(1, base * spread * (0.9 + wave)));
-              return v + (target - v) * 0.5; // Smooth interpolation
-            });
-          }
-          // Fallback synthetic animation when no real input
-          return prev.map((v, i) => {
-            const phase = (i / bars) * Math.PI * 2;
-            const wave = Math.sin(phase + ts * 0.002) * 0.3;
-            const target = 0.15 + Math.random() * 0.6 + wave;
-            return v + (target - v) * 0.35;
-          });
-        });
-      }
-      rafRef.current = requestAnimationFrame(animate);
-    }
-
-    if (active) {
-      lastTick.current = performance.now();
-      rafRef.current = requestAnimationFrame(animate);
-    }
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [active, inputLevel, bars]);
-
-  // Show visualizer when active
-  if (!active) {
+  // Show visualizer when active or has level
+  if (!active && level === 0) {
     return null;
   }
 
+  const barWidth = `${100 / bars}%`;
+
   return (
     <div
-      className={`w-full overflow-hidden rounded-xl bg-gradient-to-r ${colors.bg} backdrop-blur-sm border ${colors.border} ${className}`}
+      className={cn(
+        `w-full overflow-hidden rounded-xl bg-gradient-to-r ${colors.bg} backdrop-blur-sm border ${colors.border}`,
+        className
+      )}
       role="img"
       aria-label={`${mode === "input" ? "Microphone" : mode === "output" ? "Speaker" : "Voice"} activity visualizer`}
       style={{ height }}
     >
-      <div className="flex items-end justify-center h-full gap-1 px-3">
+      <div className="flex items-end justify-center h-full gap-[2px] px-3 pb-1 relative">
         {levels.map((v, i) => (
           <div
             key={i}
@@ -127,6 +102,11 @@ export function VoiceVisualizer({
           />
         ))}
       </div>
+      {label && (
+        <div className="absolute top-1 left-2 text-[10px] uppercase font-bold tracking-wider text-muted-foreground/50 pointer-events-none z-10">
+          {label}
+        </div>
+      )}
     </div>
   );
 }

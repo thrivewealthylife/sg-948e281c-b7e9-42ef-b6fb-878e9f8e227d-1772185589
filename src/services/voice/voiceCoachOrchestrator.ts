@@ -31,6 +31,7 @@ export class VoiceCoachOrchestrator {
   private currentGender: "male" | "female" = "female";
   private currentContext: string = "general";
   private currentMode: OrchestratorMode = "idle";
+  private currentState: "idle" | "listening" | "thinking" | "speaking" = "idle"; // 🎯 Added missing property
   private userId: string = "";
   private selectedVoiceId: string | null = null; // 🎯 NEW: Store selected voice ID
   public initPromise: Promise<void>;
@@ -142,98 +143,52 @@ export class VoiceCoachOrchestrator {
   /**
    * Start a new live conversation (full-conversation mode)
    */
-  async startConversation(): Promise<void> {
-    if (this.isConversationActive) {
-      console.log("[Orchestrator] ⚠️ Already in conversation mode");
-      return;
-    }
-
-    console.log("[Orchestrator] 📞 Starting Live Mode...");
-    this.isConversationActive = true;
-    const previousMode = this.currentMode;
-    this.currentMode = "full-conversation";
-
-    voiceEventBus.emit("state.changed", { from: previousMode, to: "full-conversation" });
-    voiceEventBus.emit("conversation.started");
+  async startConversation(
+    userId: string,
+    currentThreadId: string | null,
+    onResponse?: (response: string, threadId: string) => void
+  ): Promise<void> {
+    const prev = this.currentState;
+    voiceEventBus.emit("state.changed", { from: prev, to: "listening" });
+    this.currentState = "listening";
 
     try {
-      // 🎯 NEW: Generate and play AI welcome message FIRST
-      console.log("[Orchestrator] 👋 Generating AI welcome message...");
-      
-      try {
-        // Generate welcome message using AI service
-        const welcomePrompt = "Start a warm, natural voice conversation with the user. Greet them naturally as if you're happy to connect, and ask how you can support them today. Keep it brief (1-2 sentences) and conversational.";
-        
-        // Generate AI welcome response
-        await aiResponseService.generateResponse(welcomePrompt, []);
-        
-        // Wait for TTS and playback to complete
-        console.log("[Orchestrator] 🔊 Playing welcome message...");
-        
-        // Wait for playback to finish before starting to listen
+      console.log("[VoiceOrchestrator] 🎤 Starting live conversation mode...");
+
+      // Generate and play welcome message
+      const welcomeResponse = await aiResponseService.generateResponse(
+        "Greet the user warmly and naturally as their AI coach. Keep it brief (1-2 sentences) and conversational.",
+        userId,
+        currentThreadId
+      );
+
+      if (welcomeResponse.text) {
+        voiceEventBus.emit("conversation.started", {
+          welcomeMessage: welcomeResponse.text,
+          threadId: welcomeResponse.threadId || currentThreadId,
+        });
+
+        // Play welcome audio
+        await ttsStreamingService.synthesizeAndPlay(
+          welcomeResponse.text,
+          userId
+        );
+
+        // Wait for playback to complete before starting to listen
         await new Promise<void>((resolve) => {
-          const handlePlaybackEnded = () => {
-            voiceEventBus.off("playback.ended", handlePlaybackEnded);
+          const handler = () => {
+            voiceEventBus.off("playback.ended", handler);
             resolve();
           };
-          voiceEventBus.on("playback.ended", handlePlaybackEnded);
-          
-          // Fallback timeout in case playback event doesn't fire
-          setTimeout(() => {
-            voiceEventBus.off("playback.ended", handlePlaybackEnded);
-            resolve();
-          }, 10000); // 10 second max wait
+          voiceEventBus.on("playback.ended", handler);
         });
-        
-        console.log("[Orchestrator] ✅ Welcome message completed");
-        
-      } catch (welcomeError) {
-        console.error("[Orchestrator] ⚠️ Welcome message failed, continuing anyway:", welcomeError);
-        // Continue with conversation even if welcome fails
-      }
-      
-      // 🎯 NOW start listening for user response
-      console.log("[Orchestrator] 🎙️ Starting audio capture for conversation...");
-      
-      try {
-        await audioCaptureService.startRecording();
-        console.log("[Orchestrator] 🎙️ Audio capture started successfully");
-        
-        // Verify capture actually started
-        await new Promise(resolve => setTimeout(resolve, 300));
-        const captureState = {
-          isRecording: audioCaptureService.getIsRecording(),
-          state: audioCaptureService.getState()
-        };
-        
-        console.log("[Orchestrator] 🎙️ Capture verification:", captureState);
-        
-        if (!captureState.isRecording) {
-          throw new Error("Audio capture failed to start - isRecording is still false");
-        }
-        
-        console.log("[Orchestrator] ✅ Capture verified - ready to listen");
-        console.log("[Orchestrator] ✅ Full conversation mode active - listening for user input");
-        
-      } catch (captureError) {
-        console.error("[Orchestrator] ❌ Audio capture failed:", captureError);
-        
-        // Clean up and propagate error
-        this.isConversationActive = false;
-        const prev = this.currentMode;
-        this.currentMode = "idle";
-        voiceEventBus.emit("conversation.ended");
-        voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
-        
-        throw captureError;
       }
 
+      // Start listening after welcome message
+      await audioCaptureService.startRecording();
+      console.log("[VoiceOrchestrator] ✅ Live conversation started");
     } catch (error) {
-      console.error("[Orchestrator] ❌ Error starting conversation:", error);
-      this.isConversationActive = false;
-      const prev = this.currentMode;
-      this.currentMode = "idle";
-      voiceEventBus.emit("conversation.ended");
+      console.error("[VoiceOrchestrator] ❌ Failed to start conversation:", error);
       voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
       throw error;
     }
@@ -268,21 +223,34 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Stop any active conversation (live or transcription-only)
+   * Stop the current conversation and cleanup all resources
    */
-  stopConversation(): void {
-    console.log("[Orchestrator] 🛑 Stopping conversation...");
-    const previousMode = this.currentMode;
-
-    this.isConversationActive = false;
-    this.currentMode = "idle";
-
-    audioCaptureService.stopRecording();
-    audioPlaybackService.stop();
-
-    voiceEventBus.emit("conversation.stopped");
-    voiceEventBus.emit("state.changed", { from: previousMode, to: "idle" });
-    console.log("[Orchestrator] ✅ Conversation stopped");
+  async stopConversation(): Promise<void> {
+    console.log("[VoiceOrchestrator] 🛑 Stopping conversation...");
+    
+    const prev = this.currentState;
+    
+    try {
+      // Stop all audio services
+      await audioCaptureService.stopRecording();
+      await audioPlaybackService.stop();
+      
+      // Cleanup AI response service
+      aiResponseService.cleanup();
+      
+      // Reset state
+      this.currentState = "idle";
+      voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
+      voiceEventBus.emit("conversation.ended");
+      
+      console.log("[VoiceOrchestrator] ✅ Conversation stopped successfully");
+    } catch (error) {
+      console.error("[VoiceOrchestrator] ❌ Error stopping conversation:", error);
+      // Force state to idle even if cleanup fails
+      this.currentState = "idle";
+      voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
+      throw error;
+    }
   }
 
   /**

@@ -12,6 +12,10 @@ export type VoiceEvent =
   | { type: 'audio.captured'; data: { buffer: ArrayBuffer; mimeType: string } }
   | { type: 'audio.capture.error'; error: Error }
   
+  // Audio Level Events
+  | { type: 'audio.input.level'; data: { level: number } }
+  | { type: 'audio.output.level'; data: { level: number } }
+  
   // Transcription Events
   | { type: 'transcription.started' }
   | { type: 'transcription.completed'; data: { text: string; language?: string } }
@@ -46,7 +50,7 @@ export type VoiceEvent =
   | { type: 'system.ready' }
   | { type: 'system.offline' }
   | { type: 'system.online' }
-  | { type: 'conversation.started' }
+  | { type: 'conversation.started'; data: { welcomeMessage: string; threadId: string | null } }
   | { type: 'conversation.ended' }
   
   // State Events

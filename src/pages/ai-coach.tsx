@@ -5,7 +5,7 @@ import { MessageList, ChatMessage as UIMessage } from "@/components/chat/Message
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain, PhoneOff, Phone, Send, Settings, Sparkles, Volume2, X } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
@@ -26,6 +26,7 @@ import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
 import { meditationLibraryService, type MeditationItem } from "@/services/contentLibraryService";
 import { ThreadSidebar } from "@/components/chat/ThreadSidebar";
+import { Button } from "@/components/ui/button";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -780,6 +781,14 @@ export default function AICoachPage() {
         setOutputAudioLevel(data.level);
     };
 
+    const handleConversationEnded = () => {
+        console.log("[AI Coach] 🛑 Conversation ended");
+        setIsLiveMode(false);
+        setVoiceStatus("idle");
+        setInputAudioLevel(0);
+        setOutputAudioLevel(0);
+    };
+
     // Remove old listeners to prevent duplicates
     voiceEventBus.off("transcription.completed", handleTranscriptionCompleted);
     voiceEventBus.off("transcription.error", handleTranscriptionError);
@@ -890,6 +899,23 @@ export default function AICoachPage() {
     }
   }, [listening, isTranscribing, isOrchestratorReady]);
 
+  // Define handleStopLiveMode BEFORE it's used in startLiveMode or JSX
+  const handleStopLiveMode = async () => {
+      console.log("[AI Coach] 🛑 Stopping Live Mode...");
+      if (orchestratorRef.current) {
+        try {
+          await orchestratorRef.current.stopConversation();
+        } catch (error) {
+          console.error("[AI Coach] Error stopping conversation:", error);
+        }
+      }
+      setIsLiveMode(false);
+      setListening(false);
+      setVoiceStatus("idle");
+      setInputAudioLevel(0);
+      setOutputAudioLevel(0);
+  };
+
   const startLiveMode = async () => {
     // Check microphone permission first
     console.log("[AI Coach] Checking microphone permission for Live Mode...");
@@ -920,7 +946,10 @@ export default function AICoachPage() {
 
     try {
       console.log("[AI Coach] 📞 Calling orchestrator.startConversation()...");
-      await orchestratorRef.current.startConversation();
+      await orchestratorRef.current.startConversation(
+        user!.id, 
+        currentThreadId
+      );
       console.log("[AI Coach] 📞 Conversation started, setting UI state...");
       setListening(true);
       setVoiceStatus("listening");
@@ -952,13 +981,7 @@ export default function AICoachPage() {
   };
 
   const endLiveMode = async () => {
-    if (!orchestratorRef.current) return;
-
-    console.log("[AI Coach] 📞 Ending Live Mode...");
-    orchestratorRef.current.stopConversation();
-    setIsLiveMode(false);
-    setListening(false);
-    setVoiceStatus("idle");
+    await handleStopLiveMode();
   };
 
   const onSend = () => {
@@ -1235,6 +1258,61 @@ export default function AICoachPage() {
                     )}
                   </div>
                 </div>
+              </div>
+            </motion.div>
+          )}
+          {isLiveMode && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-lg p-4 mb-4"
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 flex-1">
+                  <div className="relative">
+                    <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                    <div className="absolute inset-0 w-3 h-3 bg-red-500 rounded-full animate-ping opacity-75" />
+                  </div>
+                  
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-medium text-foreground">
+                        {voiceStatus === "listening" && "Listening..."}
+                        {voiceStatus === "thinking" && "Processing..."}
+                        {voiceStatus === "speaking" && "AI Speaking..."}
+                      </span>
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      {voiceStatus === "listening" && inputAudioLevel > 0 && (
+                        <VoiceVisualizer 
+                          audioLevel={inputAudioLevel} 
+                          color="blue"
+                          label="Your Voice"
+                        />
+                      )}
+                      {voiceStatus === "speaking" && outputAudioLevel > 0 && (
+                        <VoiceVisualizer 
+                          audioLevel={outputAudioLevel} 
+                          color="purple"
+                          label="AI Voice"
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hang Up Button */}
+                <Button
+                  onClick={handleStopLiveMode}
+                  variant="destructive"
+                  size="sm"
+                  className="gap-2 shrink-0"
+                >
+                  <PhoneOff className="w-4 h-4" />
+                  Hang Up
+                </Button>
               </div>
             </motion.div>
           )}

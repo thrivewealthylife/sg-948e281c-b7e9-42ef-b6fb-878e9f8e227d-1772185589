@@ -115,6 +115,24 @@ export class TTSStreamingService {
   }
 
   /**
+   * Synthesize and play a complete text string immediately
+   * Useful for welcome messages and alerts
+   */
+  async synthesizeAndPlay(text: string, userId: string): Promise<void> {
+    console.log('[TTS] 🎬 synthesizeAndPlay called:', text.substring(0, 50));
+    
+    // Clear any existing buffer/queue
+    this.textBuffer = '';
+    this.synthesisQueue = [];
+    
+    // Process as a single chunk that is complete
+    await this.handleAIChunk({
+      text: text,
+      isComplete: true
+    });
+  }
+
+  /**
    * Map context to TTSMode for text reshaping
    */
   private mapContextToMode(context: string): TTSMode {

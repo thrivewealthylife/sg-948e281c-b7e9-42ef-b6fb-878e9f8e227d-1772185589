@@ -244,12 +244,18 @@ export class AIResponseService {
    * Generate AI response for a given prompt (used for welcome messages)
    * Streams the response and emits events for TTS
    */
-  async generateResponse(prompt: string, conversationHistory: Array<{ role: "user" | "assistant"; content: string }>): Promise<string> {
+  async generateResponse(
+    prompt: string, 
+    userId: string, 
+    threadId: string | null
+  ): Promise<{ text: string; threadId: string | null }> {
     console.log('[AI Voice] 🎤 Generating response for prompt:', prompt.substring(0, 50));
     
-    if (!this.userId) {
+    if (!userId && !this.userId) {
       throw new Error('User ID not set');
     }
+
+    const targetUserId = userId || this.userId;
 
     try {
       this.isProcessing = true;
@@ -280,7 +286,8 @@ export class AIResponseService {
           metadata: {
             source: 'voice_mode',
             language: this.currentLanguage,
-            isWelcome: true
+            isWelcome: true,
+            threadId: threadId // Pass threadId if available
           }
         }),
         signal: this.abortController.signal
@@ -298,6 +305,10 @@ export class AIResponseService {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
 
+      // We need to capture the thread ID from the response headers if possible, 
+      // or assume the API handles it. The streaming endpoint might not return metadata easily 
+      // in the body until the end. For now, we'll return the text.
+      
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -308,7 +319,7 @@ export class AIResponseService {
           streamedText += chunk;
           
           // Emit chunk for TTS
-          console.log(`[AI Voice] 📤 Emitting ai.chunk #${chunkCount}:`, chunk.substring(0, 30));
+          // console.log(`[AI Voice] 📤 Emitting ai.chunk #${chunkCount}:`, chunk.substring(0, 30));
           voiceEventBus.emit('ai.chunk', { text: chunk, isComplete: false });
         }
       }
@@ -322,7 +333,10 @@ export class AIResponseService {
       console.log('[AI Voice] ✅ Emitting ai.completed with full text');
       voiceEventBus.emit('ai.completed', { fullText: streamedText });
 
-      return streamedText;
+      return { 
+        text: streamedText,
+        threadId: threadId // Return the threadId we used
+      };
     } catch (error) {
       if ((error as Error).name === 'AbortError') {
         console.log('[AI Voice] ⚠️ Welcome message generation aborted');
