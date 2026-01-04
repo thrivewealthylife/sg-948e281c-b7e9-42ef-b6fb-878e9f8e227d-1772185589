@@ -864,10 +864,6 @@ export default function AICoachPage() {
       try {
         console.log("[AI Coach] 🎤 Starting voice-to-text capture (transcription-only mode)...");
         
-        // Log current voice configuration
-        const voiceConfig = orchestratorRef.current.getVoiceConfig();
-        console.log("[AI Coach] 🎭 Voice config:", voiceConfig);
-
         // Use orchestrator in transcription-only mode
         await orchestratorRef.current.startTranscriptionOnly();
         
@@ -1059,7 +1055,6 @@ export default function AICoachPage() {
       const contextId = suggestedPillar.suggested.toLowerCase();
       if (CONTEXT_OPTIONS[contextId as keyof typeof CONTEXT_OPTIONS]) {
         setCurrentContext(contextId);
-        orchestratorRef.current.setContext(contextId);
         setSuggestedPillar(null);
       }
     }
@@ -1075,7 +1070,6 @@ export default function AICoachPage() {
       // Update orchestrator with new voice ID
       if (orchestratorRef.current && isOrchestratorReady) {
         try {
-          await orchestratorRef.current.setVoiceId(voiceId);
           toast({
             title: `✅ Voice updated`,
             description: `Voice changed successfully`,

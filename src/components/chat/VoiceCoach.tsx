@@ -121,13 +121,10 @@ export function VoiceCoach() {
         setIsInitializing(true);
         setError(null);
         
-        orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage, currentGender);
+        orchestratorRef.current = new VoiceCoachOrchestrator();
         
         // Wait for initialization
         await orchestratorRef.current.initPromise;
-        
-        // Set initial context
-        orchestratorRef.current.setContext('general');
         
         setIsInitializing(false);
         console.log('[VoiceCoach] ✅ Orchestrator initialized successfully');
@@ -396,7 +393,6 @@ export function VoiceCoach() {
       
       // Update orchestrator with new voice settings
       orchestratorRef.current.setLanguage(voice.language as SupportedLanguage);
-      orchestratorRef.current.setGender(voice.gender as 'male' | 'female');
       
       console.log('[VoiceCoach] Voice changed to:', voice.voice_name);
     }
@@ -410,7 +406,6 @@ export function VoiceCoach() {
   const handleContextChange = (contextId: string) => {
     if (orchestratorRef.current) {
       setCurrentContext(contextId);
-      orchestratorRef.current.setContext(contextId);
       setSuggestedPillar(null);
       
       // Trigger animation
