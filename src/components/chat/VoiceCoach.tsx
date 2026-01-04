@@ -42,13 +42,13 @@ export function VoiceCoach() {
   // Voice and context configuration
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
   const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>('en');
-  const [currentVoiceId, setCurrentVoiceId] = useState<string>(''); // ElevenLabs voice ID
+  const [currentVoiceId, setCurrentVoiceId] = useState<string>('');
   const [currentContext, setCurrentContext] = useState<string>('conversation');
   const [contextSwitchAnimation, setContextSwitchAnimation] = useState(false);
   const [currentGender, setCurrentGender] = useState<'male' | 'female'>('female');
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
   
-  // 🎯 NEW: Load voices from database
+  // Load voices from database
   const [availableVoices, setAvailableVoices] = useState<Array<{
     id: string;
     voice_id: string;
@@ -59,21 +59,21 @@ export function VoiceCoach() {
   }>>([]);
   const [loadingVoices, setLoadingVoices] = useState(true);
   
-  // 🎯 NEW: Meditation picker state
+  // Meditation picker state
   const [showMeditationPicker, setShowMeditationPicker] = useState(false);
   const [meditationOptions, setMeditationOptions] = useState<MeditationItem[]>([]);
   const [meditationReasoning, setMeditationReasoning] = useState<string>('');
   
-  // 🎯 NEW: Mini player state
+  // Mini player state
   const [playingMeditation, setPlayingMeditation] = useState<MeditationItem | null>(null);
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // 🎯 NEW: Track if we're in voice mode or text mode
+  // Track if we're in voice mode
   const [isVoiceMode, setIsVoiceMode] = useState(false);
 
-  // 🎯 NEW: Load voices from voice_profiles table
+  // Load voices from voice_profiles table
   useEffect(() => {
     const loadVoices = async () => {
       try {
@@ -178,7 +178,7 @@ export function VoiceCoach() {
       setAiResponse('');
     };
 
-    // 🎯 NEW: Handle meditation metadata
+    // Handle meditation metadata
     const handleAiMetadata = (data: any) => {
       console.log('[VoiceCoach] ========== AI METADATA RECEIVED ==========');
       console.log('[VoiceCoach] Full data:', JSON.stringify(data, null, 2));
@@ -414,7 +414,7 @@ export function VoiceCoach() {
     }
   };
 
-  // 🎯 NEW: Handle meditation selection
+  // Handle meditation selection
   const handleMeditationSelect = async (meditation: MeditationItem) => {
     console.log('[VoiceCoach] Meditation selected:', meditation.title);
     setShowMeditationPicker(false);
@@ -431,7 +431,7 @@ export function VoiceCoach() {
       content: `Great choice! Starting ${meditation.title} now. Find a comfortable position and close your eyes when you're ready.`
     }]);
     
-    // 🎯 NEW: Start playback in mini player
+    // Start playback in mini player
     if (meditation.audio_url) {
       console.log('[VoiceCoach] 🎵 Starting meditation playback');
       setPlayingMeditation(meditation);
@@ -444,7 +444,7 @@ export function VoiceCoach() {
     }
   };
   
-  // 🎯 NEW: Handle mini player close
+  // Handle mini player close
   const handleMiniPlayerClose = () => {
     console.log('[VoiceCoach] 🛑 Meditation stopped');
     setPlayingMeditation(null);
@@ -465,7 +465,9 @@ export function VoiceCoach() {
                 <Volume2 className="h-6 w-6 text-primary" />
                 AI Voice Coach
               </CardTitle>
-              <CardDescription>Have a natural conversation with your AI coach</CardDescription>
+              <CardDescription>
+                Live voice conversations powered by ElevenLabs Agent (GPT-4o)
+              </CardDescription>
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className={cn("text-white transition-all duration-300", getStatusColor())}>
@@ -709,10 +711,10 @@ export function VoiceCoach() {
           
           <div className="text-center text-xs text-muted-foreground">
             {isInitializing 
-              ? "Loading voice coach..." 
+              ? "Connecting to ElevenLabs agent..." 
               : isRecording 
-                ? "Tap to stop recording" 
-                : "Tap to speak"}
+                ? "Live conversation active - Tap to end" 
+                : "Tap to start live conversation with AI coach"}
           </div>
         </CardContent>
       </Card>
