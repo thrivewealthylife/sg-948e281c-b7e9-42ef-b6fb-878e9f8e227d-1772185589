@@ -130,11 +130,11 @@ export class VoiceCoachOrchestrator {
       : undefined;
 
     // Save transcript if there are messages
-    if (this.transcriptMessages.length > 0 && this.currentUserId) {
+    if (this.transcriptMessages.length > 0 && this.userId) {
       console.log("[VoiceOrchestrator] 💾 Saving transcript...");
       const { liveCallTranscriptService } = await import("../liveCallTranscriptService");
       await liveCallTranscriptService.saveTranscript(
-        this.currentUserId,
+        this.userId,
         this.transcriptMessages,
         duration
       );
