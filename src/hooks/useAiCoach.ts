@@ -1,34 +1,35 @@
 /**
  * AI Coach Hook
- * Manages thread state, messages, streaming, and sidebar UI
+ * Manages session state, messages, streaming, and sidebar UI
+ * Updated for Session-based architecture
  */
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type {
-  TwlAiThread,
+  TwlAiSession,
   TwlAiMessage,
   TwlThreadListResponse,
 } from "@/types/aiCoach";
 
 interface UseAiCoachReturn {
-  // Thread state
-  threads: TwlThreadListResponse;
-  currentThread: TwlAiThread | null;
+  // Session state
+  sessions: TwlThreadListResponse; // Grouped by today/past
+  currentSession: TwlAiSession | null;
   messages: TwlAiMessage[];
   
   // UI state
   isSidebarOpen: boolean;
   isStreaming: boolean;
-  isLoadingThreads: boolean;
+  isLoadingSessions: boolean;
   isLoadingMessages: boolean;
   
   // Actions
   sendMessage: (content: string) => Promise<void>;
-  selectThread: (threadId: string) => Promise<void>;
-  createNewThread: () => void;
-  deleteThread: (threadId: string) => Promise<void>;
-  renameThread: (threadId: string, newTitle: string) => Promise<void>;
+  selectSession: (sessionId: string) => Promise<void>;
+  createNewSession: () => void;
+  deleteSession: (sessionId: string) => Promise<void>;
+  renameSession: (sessionId: string, newTitle: string) => Promise<void>;
   toggleSidebar: () => void;
   closeSidebar: () => void;
   
@@ -38,62 +39,58 @@ interface UseAiCoachReturn {
 
 export function useAiCoach(): UseAiCoachReturn {
   // State
-  const [threads, setThreads] = useState<TwlThreadListResponse>({ today: [], past: [] });
-  const [currentThread, setCurrentThread] = useState<TwlAiThread | null>(null);
+  const [sessions, setSessions] = useState<TwlThreadListResponse>({ today: [], past: [] });
+  const [currentSession, setCurrentSession] = useState<TwlAiSession | null>(null);
   const [messages, setMessages] = useState<TwlAiMessage[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [isLoadingThreads, setIsLoadingThreads] = useState(true);
+  const [isLoadingSessions, setIsLoadingSessions] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Load threads on mount
+  // Load sessions on mount
   useEffect(() => {
-    loadThreads();
+    loadSessions();
   }, []);
 
-  // Load threads from API
-  const loadThreads = useCallback(async () => {
+  // Load sessions from API
+  const loadSessions = useCallback(async () => {
     try {
-      setIsLoadingThreads(true);
+      setIsLoadingSessions(true);
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error("Not authenticated");
-      }
+      if (!session?.access_token) return; // Silent return if not auth yet
 
-      const response = await fetch("/api/agent/threads", {
+      const response = await fetch("/api/agent/sessions", {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
       });
 
       if (!response.ok) {
-        throw new Error("Failed to load threads");
+        throw new Error("Failed to load sessions");
       }
 
       const data: TwlThreadListResponse = await response.json();
-      setThreads(data);
+      setSessions(data);
       setError(null);
     } catch (err) {
-      console.error("[useAiCoach] Error loading threads:", err);
-      setError(err instanceof Error ? err.message : "Failed to load threads");
+      console.error("[useAiCoach] Error loading sessions:", err);
+      setError(err instanceof Error ? err.message : "Failed to load sessions");
     } finally {
-      setIsLoadingThreads(false);
+      setIsLoadingSessions(false);
     }
   }, []);
 
-  // Load messages for a thread
-  const loadMessages = useCallback(async (threadId: string) => {
+  // Load messages for a session
+  const loadMessages = useCallback(async (sessionId: string) => {
     try {
       setIsLoadingMessages(true);
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error("Not authenticated");
-      }
+      if (!session?.access_token) return;
 
-      const response = await fetch(`/api/agent/thread/${threadId}`, {
+      const response = await fetch(`/api/agent/session/${sessionId}`, {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
@@ -114,24 +111,24 @@ export function useAiCoach(): UseAiCoachReturn {
     }
   }, []);
 
-  // Select a thread
-  const selectThread = useCallback(async (threadId: string) => {
-    const thread = [...threads.today, ...threads.past].find(t => t.id === threadId);
-    if (!thread) return;
+  // Select a session
+  const selectSession = useCallback(async (sessionId: string) => {
+    const session = [...sessions.today, ...sessions.past].find(s => s.id === sessionId);
+    if (!session) return;
     
-    setCurrentThread(thread);
-    await loadMessages(threadId);
-    setIsSidebarOpen(false); // Close sidebar after selection
-  }, [threads, loadMessages]);
+    setCurrentSession(session);
+    await loadMessages(sessionId);
+    setIsSidebarOpen(false);
+  }, [sessions, loadMessages]);
 
-  // Create new thread (lazy - will be created on first message)
-  const createNewThread = useCallback(() => {
-    setCurrentThread(null);
+  // Create new session (lazy)
+  const createNewSession = useCallback(() => {
+    setCurrentSession(null);
     setMessages([]);
     setIsSidebarOpen(false);
   }, []);
 
-  // Send a message (streaming)
+  // Send a message
   const sendMessage = useCallback(async (content: string) => {
     if (!content.trim() || isStreaming) return;
 
@@ -139,10 +136,10 @@ export function useAiCoach(): UseAiCoachReturn {
       setIsStreaming(true);
       setError(null);
 
-      // Add user message optimistically
+      // Optimistic UI updates
       const tempUserMessage: TwlAiMessage = {
         id: `temp-user-${Date.now()}`,
-        thread_id: currentThread?.id || "",
+        session_id: currentSession?.id || "",
         user_id: null,
         role: "user",
         content,
@@ -151,10 +148,9 @@ export function useAiCoach(): UseAiCoachReturn {
       };
       setMessages(prev => [...prev, tempUserMessage]);
 
-      // Create streaming placeholder for assistant
       const tempAssistantMessage: TwlAiMessage = {
         id: `temp-assistant-${Date.now()}`,
-        thread_id: currentThread?.id || "",
+        session_id: currentSession?.id || "",
         user_id: null,
         role: "assistant",
         content: "",
@@ -163,13 +159,9 @@ export function useAiCoach(): UseAiCoachReturn {
       };
       setMessages(prev => [...prev, tempAssistantMessage]);
 
-      // Get auth token
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error("Not authenticated");
-      }
+      if (!session?.access_token) throw new Error("Not authenticated");
 
-      // Start streaming request
       abortControllerRef.current = new AbortController();
       const response = await fetch("/api/agent/chat", {
         method: "POST",
@@ -178,34 +170,41 @@ export function useAiCoach(): UseAiCoachReturn {
           Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          threadId: currentThread?.id,
+          sessionId: currentSession?.id,
           message: content,
           metadata: { source: "web_ui" },
         }),
         signal: abortControllerRef.current.signal,
       });
 
-      if (!response.ok) {
-        throw new Error(`API error: ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`API error: ${response.status}`);
+      if (!response.body) throw new Error("No response body");
 
-      if (!response.body) {
-        throw new Error("No response body");
-      }
-
-      // Read stream
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let streamedText = "";
+      let newSessionId = "";
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
         const chunk = decoder.decode(value, { stream: true });
-        streamedText += chunk;
+        
+        // Check for session ID in first chunk
+        if (chunk.includes("__SESSION_ID__:")) {
+          const parts = chunk.split("\n");
+          for (const part of parts) {
+            if (part.startsWith("__SESSION_ID__:")) {
+              newSessionId = part.split(":")[1];
+            } else {
+              streamedText += part;
+            }
+          }
+        } else {
+          streamedText += chunk;
+        }
 
-        // Update streaming message
         setMessages(prev =>
           prev.map(msg =>
             msg.id === tempAssistantMessage.id
@@ -215,32 +214,38 @@ export function useAiCoach(): UseAiCoachReturn {
         );
       }
 
-      // Reload threads and messages to get real data with suggestions
-      await loadThreads();
-      if (currentThread?.id) {
-        await loadMessages(currentThread.id);
-      } else {
-        // New thread was created, find it and select it
-        const { data: { session: newSession } } = await supabase.auth.getSession();
-        if (newSession?.access_token) {
-          const threadsResponse = await fetch("/api/agent/threads", {
-            headers: { Authorization: `Bearer ${newSession.access_token}` },
+      // Refresh list to show new session title
+      await loadSessions();
+
+      // If we just created a new session, select it properly
+      if (!currentSession && newSessionId) {
+        const { data: { session: newAuthSession } } = await supabase.auth.getSession();
+        if (newAuthSession?.access_token) {
+          const sessionResp = await fetch(`/api/agent/session/${newSessionId}`, {
+            headers: { Authorization: `Bearer ${newAuthSession.access_token}` },
           });
-          if (threadsResponse.ok) {
-            const freshThreads: TwlThreadListResponse = await threadsResponse.json();
-            const newestThread = freshThreads.today[0];
-            if (newestThread) {
-              setCurrentThread(newestThread);
-              await loadMessages(newestThread.id);
-            }
+          if (sessionResp.ok) {
+             // In a real app we might fetch the full session object here
+             // For now we trust the refresh loop or just wait for loadSessions
+             const threadsResponse = await fetch("/api/agent/sessions", {
+                headers: { Authorization: `Bearer ${newAuthSession.access_token}` },
+             });
+             const data: TwlThreadListResponse = await threadsResponse.json();
+             const newSessionObj = [...data.today, ...data.past].find(s => s.id === newSessionId);
+             if (newSessionObj) {
+               setCurrentSession(newSessionObj);
+               // Messages are already in state, but a reload ensures strict sync
+               // await loadMessages(newSessionId); 
+             }
           }
         }
+      } else if (currentSession) {
+        // Refresh messages to get finalized metadata
+        await loadMessages(currentSession.id);
       }
 
     } catch (err) {
-      if ((err as Error).name === "AbortError") {
-        console.log("[useAiCoach] Request aborted");
-      } else {
+      if ((err as Error).name !== "AbortError") {
         console.error("[useAiCoach] Error sending message:", err);
         setError(err instanceof Error ? err.message : "Failed to send message");
       }
@@ -248,52 +253,39 @@ export function useAiCoach(): UseAiCoachReturn {
       setIsStreaming(false);
       abortControllerRef.current = null;
     }
-  }, [currentThread, isStreaming, loadThreads, loadMessages]);
+  }, [currentSession, isStreaming, loadSessions, loadMessages]);
 
-  // Delete thread
-  const deleteThread = useCallback(async (threadId: string) => {
+  // Delete session
+  const deleteSession = useCallback(async (sessionId: string) => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error("Not authenticated");
-      }
+      if (!session?.access_token) throw new Error("Not authenticated");
 
-      const response = await fetch(`/api/agent/thread/${threadId}`, {
+      const response = await fetch(`/api/agent/session/${sessionId}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        headers: { Authorization: `Bearer ${session.access_token}` },
       });
 
-      if (!response.ok) {
-        throw new Error("Failed to delete thread");
-      }
+      if (!response.ok) throw new Error("Failed to delete session");
 
-      // Refresh threads
-      await loadThreads();
-      
-      // Clear current thread if it was deleted
-      if (currentThread?.id === threadId) {
-        setCurrentThread(null);
+      await loadSessions();
+      if (currentSession?.id === sessionId) {
+        setCurrentSession(null);
         setMessages([]);
       }
-
-      setError(null);
     } catch (err) {
-      console.error("[useAiCoach] Error deleting thread:", err);
-      setError(err instanceof Error ? err.message : "Failed to delete thread");
+      console.error("[useAiCoach] Error deleting session:", err);
+      setError(err instanceof Error ? err.message : "Failed to delete session");
     }
-  }, [currentThread, loadThreads]);
+  }, [currentSession, loadSessions]);
 
-  // Rename thread
-  const renameThread = useCallback(async (threadId: string, newTitle: string) => {
+  // Rename session
+  const renameSession = useCallback(async (sessionId: string, newTitle: string) => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error("Not authenticated");
-      }
+      if (!session?.access_token) throw new Error("Not authenticated");
 
-      const response = await fetch(`/api/agent/thread/${threadId}`, {
+      const response = await fetch(`/api/agent/session/${sessionId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -302,47 +294,34 @@ export function useAiCoach(): UseAiCoachReturn {
         body: JSON.stringify({ title: newTitle }),
       });
 
-      if (!response.ok) {
-        throw new Error("Failed to rename thread");
-      }
+      if (!response.ok) throw new Error("Failed to rename session");
 
-      // Refresh threads
-      await loadThreads();
-      
-      // Update current thread if it was renamed
-      if (currentThread?.id === threadId) {
-        setCurrentThread(prev => prev ? { ...prev, title: newTitle } : null);
+      await loadSessions();
+      if (currentSession?.id === sessionId) {
+        setCurrentSession(prev => prev ? { ...prev, title: newTitle } : null);
       }
-
-      setError(null);
     } catch (err) {
-      console.error("[useAiCoach] Error renaming thread:", err);
-      setError(err instanceof Error ? err.message : "Failed to rename thread");
+      console.error("[useAiCoach] Error renaming session:", err);
+      setError(err instanceof Error ? err.message : "Failed to rename session");
     }
-  }, [currentThread, loadThreads]);
+  }, [currentSession, loadSessions]);
 
-  // Sidebar controls
-  const toggleSidebar = useCallback(() => {
-    setIsSidebarOpen(prev => !prev);
-  }, []);
-
-  const closeSidebar = useCallback(() => {
-    setIsSidebarOpen(false);
-  }, []);
+  const toggleSidebar = useCallback(() => setIsSidebarOpen(prev => !prev), []);
+  const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
 
   return {
-    threads,
-    currentThread,
+    sessions,
+    currentSession,
     messages,
     isSidebarOpen,
     isStreaming,
-    isLoadingThreads,
+    isLoadingSessions,
     isLoadingMessages,
     sendMessage,
-    selectThread,
-    createNewThread,
-    deleteThread,
-    renameThread,
+    selectSession,
+    createNewSession,
+    deleteSession,
+    renameSession,
     toggleSidebar,
     closeSidebar,
     error,

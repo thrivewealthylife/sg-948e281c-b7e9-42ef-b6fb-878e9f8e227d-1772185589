@@ -1,30 +1,37 @@
 /**
  * TWL AI Coach Type Definitions
- * Single source of truth for AI coach threading system
+ * Single source of truth for AI coach session system
  */
 
 export type TwlRole = "user" | "assistant" | "system";
 
 /**
- * AI Coach Thread
- * Represents a conversation thread between user and AI coach
+ * AI Coach Session (formerly Thread)
+ * Represents a conversation session between user and AI coach
  */
-export interface TwlAiThread {
+export interface TwlAiSession {
   id: string;
   user_id: string;
   title: string | null;
+  session_type: "text" | "voice";
   created_at: string;
   updated_at: string;
+  ended_at: string | null;
   metadata: Record<string, unknown> | null;
 }
 
 /**
+ * Alias for backward compatibility
+ */
+export type TwlAiThread = TwlAiSession;
+
+/**
  * AI Coach Message
- * Individual message within a thread
+ * Individual message within a session
  */
 export interface TwlAiMessage {
   id: string;
-  thread_id: string;
+  session_id: string;
   user_id: string | null; // null for assistant messages
   role: TwlRole;
   content: string;
@@ -37,7 +44,8 @@ export interface TwlAiMessage {
  * Sent from frontend to /api/agent/chat
  */
 export interface TwlChatRequest {
-  threadId?: string; // optional - creates new thread if not provided
+  sessionId?: string; // optional - creates new session if not provided
+  threadId?: string; // deprecated alias for sessionId
   message: string;
   metadata?: Record<string, unknown>; // context: mood, pipeline, goal, etc.
 }
@@ -47,34 +55,38 @@ export interface TwlChatRequest {
  * Additional data returned after streaming completes
  */
 export interface TwlChatMeta {
-  threadId: string;
+  sessionId: string;
   suggestions?: string[]; // follow-up prompt suggestions
   debug?: Record<string, unknown>; // optional debug info for development
 }
 
 /**
- * Thread List Response
- * Grouped threads for sidebar display
+ * Thread/Session List Response
+ * Grouped sessions for sidebar display
  */
 export interface TwlThreadListResponse {
-  today: TwlAiThread[];
-  past: TwlAiThread[];
+  today: TwlAiSession[];
+  past: TwlAiSession[];
 }
 
 /**
- * Thread Creation Parameters
+ * Session Creation Parameters
  */
-export interface CreateThreadParams {
+export interface CreateSessionParams {
   userId: string;
   title?: string | null;
+  sessionType?: "text" | "voice";
   metadata?: Record<string, unknown> | null;
 }
+
+// Alias for backward compatibility
+export type CreateThreadParams = CreateSessionParams;
 
 /**
  * Message Creation Parameters
  */
 export interface AppendMessageParams {
-  threadId: string;
+  sessionId: string;
   userId: string | null;
   role: TwlRole;
   content: string;
@@ -92,8 +104,15 @@ export interface UpdateMessageParams {
 }
 
 /**
- * Thread Title Update Parameters
+ * Session Title Update Parameters
  */
+export interface UpdateSessionTitleParams {
+  sessionId: string;
+  userId: string;
+  title: string;
+}
+
+// Alias for backward compatibility
 export interface UpdateThreadTitleParams {
   threadId: string;
   userId: string;
@@ -104,7 +123,7 @@ export interface UpdateThreadTitleParams {
  * Get Messages Parameters
  */
 export interface GetMessagesParams {
-  threadId: string;
+  sessionId: string;
   limit?: number;
   offset?: number;
 }
@@ -124,7 +143,7 @@ export interface TwlWorkflowStreamResult {
  */
 export interface TwlWorkflowContext {
   userId: string;
-  threadId: string;
+  sessionId: string;
   history: TwlAiMessage[];
   userMessage: string;
   metadata?: Record<string, unknown>;

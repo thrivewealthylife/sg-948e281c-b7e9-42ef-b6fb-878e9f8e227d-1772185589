@@ -1,166 +1,178 @@
 /**
  * AI Coach Chat Service
- * Handles all database operations for threads and messages
+ * Handles all database operations for sessions and messages
+ * Refactored to use 'ai_coach_sessions' instead of 'ai_coach_threads'
  */
 
 import { supabase } from "@/integrations/supabase/client";
 import type {
-  TwlAiThread,
+  TwlAiSession,
   TwlAiMessage,
-  CreateThreadParams,
+  CreateSessionParams,
   AppendMessageParams,
   UpdateMessageParams,
-  UpdateThreadTitleParams,
+  UpdateSessionTitleParams,
   GetMessagesParams,
   TwlThreadListResponse,
   TwlRole,
 } from "@/types/aiCoach";
 
 /**
- * Create a new thread
+ * Create a new session
  */
 export async function createThread(
-  params: CreateThreadParams
-): Promise<TwlAiThread> {
-  const { userId, title = null, metadata = null } = params;
+  params: CreateSessionParams
+): Promise<TwlAiSession> {
+  const { userId, title = null, metadata = null, sessionType = "text" } = params;
+
+  // First close any active open sessions for this user (session-based logic)
+  // This ensures "New Chat" logic works as expected
+  await supabase
+    .from("ai_coach_sessions")
+    .update({ ended_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .is("ended_at", null);
 
   const { data, error } = await supabase
-    .from("ai_coach_threads")
+    .from("ai_coach_sessions")
     .insert({
       user_id: userId,
       title,
-      metadata: metadata as any, // Supabase expects Json, which is compatible but TS complains
+      session_type: sessionType,
+      metadata: metadata as any,
     })
     .select()
     .single();
 
-  if (error) throw new Error(`Failed to create thread: ${error.message}`);
+  if (error) throw new Error(`Failed to create session: ${error.message}`);
   
   return {
     ...data,
+    session_type: data.session_type as "text" | "voice",
     metadata: (data.metadata as Record<string, unknown>) || null,
   };
 }
 
 /**
- * Get threads for user, grouped by Today/Past
+ * Get sessions for user, grouped by Today/Past
  */
 export async function getThreadsForUser(
   userId: string
 ): Promise<TwlThreadListResponse> {
-  console.log("[agentChatService] Fetching threads for user:", userId);
+  // console.log("[agentChatService] Fetching sessions for user:", userId);
   
   const { data, error } = await supabase
-    .from("ai_coach_threads")
+    .from("ai_coach_sessions")
     .select("*")
     .eq("user_id", userId)
-    .order("updated_at", { ascending: false });
+    .order("created_at", { ascending: false }); // Sort by newest first
 
   if (error) {
-    console.error("[agentChatService] Error fetching threads:", error);
-    throw new Error(`Failed to fetch threads: ${error.message}`);
+    console.error("[agentChatService] Error fetching sessions:", error);
+    throw new Error(`Failed to fetch sessions: ${error.message}`);
   }
 
-  console.log("[agentChatService] Raw threads data:", data);
+  // console.log("[agentChatService] Raw sessions data:", data);
 
-  const threads = (data || []).map(t => ({
+  const sessions = (data || []).map(t => ({
     ...t,
+    session_type: t.session_type as "text" | "voice",
     metadata: (t.metadata as Record<string, unknown>) || null,
   }));
   
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-  const today: TwlAiThread[] = [];
-  const past: TwlAiThread[] = [];
+  const today: TwlAiSession[] = [];
+  const past: TwlAiSession[] = [];
 
-  threads.forEach((thread) => {
-    const threadDate = new Date(thread.created_at);
-    if (threadDate >= todayStart) {
-      today.push(thread);
+  sessions.forEach((session) => {
+    const sessionDate = new Date(session.created_at);
+    if (sessionDate >= todayStart) {
+      today.push(session);
     } else {
-      past.push(thread);
+      past.push(session);
     }
-  });
-
-  console.log("[agentChatService] Grouped threads:", {
-    todayCount: today.length,
-    pastCount: past.length
   });
 
   return { today, past };
 }
 
 /**
- * Get a single thread by ID
+ * Get a single session by ID
  */
 export async function getThread(
-  threadId: string,
+  sessionId: string,
   userId: string
-): Promise<TwlAiThread | null> {
+): Promise<TwlAiSession | null> {
   const { data, error } = await supabase
-    .from("ai_coach_threads")
+    .from("ai_coach_sessions")
     .select("*")
-    .eq("id", threadId)
+    .eq("id", sessionId)
     .eq("user_id", userId)
     .single();
 
   if (error) {
     if (error.code === "PGRST116") return null; // Not found
-    throw new Error(`Failed to fetch thread: ${error.message}`);
+    throw new Error(`Failed to fetch session: ${error.message}`);
   }
 
   return {
     ...data,
+    session_type: data.session_type as "text" | "voice",
     metadata: (data.metadata as Record<string, unknown>) || null,
   };
 }
 
 /**
- * Update thread title
+ * Update session title
  */
 export async function updateThreadTitle(
-  params: UpdateThreadTitleParams
+  params: UpdateSessionTitleParams
 ): Promise<void> {
-  const { threadId, userId, title } = params;
+  // Map threadId to sessionId if passed (for backward compatibility type check)
+  const sessionId = (params as any).threadId || params.sessionId;
+  const { userId, title } = params;
 
   const { error } = await supabase
-    .from("ai_coach_threads")
+    .from("ai_coach_sessions")
     .update({ title })
-    .eq("id", threadId)
+    .eq("id", sessionId)
     .eq("user_id", userId);
 
-  if (error) throw new Error(`Failed to update thread title: ${error.message}`);
+  if (error) throw new Error(`Failed to update session title: ${error.message}`);
 }
 
 /**
- * Delete a thread and all its messages
+ * Delete a session and all its messages
  */
 export async function deleteThread(
-  threadId: string,
+  sessionId: string,
   userId: string
 ): Promise<void> {
   const { error } = await supabase
-    .from("ai_coach_threads")
+    .from("ai_coach_sessions")
     .delete()
-    .eq("id", threadId)
+    .eq("id", sessionId)
     .eq("user_id", userId);
 
-  if (error) throw new Error(`Failed to delete thread: ${error.message}`);
+  if (error) throw new Error(`Failed to delete session: ${error.message}`);
 }
 
 /**
- * Append a message to a thread
+ * Append a message to a session
  */
 export async function appendMessage(
   params: AppendMessageParams
 ): Promise<TwlAiMessage> {
-  const { threadId, userId, role, content, metadata = null } = params;
+  // Map threadId to sessionId if passed via legacy params
+  const sessionId = (params as any).threadId || params.sessionId;
+  const { userId, role, content, metadata = null } = params;
 
   const { data, error } = await supabase
     .from("ai_coach_messages")
     .insert({
-      thread_id: threadId,
+      session_id: sessionId,
       user_id: userId,
       role,
       content,
@@ -171,14 +183,15 @@ export async function appendMessage(
 
   if (error) throw new Error(`Failed to append message: ${error.message}`);
 
-  // Update thread's updated_at timestamp
+  // Update session's updated_at timestamp
   await supabase
-    .from("ai_coach_threads")
+    .from("ai_coach_sessions")
     .update({ updated_at: new Date().toISOString() })
-    .eq("id", threadId);
+    .eq("id", sessionId);
 
   return {
     ...data,
+    session_id: data.session_id!,
     role: data.role as TwlRole,
     metadata: (data.metadata as Record<string, unknown>) || null,
   };
@@ -206,17 +219,18 @@ export async function updateMessage(
 }
 
 /**
- * Get messages for a thread
+ * Get messages for a session
  */
 export async function getMessages(
   params: GetMessagesParams
 ): Promise<TwlAiMessage[]> {
-  const { threadId, limit = 50, offset = 0 } = params;
+  const sessionId = (params as any).threadId || params.sessionId;
+  const { limit = 50, offset = 0 } = params;
 
   const { data, error } = await supabase
     .from("ai_coach_messages")
     .select("*")
-    .eq("thread_id", threadId)
+    .eq("session_id", sessionId)
     .order("created_at", { ascending: true })
     .range(offset, offset + limit - 1);
 
@@ -224,6 +238,7 @@ export async function getMessages(
   
   return (data || []).map(m => ({
     ...m,
+    session_id: m.session_id!,
     role: m.role as TwlRole,
     metadata: (m.metadata as Record<string, unknown>) || null,
   }));
@@ -233,13 +248,13 @@ export async function getMessages(
  * Get the last N messages for context
  */
 export async function getRecentMessages(
-  threadId: string,
+  sessionId: string,
   limit: number = 30
 ): Promise<TwlAiMessage[]> {
   const { data, error } = await supabase
     .from("ai_coach_messages")
     .select("*")
-    .eq("thread_id", threadId)
+    .eq("session_id", sessionId)
     .order("created_at", { ascending: false })
     .limit(limit);
 
@@ -248,6 +263,7 @@ export async function getRecentMessages(
   // Return in chronological order
   return (data || []).reverse().map(m => ({
     ...m,
+    session_id: m.session_id!,
     role: m.role as TwlRole,
     metadata: (m.metadata as Record<string, unknown>) || null,
   }));

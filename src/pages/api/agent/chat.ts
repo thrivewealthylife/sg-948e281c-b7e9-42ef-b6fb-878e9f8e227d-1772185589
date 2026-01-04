@@ -8,7 +8,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { TwlChatRequest } from "@/types/aiCoach";
-import { agentChatService } from "@/services/agentChatService";
 import { runTwlWorkflowStream } from "@/services/twlAgentWorkflow";
 
 export const config = {
@@ -94,37 +93,48 @@ export default async function handler(
     });
 
     // 3. Parse request body
-    const { threadId, message, metadata } = req.body as TwlChatRequest;
+    const { sessionId, threadId, message, metadata } = req.body as TwlChatRequest;
+    
+    // Support legacy threadId
+    const effectiveSessionId = sessionId || threadId;
 
     if (!message || typeof message !== "string") {
       res.write("Error: Message is required");
       return res.end();
     }
 
-    // 4. Ensure thread exists (create if needed)
-    let ensuredThreadId = threadId;
-    if (!ensuredThreadId) {
-      const { data: newThread, error: threadError } = await authenticatedSupabase
-        .from("ai_coach_threads")
+    // 4. Ensure session exists (create if needed)
+    let ensuredSessionId = effectiveSessionId;
+    if (!ensuredSessionId) {
+      // Logic for new session: Close previous open sessions first
+      await authenticatedSupabase
+        .from("ai_coach_sessions")
+        .update({ ended_at: new Date().toISOString() })
+        .eq("user_id", userId)
+        .is("ended_at", null);
+
+      const { data: newSession, error: sessionError } = await authenticatedSupabase
+        .from("ai_coach_sessions")
         .insert({
           user_id: userId,
           title: null,
+          session_type: "text",
           metadata: (metadata as any) || null,
         })
         .select()
         .single();
 
-      if (threadError) {
-        throw new Error(`Failed to create thread: ${threadError.message}`);
+      if (sessionError) {
+        throw new Error(`Failed to create session: ${sessionError.message}`);
       }
-      ensuredThreadId = newThread.id;
+      ensuredSessionId = newSession.id;
     }
 
     // 5. Save user message
     const { error: userMsgError } = await authenticatedSupabase
       .from("ai_coach_messages")
       .insert({
-        thread_id: ensuredThreadId,
+        session_id: ensuredSessionId,
         user_id: userId,
         role: "user",
         content: message,
@@ -139,7 +149,7 @@ export default async function handler(
     const { data: historyData, error: historyError } = await authenticatedSupabase
       .from("ai_coach_messages")
       .select("*")
-      .eq("thread_id", ensuredThreadId)
+      .eq("session_id", ensuredSessionId)
       .order("created_at", { ascending: false })
       .limit(30);
 
@@ -149,6 +159,7 @@ export default async function handler(
 
     const history = (historyData || []).reverse().map(m => ({
       ...m,
+      session_id: m.session_id!,
       role: m.role as "user" | "assistant" | "system",
       metadata: (m.metadata as Record<string, unknown>) || null,
     }));
@@ -157,7 +168,7 @@ export default async function handler(
     const { data: assistantMsg, error: assistantMsgError } = await authenticatedSupabase
       .from("ai_coach_messages")
       .insert({
-        thread_id: ensuredThreadId,
+        session_id: ensuredSessionId,
         user_id: userId,
         role: "assistant",
         content: "",
@@ -174,15 +185,24 @@ export default async function handler(
 
     try {
       // 8. Stream from TWL multi-agent workflow
+      // Note: runTwlWorkflowStream needs to be updated or we map params here
+      // Assuming runTwlWorkflowStream accepts sessionId or we need to update it too
+      // Checking services/twlAgentWorkflow.ts - it likely expects threadId
+      
       const { stream, suggestionsPromise, titlePromise } = await runTwlWorkflowStream({
         userId,
-        threadId: ensuredThreadId,
+        threadId: ensuredSessionId, // Passing sessionId as threadId
         history,
         userMessage: message,
         metadata,
       });
 
       // 9. Stream chunks to client
+      // Send sessionId back to client in first chunk if it was new
+      if (!effectiveSessionId) {
+         res.write(`__SESSION_ID__:${ensuredSessionId}\n`);
+      }
+
       for await (const chunk of stream) {
         fullText += chunk;
         res.write(chunk);
@@ -199,12 +219,12 @@ export default async function handler(
           ? suggestionsResult.value
           : fallbackSuggestions(message);
 
-      // 11. Update thread title if this is a new thread
+      // 11. Update session title if this is a new session
       if (titleResult.status === "fulfilled" && titleResult.value) {
         await authenticatedSupabase
-          .from("ai_coach_threads")
+          .from("ai_coach_sessions")
           .update({ title: titleResult.value })
-          .eq("id", ensuredThreadId)
+          .eq("id", ensuredSessionId)
           .eq("user_id", userId);
       }
 

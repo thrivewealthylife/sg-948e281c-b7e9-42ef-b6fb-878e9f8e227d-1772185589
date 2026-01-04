@@ -1,6 +1,6 @@
 /**
- * List AI Coach Threads API
- * Returns user's threads grouped by Today/Past
+ * List AI Coach Sessions API
+ * Returns user's sessions grouped by Today/Past
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -8,9 +8,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { agentChatService } from "@/services/agentChatService";
 import type { TwlThreadListResponse } from "@/types/aiCoach";
 
-/**
- * Get authenticated user ID from request
- */
 async function getAuthedUserId(req: NextApiRequest): Promise<string> {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
@@ -27,10 +24,6 @@ async function getAuthedUserId(req: NextApiRequest): Promise<string> {
   return user.id;
 }
 
-/**
- * GET /api/agent/threads
- * List all threads for authenticated user, grouped by Today/Past
- */
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<TwlThreadListResponse | { error: string }>
@@ -41,25 +34,15 @@ export default async function handler(
 
   try {
     const userId = await getAuthedUserId(req);
-    console.log("[Threads API] Fetching threads for user:", userId);
-    
-    const threads = await agentChatService.getThreadsForUser(userId);
-    
-    console.log("[Threads API] Found threads:", {
-      todayCount: threads.today.length,
-      pastCount: threads.past.length
-    });
-    
-    return res.status(200).json(threads);
+    const sessions = await agentChatService.getThreadsForUser(userId);
+    return res.status(200).json(sessions);
   } catch (error: any) {
-    console.error("Threads API error:", error);
-    
+    console.error("Sessions API error:", error);
     if (error.message === "Unauthorized") {
       return res.status(401).json({ error: "Unauthorized" });
     }
-    
     return res.status(500).json({ 
-      error: error?.message || "Failed to load threads" 
+      error: error?.message || "Failed to load sessions" 
     });
   }
 }
