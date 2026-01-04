@@ -9,12 +9,13 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Mic, Volume2, Loader2, AlertCircle, Settings, Heart, Globe, Brain } from 'lucide-react';
+import { Mic, Volume2, Loader2, AlertCircle, Settings, Heart, Globe, Brain, Phone, PhoneOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import { MeditationPicker } from './MeditationPicker';
 import { MeditationMiniPlayer } from './MeditationMiniPlayer';
+import { LiveConversationMode } from './LiveConversationMode';
 import type { MeditationItem } from '@/services/contentLibraryService';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -32,6 +33,7 @@ export function VoiceCoach() {
   const { toast } = useToast();
   const { user } = useUniversalAuth();
   const [isRecording, setIsRecording] = useState(false);
+  const [isLiveCall, setIsLiveCall] = useState(false);
   const [status, setStatus] = useState<string>('idle');
   const [transcript, setTranscript] = useState<string>('');
   const [aiResponse, setAiResponse] = useState<string>('');
@@ -56,6 +58,7 @@ export function VoiceCoach() {
     voice_description: string | null;
     language: string;
     gender: string;
+    agent_id: string | null;
   }>>([]);
   const [loadingVoices, setLoadingVoices] = useState(true);
   
@@ -69,9 +72,6 @@ export function VoiceCoach() {
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  // Track if we're in voice mode
-  const [isVoiceMode, setIsVoiceMode] = useState(false);
 
   // Load voices from voice_profiles table
   useEffect(() => {
@@ -257,7 +257,6 @@ export function VoiceCoach() {
     voiceEventBus.on('ai.thinking', handleAiThinking);
     voiceEventBus.on('ai.chunk', handleAiChunk);
     voiceEventBus.on('ai.completed', handleAiCompleted);
-    // 🎯 NEW: Listen for metadata events
     voiceEventBus.on('ai.metadata', handleAiMetadata);
     voiceEventBus.on('ai.error', handleAiError);
     voiceEventBus.on('tts.started', handleTtsStarted);
@@ -294,6 +293,7 @@ export function VoiceCoach() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, aiResponse]);
 
+  // Handle voice-to-text (microphone button)
   const toggleRecording = async () => {
     if (!orchestratorRef.current) {
       setError('Voice coach not initialized');
@@ -303,7 +303,6 @@ export function VoiceCoach() {
     if (isRecording) {
       orchestratorRef.current.stopConversation();
       setIsRecording(false);
-      setIsVoiceMode(false);
     } else {
       try {
         if (!user) {
@@ -311,19 +310,78 @@ export function VoiceCoach() {
           return;
         }
         setError(null);
-        // Start recording
-        console.log('Starting conversation...');
+        // Start voice-to-text recording (NOT live call)
+        console.log('[VoiceCoach] Starting voice-to-text recording...');
+        // TODO: Implement voice-to-text only mode
+        toast({
+          title: "Voice-to-Text",
+          description: "Microphone will transcribe your speech to text",
+          duration: 2000
+        });
+        setIsRecording(true);
+        setStatus('listening');
+      } catch (err) {
+        console.error('Failed to start recording:', err);
+        setError('Could not access microphone. Please check your permissions.');
+        setStatus('error');
+      }
+    }
+  };
+
+  // Handle live call (phone button) - Uses ElevenLabs Agent
+  const toggleLiveCall = async () => {
+    if (!orchestratorRef.current) {
+      setError('Voice coach not initialized');
+      return;
+    }
+
+    if (isLiveCall) {
+      // End live call
+      console.log('[VoiceCoach] 📞 Ending live call...');
+      orchestratorRef.current.stopConversation();
+      setIsLiveCall(false);
+      setStatus('idle');
+    } else {
+      try {
+        if (!user) {
+          setError('User not authenticated');
+          return;
+        }
+
+        // Check if current voice has agent_id
+        const currentVoice = availableVoices.find(v => v.voice_id === currentVoiceId);
+        if (!currentVoice?.agent_id) {
+          setError('No ElevenLabs agent configured for this voice. Please configure in Admin → Voice Management.');
+          toast({
+            title: "⚠️ Agent Not Configured",
+            description: "Please set up an ElevenLabs agent in Voice Management settings",
+            variant: "destructive",
+            duration: 5000
+          });
+          return;
+        }
+
+        setError(null);
+        console.log('[VoiceCoach] 📞 Starting live call with ElevenLabs agent...');
+        
+        // Start live conversation with ElevenLabs agent
         await orchestratorRef.current.startConversation(
           user.id, 
           null, // Thread ID
           user.email?.split('@')[0] || "Friend" // User Name
         );
-        setIsRecording(true);
-        setIsVoiceMode(true);
-        setStatus('listening');
+        
+        setIsLiveCall(true);
+        setStatus('speaking');
+        
+        toast({
+          title: "📞 Live Call Started",
+          description: "Connected to your TWL AI Coach",
+          duration: 2000
+        });
       } catch (err) {
-        console.error('Failed to start recording:', err);
-        setError('Could not access microphone. Please check your permissions.');
+        console.error('[VoiceCoach] Failed to start live call:', err);
+        setError('Could not start live call. Please check your microphone permissions and internet connection.');
         setStatus('error');
       }
     }
@@ -455,9 +513,25 @@ export function VoiceCoach() {
     }]);
   };
 
+  // Get current voice name for display
+  const currentVoiceName = availableVoices.find(v => v.voice_id === currentVoiceId)?.voice_name || 'Loading...';
+  const hasAgentConfigured = availableVoices.find(v => v.voice_id === currentVoiceId)?.agent_id;
+
   return (
     <>
-      <Card className="w-full max-w-2xl mx-auto shadow-lg">
+      {/* Show fullscreen live call mode when active */}
+      {isLiveCall && (
+        <LiveConversationMode
+          isActive={isLiveCall}
+          onEndCall={toggleLiveCall}
+          coachName={currentVoiceName}
+          coachGender={currentGender}
+          voiceStatus={status as "idle" | "listening" | "thinking" | "speaking"}
+        />
+      )}
+
+      {/* Main Voice Coach Card - Hidden during live call */}
+      <Card className={cn("w-full max-w-2xl mx-auto shadow-lg", isLiveCall && "hidden")}>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -466,7 +540,7 @@ export function VoiceCoach() {
                 AI Voice Coach
               </CardTitle>
               <CardDescription>
-                Live voice conversations powered by ElevenLabs Agent (GPT-4o)
+                Voice-to-text or live calls with ElevenLabs Agent
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -510,6 +584,7 @@ export function VoiceCoach() {
                             {availableVoices.map((voice) => (
                               <SelectItem key={voice.id} value={voice.voice_id}>
                                 {voice.voice_name} - {voice.voice_description || `${voice.language.toUpperCase()} ${voice.gender}`}
+                                {voice.agent_id && ' 📞'}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -517,7 +592,10 @@ export function VoiceCoach() {
                       )}
                       <p className="text-xs text-muted-foreground">
                         {currentVoiceId ? (
-                          <>Current: {availableVoices.find(v => v.voice_id === currentVoiceId)?.voice_name || 'Unknown'} ({currentGender})</>
+                          <>
+                            Current: {currentVoiceName} ({currentGender})
+                            {hasAgentConfigured ? ' 📞 Live call ready' : ' ⚠️ No agent configured'}
+                          </>
                         ) : (
                           'No voice selected'
                         )}
@@ -584,7 +662,7 @@ export function VoiceCoach() {
             {/* Voice Badge */}
             <Badge variant="secondary">
               <Volume2 className="h-3 w-3 mr-1" />
-              {availableVoices.find(v => v.voice_id === currentVoiceId)?.voice_name || 'Loading...'}
+              {currentVoiceName}
             </Badge>
 
             {/* Context Badge with Animation */}
@@ -631,8 +709,14 @@ export function VoiceCoach() {
             <div className="flex flex-col gap-4">
               {messages.length === 0 && !aiResponse && (
                 <div className="text-center text-muted-foreground py-10">
-                  <p>Tap the microphone to start talking.</p>
-                  <p className="text-sm mt-2">Your AI coach is ready to help you thrive!</p>
+                  <div className="space-y-4">
+                    <Phone className="h-16 w-16 mx-auto text-primary/50" />
+                    <div>
+                      <p className="font-medium">Ready to start?</p>
+                      <p className="text-sm mt-2">📞 <strong>Live Call</strong>: Real-time conversation with AI coach</p>
+                      <p className="text-sm mt-1">🎤 <strong>Voice-to-Text</strong>: Transcribe your speech to chat</p>
+                    </div>
+                  </div>
                 </div>
               )}
               
@@ -685,41 +769,71 @@ export function VoiceCoach() {
             )}
           </AnimatePresence>
 
-          {/* Controls */}
-          <div className="flex justify-center pt-2">
-            <Button
-              size="lg"
-              variant={isRecording ? "destructive" : "default"}
-              className={cn(
-                "rounded-full h-16 w-16 shadow-xl transition-all duration-300 transform hover:scale-105", 
-                isRecording && "ring-4 ring-destructive/30"
-              )}
-              onClick={toggleRecording}
-              disabled={isInitializing}
-            >
-              {isInitializing ? (
-                <Loader2 className="h-8 w-8 animate-spin" />
-              ) : isRecording ? (
-                <Mic className="h-8 w-8" />
-              ) : status === 'thinking' || status === 'speaking' ? (
-                <Loader2 className="h-8 w-8 animate-spin" />
-              ) : (
-                <Mic className="h-8 w-8" />
-              )}
-            </Button>
+          {/* Controls - Two Buttons Side by Side */}
+          <div className="flex justify-center gap-4 pt-2">
+            {/* Live Call Button (Phone Icon) */}
+            <div className="flex flex-col items-center gap-2">
+              <Button
+                size="lg"
+                variant={isLiveCall ? "destructive" : "default"}
+                className={cn(
+                  "rounded-full h-16 w-16 shadow-xl transition-all duration-300 transform hover:scale-105",
+                  isLiveCall && "ring-4 ring-destructive/30",
+                  !hasAgentConfigured && "opacity-50 cursor-not-allowed"
+                )}
+                onClick={toggleLiveCall}
+                disabled={isInitializing || isRecording || !hasAgentConfigured}
+                title={hasAgentConfigured ? "Start live call" : "No agent configured"}
+              >
+                {isLiveCall ? (
+                  <PhoneOff className="h-8 w-8" />
+                ) : (
+                  <Phone className="h-8 w-8" />
+                )}
+              </Button>
+              <span className="text-xs text-muted-foreground">Live Call</span>
+            </div>
+
+            {/* Voice-to-Text Button (Microphone Icon) */}
+            <div className="flex flex-col items-center gap-2">
+              <Button
+                size="lg"
+                variant={isRecording ? "destructive" : "secondary"}
+                className={cn(
+                  "rounded-full h-16 w-16 shadow-xl transition-all duration-300 transform hover:scale-105",
+                  isRecording && "ring-4 ring-destructive/30"
+                )}
+                onClick={toggleRecording}
+                disabled={isInitializing || isLiveCall}
+              >
+                {isRecording ? (
+                  <Mic className="h-8 w-8" />
+                ) : (
+                  <Mic className="h-8 w-8" />
+                )}
+              </Button>
+              <span className="text-xs text-muted-foreground">Voice-to-Text</span>
+            </div>
           </div>
           
-          <div className="text-center text-xs text-muted-foreground">
-            {isInitializing 
-              ? "Connecting to ElevenLabs agent..." 
-              : isRecording 
-                ? "Live conversation active - Tap to end" 
-                : "Tap to start live conversation with AI coach"}
+          <div className="text-center text-xs text-muted-foreground space-y-1">
+            {isInitializing ? (
+              <p>Connecting to voice services...</p>
+            ) : isLiveCall ? (
+              <p>Live call in progress - Tap phone to end</p>
+            ) : isRecording ? (
+              <p>Recording voice - Tap mic to stop</p>
+            ) : (
+              <>
+                <p>📞 <strong>Live Call</strong>: Real-time AI coach conversation {!hasAgentConfigured && '(setup required)'}</p>
+                <p>🎤 <strong>Voice-to-Text</strong>: Transcribe speech to chat messages</p>
+              </>
+            )}
           </div>
         </CardContent>
       </Card>
 
-      {/* 🎯 NEW: Meditation Picker Overlay */}
+      {/* Meditation Picker Overlay */}
       {showMeditationPicker && (
         <MeditationPicker
           meditations={meditationOptions}
@@ -729,7 +843,7 @@ export function VoiceCoach() {
         />
       )}
       
-      {/* 🎯 NEW: Meditation Mini Player */}
+      {/* Meditation Mini Player */}
       {playingMeditation && (
         <MeditationMiniPlayer
           meditation={playingMeditation}
