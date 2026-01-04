@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { VoiceCoachOrchestrator } from '@/services/voice/voiceCoachOrchestrator';
 import { voiceEventBus } from '@/services/voiceEventBus';
 import { SupportedLanguage } from '@/services/voice/languageDetectionService';
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,7 @@ const CONTEXT_OPTIONS = {
 
 export function VoiceCoach() {
   const { toast } = useToast();
+  const { user } = useUniversalAuth();
   const [isRecording, setIsRecording] = useState(false);
   const [status, setStatus] = useState<string>('idle');
   const [transcript, setTranscript] = useState<string>('');
@@ -304,8 +306,12 @@ export function VoiceCoach() {
       setIsVoiceMode(false);
     } else {
       try {
+        if (!user) {
+          setError('User not authenticated');
+          return;
+        }
         setError(null);
-        await orchestratorRef.current.startConversation();
+        await orchestratorRef.current.startConversation(user.id, null);
         setIsRecording(true);
         setIsVoiceMode(true);
         setStatus('listening');
