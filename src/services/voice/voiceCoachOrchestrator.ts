@@ -202,6 +202,46 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
+   * Compatibility methods for legacy UI components
+   */
+  setUserId(userId: string): void {
+    this.userId = userId;
+  }
+
+  setUserName(userName: string): void {
+    this.userName = userName;
+  }
+
+  getCurrentMode(): OrchestratorMode {
+    return this.currentMode;
+  }
+
+  async stopTranscription(): Promise<void> {
+    return this.stopConversation();
+  }
+
+  getVoiceConfig() {
+    return {
+      voiceId: this.selectedVoiceId,
+      language: this.currentLanguage,
+      gender: this.currentGender
+    };
+  }
+
+  setVoiceId(voiceId: string): void {
+    this.selectedVoiceId = voiceId;
+  }
+
+  async startTranscriptionOnly(): Promise<void> {
+    console.warn("[VoiceOrchestrator] startTranscriptionOnly is deprecated. Starting full conversation instead.");
+    // We map this to startConversation because the new architecture doesn't support 
+    // transcription-only mode easily, and the user wants to use the Agent by default.
+    // If we have a userId, use it, otherwise use placeholder.
+    const effectiveUserId = this.userId || "anonymous";
+    return this.startConversation(effectiveUserId, this.currentThreadId, this.userName);
+  }
+
+  /**
    * Refresh agent configuration
    */
   private async refreshAgentConfig(): Promise<void> {

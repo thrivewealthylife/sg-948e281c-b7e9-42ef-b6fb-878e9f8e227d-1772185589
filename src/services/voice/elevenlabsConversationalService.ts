@@ -73,7 +73,7 @@ export class ElevenLabsConversationalService {
           config.onError?.(errorMsg);
           voiceEventBus.emit("ai.error", errorMsg);
         },
-      });
+      } as any);
 
       console.log("[ElevenLabs] ✅ Conversation started - agent will greet user");
     } catch (error) {
