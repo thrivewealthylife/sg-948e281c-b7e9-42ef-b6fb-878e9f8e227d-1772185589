@@ -1408,9 +1408,18 @@ export default function AICoachPage() {
         />
       )}
 
+      {/* Live Conversation Mode Overlay */}
+      <LiveConversationMode
+        isActive={isLiveMode}
+        onEndCall={handleStopLiveMode}
+        coachName={currentVoiceName || "AI Coach"}
+        coachGender={currentGender}
+        voiceStatus={voiceStatus}
+      />
+
       {/* Fullscreen Wave Animation */}
       <FullscreenWaveAnimation
-        isActive={showFullscreenWave}
+        isActive={showFullscreenWave && !isLiveMode}
         onClose={handleStopLiveMode}
         userName={profile?.full_name?.split(' ')[0]}
         audioLevel={Math.max(inputAudioLevel, outputAudioLevel)}
