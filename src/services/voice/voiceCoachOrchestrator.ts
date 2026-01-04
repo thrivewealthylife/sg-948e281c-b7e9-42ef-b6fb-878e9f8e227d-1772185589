@@ -16,7 +16,7 @@ import { voiceEventBus } from "../voiceEventBus";
 import { voiceConfigService } from "../voiceConfigService";
 import { SupportedLanguage } from "./languageDetectionService";
 
-type OrchestratorMode = "idle" | "live-conversation";
+export type OrchestratorMode = "idle" | "live-conversation" | "transcription-only" | "full-conversation";
 
 export class VoiceCoachOrchestrator {
   private currentMode: OrchestratorMode = "idle";
@@ -135,7 +135,8 @@ export class VoiceCoachOrchestrator {
         }
       });
 
-      this.currentMode = "live-conversation";
+      // Use 'full-conversation' to maintain compatibility with legacy UI checks in ai-coach.tsx
+      this.currentMode = "full-conversation";
       
       console.log("[VoiceOrchestrator] ✅ Live conversation started - agent will greet user");
       
