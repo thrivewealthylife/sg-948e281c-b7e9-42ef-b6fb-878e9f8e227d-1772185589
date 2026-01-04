@@ -65,13 +65,29 @@ export default function AICoachPage() {
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
-  const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
-  const [isOrchestratorReady, setIsOrchestratorReady] = useState(false);
+  const [currentThreadId, setCurrentThreadId] = useState<string | null>(null);
 
-  // 🎯 NEW: Real-time audio visualization levels
-  const [inputAudioLevel, setInputAudioLevel] = useState(0);
-  const [outputAudioLevel, setOutputAudioLevel] = useState(0);
-  const [showFullscreenWave, setShowFullscreenWave] = useState(false);
+  // Advanced voice feature states
+  const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
+  const [currentLanguage, setCurrentLanguage] = useState<string>("en");
+  const [currentContext, setCurrentContext] = useState<string>("general");
+  const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
+  const [currentVoiceId, setCurrentVoiceId] = useState<string | null>(null);
+  const [currentVoiceName, setCurrentVoiceName] = useState<string | null>(null);
+  const [currentGender, setCurrentGender] = useState<"male" | "female">("female");
+  const [tokenUsage, setTokenUsage] = useState<any>(null);
+
+  // Meditation state
+  const [showMeditationPicker, setShowMeditationPicker] = useState(false);
+  const [selectedMeditation, setSelectedMeditation] = useState<MeditationItem | null>(null);
+  const [availableMeditations, setAvailableMeditations] = useState<MeditationItem[]>([]);
+  const [meditationReasoning, setMeditationReasoning] = useState<string>("");
+
+  // Refs for audio handling
+  const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const isProcessingRef = useRef(false);
+  const messageQueueRef = useRef<string[]>([]);
 
   const handleHistoryOpen = () => {
     setHistoryOpen(true);
@@ -912,6 +928,10 @@ export default function AICoachPage() {
   };
 
   // Handle voice changes from settings
+  const setSelectedVoiceId = (voiceId: string) => {
+    setCurrentVoiceId(voiceId);
+  };
+
   const handleVoiceChange = useCallback(
     async (voiceId: string) => {
       console.log("[AI Coach] 🎤 Voice changed:", voiceId);
