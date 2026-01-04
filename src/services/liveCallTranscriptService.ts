@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 
 type LiveCallTranscript = Database["public"]["Tables"]["live_call_transcripts"]["Row"];
 type LiveCallTranscriptInsert = Database["public"]["Tables"]["live_call_transcripts"]["Insert"];
@@ -25,12 +25,15 @@ export const liveCallTranscriptService = {
     language?: string
   ): Promise<LiveCallTranscript | null> {
     try {
+      // Cast messages to unknown then Json to satisfy Supabase types
+      const conversationData = messages as unknown as Json;
+      
       const { data, error } = await supabase
         .from("live_call_transcripts")
         .insert({
           user_id: userId,
           title: `Live Call - ${new Date().toLocaleDateString()}`,
-          conversation_data: messages,
+          conversation_data: conversationData,
           duration_seconds: duration,
           language: language || "en",
         })
@@ -127,10 +130,12 @@ export const liveCallTranscriptService = {
     messages: TranscriptMessage[]
   ): Promise<boolean> {
     try {
+      const conversationData = messages as unknown as Json;
+      
       const { error } = await supabase
         .from("live_call_transcripts")
         .update({
-          conversation_data: messages,
+          conversation_data: conversationData,
           updated_at: new Date().toISOString(),
         })
         .eq("id", transcriptId);

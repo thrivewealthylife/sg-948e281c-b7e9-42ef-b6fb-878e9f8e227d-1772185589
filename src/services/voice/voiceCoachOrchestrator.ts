@@ -80,11 +80,11 @@ export class VoiceCoachOrchestrator {
 
       console.log("[VoiceOrchestrator] 🚀 Connecting to agent (GPT-4o will handle responses)...");
 
-      // Start ElevenLabs conversation - agent handles everything
+      // Start the ElevenLabs conversation
       await elevenLabsConversationalService.startConversation({
         agentId,
         apiKey,
-        onMessage: (message) => {
+        onMessage: (message: any) => {
           console.log("[VoiceOrchestrator] 📝 Message received:", message);
           
           // Add to transcript

@@ -10,17 +10,8 @@ import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
 import { voiceChatService } from "@/services/voiceChatService";
-import { StreamAdapter } from "@/lib/stream-adapter";
-import { useI18n } from "@/contexts/I18nContext";
-import { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
-import { voiceEventBus } from "@/services/voiceEventBus";
-import { SupportedLanguage } from "@/services/voice/languageDetectionService";
-import { tokenLimitService } from "@/services/tokenLimitService";
-import { micPermissionService } from "@/services/voice/micPermissionService";
-import { AnimatePresence, motion } from "framer-motion";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useToast } from "@/hooks/use-toast";
-import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { VoicePersonaSelector } from "@/components/settings/VoicePersonaSelector";
 import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +22,8 @@ import { VoiceCoach } from "@/components/chat/VoiceCoach";
 import { FullscreenWaveAnimation } from "@/components/chat/FullscreenWaveAnimation";
 import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
 import { TranscriptHistoryPanel } from "@/components/chat/TranscriptHistoryPanel";
-import type { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { VoicePersonaSelector } from "@/components/settings/VoicePersonaSelector";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -1099,6 +1091,10 @@ export default function AICoachPage() {
     }
   }, [chatPrefs.prefs.voiceId, selectedVoiceId]);
 
+  const handleGenderChange = (gender: "male" | "female") => {
+    chatPrefs.setCoachGender(gender);
+  };
+
   if (initialLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen gap-4 bg-background">
@@ -1378,16 +1374,19 @@ export default function AICoachPage() {
             onDeleteThread={handleDeleteThread}
             onRenameThread={handleRenameThread}
           />
-          <ScrollArea className="h-64">
-            <div className="p-4">
-              <VoicePersonaSelector
-                value={chatPrefs.gender || "female"}
-                onValueChange={handleGenderChange}
-              />
+          <ScrollArea className="h-full">
+            <div className="p-4 space-y-6">
+              <div>
+                <h3 className="text-sm font-medium mb-2">Coach Voice</h3>
+                <VoicePersonaSelector
+                  value={chatPrefs.prefs.coachGender || "female"}
+                  onValueChange={handleGenderChange}
+                />
+              </div>
 
               {/* Call History */}
               {user && (
-                <div className="mt-6">
+                <div>
                   <TranscriptHistoryPanel
                     userId={user.id}
                     onSelectTranscript={(transcript) => {

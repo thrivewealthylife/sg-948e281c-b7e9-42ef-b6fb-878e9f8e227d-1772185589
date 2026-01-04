@@ -96,7 +96,8 @@ export function TranscriptHistoryPanel({ userId, onSelectTranscript }: Transcrip
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return "Unknown date";
     const date = new Date(dateString);
     return date.toLocaleDateString(undefined, {
       month: "short",
