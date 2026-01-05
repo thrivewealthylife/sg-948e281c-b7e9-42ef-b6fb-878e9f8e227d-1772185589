@@ -71,7 +71,7 @@ export default function AICoachPage() {
   const [isOrchestratorReady, setIsOrchestratorReady] = useState(false);
 
   // UI State
-  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [isCreditsOpen, setCreditsOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
 
   // Advanced Voice Feature States
@@ -258,6 +258,7 @@ export default function AICoachPage() {
 
         // 🆕 USE NEW AGENT CHAT SERVICE WITH THREAD SUPPORT
         let accumulatedResponse = "";
+        let newThreadId: string | null = null;
         console.log("[AI Coach] 🌊 Starting agent chat stream with thread:", currentThreadId || "new");
 
         const { data: { session } } = await supabase.auth.getSession();
@@ -301,20 +302,24 @@ export default function AICoachPage() {
 
           const chunk = decoder.decode(value, { stream: true });
           
-          // Check if this is a thread metadata chunk (JSON)
-          if (chunk.startsWith('{"threadId":')) {
+          // Check if this is a thread metadata chunk (JSON format)
+          if (chunk.trim().startsWith('{')) {
             try {
-              const metadata = JSON.parse(chunk);
-              if (metadata.threadId && !currentThreadId) {
-                console.log("[AI Coach] 🆕 New thread created:", metadata.threadId);
-                setCurrentThreadId(metadata.threadId);
+              const metadata = JSON.parse(chunk.trim());
+              if (metadata.threadId) {
+                newThreadId = metadata.threadId;
+                console.log("[AI Coach] 🆕 Thread ID received:", newThreadId);
+                if (!currentThreadId) {
+                  setCurrentThreadId(newThreadId);
+                }
+                continue; // Skip this chunk completely
               }
-              continue; // Skip metadata chunks from accumulation
             } catch (e) {
               // Not JSON, treat as regular text
             }
           }
           
+          // This is actual content
           accumulatedResponse += chunk;
 
           // Update UI
@@ -441,7 +446,7 @@ export default function AICoachPage() {
 
   // Fetch token usage when drawer opens
   useEffect(() => {
-    if (!user?.id || !isDrawerOpen) return;
+    if (!user?.id || !isCreditsOpen) return;
 
     const fetchUsage = async () => {
       const usage = await tokenLimitService.getTokenUsage(user.id);
@@ -469,7 +474,7 @@ export default function AICoachPage() {
     };
 
     fetchUsage();
-  }, [user?.id, profile?.plan, isDrawerOpen]);
+  }, [user?.id, profile?.plan, isCreditsOpen]);
 
   // Handle language changes
   useEffect(() => {
@@ -838,7 +843,7 @@ export default function AICoachPage() {
             title="TWL AI Coach"
             onClear={handleClearThread}
             onHistory={handleHistoryOpen}
-            onSettings={() => setDrawerOpen(true)}
+            onCredits={() => setCreditsOpen(true)}
             onClose={() => router.push("/today")}
           />
         </div>
@@ -1045,12 +1050,6 @@ export default function AICoachPage() {
          </div>
       </div>
 
-      <ChatSettingsDrawer
-        open={isDrawerOpen}
-        onOpenChange={setDrawerOpen}
-        usageData={tokenUsage || undefined}
-      />
-
       {showMeditationPicker && (
         <MeditationPicker
           meditations={availableMeditations}
@@ -1092,6 +1091,12 @@ export default function AICoachPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      <ChatSettingsDrawer
+        open={isCreditsOpen}
+        onOpenChange={setCreditsOpen}
+        usageData={tokenUsage || undefined}
+      />
     </div>
   );
 }
