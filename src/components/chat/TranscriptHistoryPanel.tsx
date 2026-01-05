@@ -12,7 +12,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Trash2, Phone, MessageSquare, Clock, Calendar, Edit2, Check, X } from "lucide-react";
+import { Trash2, Phone, MessageSquare, Clock, Calendar, Edit2, Check, X, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import type { TwlAiSession, TwlAiMessage } from "@/types/aiCoach";
@@ -36,9 +36,22 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
+  // Debug: Log userId changes
   useEffect(() => {
+    console.log("[TranscriptHistoryPanel] userId prop changed:", userId);
+    console.log("[TranscriptHistoryPanel] isOpen:", isOpen);
+  }, [userId, isOpen]);
+
+  useEffect(() => {
+    if (!userId) {
+      console.log("[TranscriptHistoryPanel] ⚠️ No userId provided, skipping history load");
+      setLoading(false);
+      return;
+    }
+
     if (userId && isOpen) {
-      console.log("[TranscriptHistoryPanel] Panel opened/userId changed, loading history...");
+      console.log("[TranscriptHistoryPanel] 🔄 Panel opened/userId changed, loading history...");
+      console.log("[TranscriptHistoryPanel] Current userId:", userId);
       loadHistory();
     }
   }, [userId, isOpen]);
@@ -46,15 +59,15 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
   const loadHistory = async () => {
     setLoading(true);
     try {
-      console.log("[TranscriptHistoryPanel] Fetching sessions for user:", userId);
+      console.log("[TranscriptHistoryPanel] 📡 Fetching sessions for user:", userId);
       
       const response = await agentChatService.getThreadsForUser(userId);
       
-      console.log("[TranscriptHistoryPanel] API Response:", {
+      console.log("[TranscriptHistoryPanel] ✅ API Response received:", {
         todayCount: response.today.length,
         pastCount: response.past.length,
-        todaySessions: response.today,
-        pastSessions: response.past
+        todaySample: response.today.slice(0, 2),
+        pastSample: response.past.slice(0, 2)
       });
 
       // Separate by session type AND time period
@@ -63,11 +76,13 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
       const pastText = response.past.filter(s => s.session_type === "text");
       const pastVoice = response.past.filter(s => s.session_type === "voice");
 
-      console.log("[TranscriptHistoryPanel] Categorized sessions:", {
+      console.log("[TranscriptHistoryPanel] 📊 Categorized sessions:", {
         todayText: todayText.length,
         todayVoice: todayVoice.length,
         pastText: pastText.length,
-        pastVoice: pastVoice.length
+        pastVoice: pastVoice.length,
+        todayTextSample: todayText[0],
+        todayVoiceSample: todayVoice[0]
       });
 
       setSessions({
@@ -77,8 +92,10 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
         pastVoice,
       });
 
+      console.log("[TranscriptHistoryPanel] ✅ State updated successfully");
+
     } catch (error) {
-      console.error("[TranscriptHistoryPanel] Error loading history:", error);
+      console.error("[TranscriptHistoryPanel] ❌ Error loading history:", error);
       toast({
         title: "Error",
         description: "Failed to load history",
@@ -192,6 +209,19 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
     });
   };
 
+  // Not logged in state
+  if (!userId) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center p-8 text-center">
+        <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
+        <h3 className="text-lg font-semibold mb-2">Not Logged In</h3>
+        <p className="text-sm text-muted-foreground max-w-sm">
+          Please log in to view your chat history. Your conversations will appear here once you're authenticated.
+        </p>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -263,12 +293,14 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
     </div>
   );
 
+  const totalSessions = sessions.todayText.length + sessions.todayVoice.length + sessions.pastText.length + sessions.pastVoice.length;
+
   return (
     <div className="h-full flex flex-col">
       <div className="p-4 border-b">
         <h2 className="text-lg font-semibold">Chat History</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          {sessions.todayText.length + sessions.todayVoice.length + sessions.pastText.length + sessions.pastVoice.length} total sessions
+          {totalSessions} total sessions
         </p>
       </div>
       
