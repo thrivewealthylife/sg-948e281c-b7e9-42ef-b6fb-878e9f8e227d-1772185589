@@ -226,7 +226,9 @@ export default async function handler(
       }
 
       // 12. Persist final assistant message with suggestions
-      await authenticatedSupabase
+      console.log(`[Chat API] Updating assistant message ${assistantMsg.id} with ${fullText.length} chars`);
+      
+      const { error: updateError } = await authenticatedSupabase
         .from("ai_coach_messages")
         .update({
           content: fullText || "I apologize, but I couldn't generate a response.",
@@ -237,6 +239,12 @@ export default async function handler(
         })
         .eq("id", assistantMsg.id)
         .eq("user_id", userId);
+
+      if (updateError) {
+        console.error(`[Chat API] Failed to update assistant message:`, updateError);
+      } else {
+        console.log(`[Chat API] ✅ Assistant message updated successfully`);
+      }
 
       res.end();
     } catch (streamError: any) {
