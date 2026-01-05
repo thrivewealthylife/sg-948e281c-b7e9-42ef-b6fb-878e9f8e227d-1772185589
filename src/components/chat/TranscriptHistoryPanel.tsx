@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trash2, Phone, MessageSquare, Clock, Calendar, Edit2, Check, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { TwlAiSession, TwlAiMessage } from "@/types/aiCoach";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface TranscriptHistoryPanelProps {
   userId: string;
@@ -278,7 +279,9 @@ export function TranscriptHistoryPanel({ userId, onSelectSession }: TranscriptHi
         <Dialog open={!!selectedSession} onOpenChange={() => setSelectedSession(null)}>
           <DialogContent className="max-w-2xl max-h-[80vh]">
             <DialogHeader>
-              <DialogTitle>{selectedSession.session.title || "Session Details"}</DialogTitle>
+              <VisuallyHidden>
+                <DialogTitle>{selectedSession.session.title || "Session Details"}</DialogTitle>
+              </VisuallyHidden>
               <DialogDescription>
                 {formatDate(selectedSession.session.created_at)}
               </DialogDescription>
