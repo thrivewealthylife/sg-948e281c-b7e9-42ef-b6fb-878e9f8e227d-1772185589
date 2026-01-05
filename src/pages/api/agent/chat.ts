@@ -200,7 +200,7 @@ export default async function handler(
       // 9. Stream chunks to client
       // Send sessionId back to client in first chunk if it was new
       if (!effectiveSessionId) {
-         res.write(`threadId: ${ensuredSessionId}\n`);
+         res.write(`[[SESSION_ID:${ensuredSessionId}]]`);
       }
 
       for await (const chunk of stream) {

@@ -121,8 +121,7 @@ export default function AICoachPage() {
       if (!session?.access_token) {
         console.error("[AI Coach] No auth session");
         toast({
-          title: "Authentication Error",
-          description: "Please log in again",
+          description: "Authentication Error: Please log in again",
           variant: "destructive"
         });
         return;
@@ -160,10 +159,9 @@ export default function AICoachPage() {
         duration: 2000
       });
     } catch (error) {
-      console.error("[AI Coach] Failed to load session:", error);
+      console.error("[AI Coach] Failed to load conversation:", error);
       toast({
-        title: "Failed to load conversation",
-        description: error instanceof Error ? error.message : "Could not load the conversation",
+        description: "Could not load the conversation",
         variant: "destructive"
       });
     }
