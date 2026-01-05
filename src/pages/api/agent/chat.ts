@@ -198,10 +198,7 @@ export default async function handler(
       });
 
       // 9. Stream chunks to client
-      // Send sessionId back to client in first chunk if it was new
-      if (!effectiveSessionId) {
-         res.write(`[[SESSION_ID:${ensuredSessionId}]]`);
-      }
+      // Session ID is already saved in database, no need to send it in stream
 
       for await (const chunk of stream) {
         fullText += chunk;

@@ -309,26 +309,9 @@ export default function AICoachPage() {
           const { done, value } = await reader.read();
           if (done) break;
 
-          const chunk = decoder.decode(value, { stream: true });
-          
-          // Check for session ID marker at the start
-          if (!currentSessionId && chunk.includes("[[SESSION_ID:")) {
-            const match = chunk.match(/\[\[SESSION_ID:([^\]]+)\]\]/);
-            if (match) {
-              currentSessionId = match[1];
-              setCurrentThreadId(currentSessionId);
-              // Remove the session ID marker from the chunk
-              const cleanChunk = chunk.replace(/\[\[SESSION_ID:[^\]]+\]\]/, "").trim();
-              if (cleanChunk) {
-                accumulatedResponse += cleanChunk;
-              }
-              continue;
-            }
-          }
-          
+          const chunk = decoder.decode(value);
           accumulatedResponse += chunk;
 
-          // Update assistant message optimistically
           setMessages((prev) => {
             const updated = [...prev];
             const lastMsg = updated[updated.length - 1];
@@ -357,6 +340,24 @@ export default function AICoachPage() {
 
         setConnectionError(null);
 
+        // After stream completes, fetch session ID from database if we don't have one
+        if (!currentThreadId) {
+          try {
+            const sessionsResponse = await fetch("/api/agent/sessions");
+            if (sessionsResponse.ok) {
+              const sessions = await sessionsResponse.json();
+              if (sessions && sessions.length > 0) {
+                // Get the most recent session
+                const latestSession = sessions[0];
+                setCurrentThreadId(latestSession.session.id);
+              }
+            }
+          } catch (error) {
+            console.error("[AI Coach] Failed to fetch session ID:", error);
+          }
+        }
+
+        setIsLoading(false);
       } catch (error) {
         if (voiceStreamAdapter) {
           voiceStreamAdapter.close();
