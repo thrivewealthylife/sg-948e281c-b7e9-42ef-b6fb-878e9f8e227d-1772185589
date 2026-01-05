@@ -90,6 +90,7 @@ export default async function handler(
       const typedMessages = (messages || []).map((msg) => ({
         ...msg,
         role: msg.role as "user" | "assistant" | "system",
+        metadata: (msg.metadata as Record<string, unknown>) || null,
       }));
 
       return res.status(200).json(typedMessages);
