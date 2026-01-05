@@ -55,22 +55,7 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
       // Sort by newest first
       allSessions.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
-      // Separate into tabs - use UTC for comparison since database timestamps are in UTC
-      const now = new Date();
-      const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-
-      const today: TwlAiSession[] = [];
-      const past: TwlAiSession[] = [];
-
-      allSessions.forEach((session) => {
-        const sessionDate = new Date(session.created_at);
-        if (sessionDate >= todayStart) {
-          today.push(session);
-        } else {
-          past.push(session);
-        }
-      });
-
+      // Separate by session type (text vs voice)
       setSessions({
         text: allSessions.filter(s => s.session_type === "text"),
         voice: allSessions.filter(s => s.session_type === "voice"),
