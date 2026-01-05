@@ -112,7 +112,7 @@ export default function AICoachPage() {
     // Extract session ID - TranscriptHistoryPanel passes full session object
     const sessionId = item?.id || item;
     
-    console.log("[AI Coach] Loading history item:", sessionId, "Full item:", item);
+    console.log("[AI Coach] Loading history item:", sessionId);
     setCurrentThreadId(sessionId);
     setHistoryOpen(false);
 
@@ -120,10 +120,15 @@ export default function AICoachPage() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         console.error("[AI Coach] No auth session");
-        throw new Error("Not authenticated");
+        toast({
+          title: "Authentication Error",
+          description: "Please log in again",
+          variant: "destructive"
+        });
+        return;
       }
 
-      console.log("[AI Coach] Fetching session from API:", sessionId);
+      console.log("[AI Coach] Fetching messages for session:", sessionId);
       
       const response = await fetch(`/api/agent/session/${sessionId}`, {
         headers: {
@@ -131,20 +136,18 @@ export default function AICoachPage() {
         },
       });
 
-      console.log("[AI Coach] API response status:", response.status);
-
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("[AI Coach] API error response:", errorText);
-        throw new Error(`Failed to load thread: ${response.status} ${errorText}`);
+        console.error("[AI Coach] API error:", response.status, errorText);
+        throw new Error(`Failed to load session: ${response.status}`);
       }
 
-      const messages = await response.json();
-      console.log("[AI Coach] Loaded messages:", messages.length);
+      const messagesData = await response.json();
+      console.log("[AI Coach] Loaded messages:", messagesData.length);
       
-      // Convert messages to chat format
-      const threadMessages: AICoachMessage[] = messages.map((msg: any) => ({
-        role: msg.role === "user" ? "user" : "assistant",
+      // Convert to chat format
+      const threadMessages: AICoachMessage[] = messagesData.map((msg: any) => ({
+        role: msg.role as "user" | "assistant",
         content: msg.content,
         timestamp: msg.created_at
       }));
@@ -157,10 +160,10 @@ export default function AICoachPage() {
         duration: 2000
       });
     } catch (error) {
-      console.error("[AI Coach] Failed to load thread:", error);
+      console.error("[AI Coach] Failed to load session:", error);
       toast({
-        title: "Failed to load",
-        description: error instanceof Error ? error.message : "Could not load the conversation. Please try again.",
+        title: "Failed to load conversation",
+        description: error instanceof Error ? error.message : "Could not load the conversation",
         variant: "destructive"
       });
     }
@@ -302,6 +305,7 @@ export default function AICoachPage() {
         // Read stream
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
+        let currentSessionId = currentThreadId;
 
         while (true) {
           const { done, value } = await reader.read();
@@ -309,40 +313,32 @@ export default function AICoachPage() {
 
           const chunk = decoder.decode(value, { stream: true });
           
-          // Check if this is a thread metadata chunk (JSON format)
-          if (chunk.trim().startsWith('{')) {
-            try {
-              const metadata = JSON.parse(chunk.trim());
-              if (metadata.threadId) {
-                newThreadId = metadata.threadId;
-                console.log("[AI Coach] 🆕 Thread ID received:", newThreadId);
-                if (!currentThreadId) {
-                  setCurrentThreadId(newThreadId);
-                }
-                continue; // Skip this chunk completely
+          // Check for session ID marker at the start
+          if (!currentSessionId && chunk.includes("[[SESSION_ID:")) {
+            const match = chunk.match(/\[\[SESSION_ID:([^\]]+)\]\]/);
+            if (match) {
+              currentSessionId = match[1];
+              setCurrentThreadId(currentSessionId);
+              // Remove the session ID marker from the chunk
+              const cleanChunk = chunk.replace(/\[\[SESSION_ID:[^\]]+\]\]/, "").trim();
+              if (cleanChunk) {
+                accumulatedResponse += cleanChunk;
               }
-            } catch (e) {
-              // Not JSON, treat as regular text
+              continue;
             }
           }
           
-          // This is actual content
           accumulatedResponse += chunk;
 
-          // Update UI
+          // Update assistant message optimistically
           setMessages((prev) => {
-            const newMessages = [...prev];
-            const lastMsg = newMessages[newMessages.length - 1];
-            if (lastMsg.role === "assistant") {
+            const updated = [...prev];
+            const lastMsg = updated[updated.length - 1];
+            if (lastMsg && lastMsg.role === "assistant") {
               lastMsg.content = accumulatedResponse;
             }
-            return newMessages;
+            return updated;
           });
-
-          // Send to voice if active
-          if (voiceStreamAdapter && isVoiceActive) {
-            voiceStreamAdapter.push(chunk);
-          }
         }
 
         console.log("[AI Coach] ✅ Agent chat stream completed");

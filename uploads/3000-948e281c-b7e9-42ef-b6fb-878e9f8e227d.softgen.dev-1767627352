@@ -1,0 +1,135 @@
+react-dom.development.js:29895 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [UAC Provider] Cleaning up auth listener...
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [Vercel Speed Insights] Debug mode is enabled by default in development. No requests will be sent to the server.
+forward-logs-shared.ts:95 [Universal Auth] 🚀 Starting OPTIMIZED initialization...
+forward-logs-shared.ts:95 [UAC] State updated: Object
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [Universal Auth] Already initializing, waiting...
+forward-logs-shared.ts:95 [PWA] Service Worker registered: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/
+forward-logs-shared.ts:95 [PWA] Service Worker registered: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/
+forward-logs-shared.ts:95 [Universal Auth] ✅ Session verified
+forward-logs-shared.ts:95 [Universal Auth] 📦 Fetching fresh profile...
+forward-logs-shared.ts:95 [ProfileService] 🔍 Looking up profile for userId: 86a26ae5-178d-4491-b4f1-540c9af8026d
+forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+forward-logs-shared.ts:95 [ProfileService] ✅ Profile found by UUID Object
+forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
+forward-logs-shared.ts:95 [ProfileService] ⚡ Admin profile already correct, skipping repair
+forward-logs-shared.ts:95 [Universal Auth] ✅ Fresh profile loaded
+forward-logs-shared.ts:95 [UAC] State updated: Object
+forward-logs-shared.ts:95 [UAC] 💾 Saved auth state to localStorage
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [Universal Auth] ✅ Initialization complete
+forward-logs-shared.ts:95 [Auth] Initialized in background
+forward-logs-shared.ts:95 [Auth] Initialized in background
+forward-logs-shared.ts:95 [AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...
+forward-logs-shared.ts:95 [AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance
+forward-logs-shared.ts:95 [VoiceOrchestrator] 🎬 Initializing for live conversations...
+forward-logs-shared.ts:95 [VoiceOrchestrator] ✅ Ready for live conversations with ElevenLabs agent
+forward-logs-shared.ts:95 [AI Coach] ✅ Orchestrator Lifecycle: Ready
+forward-logs-shared.ts:95 [HMR] connected
+tokenLimitService.ts:118 [TokenLimit] Fetching token usage for user: 86a26ae5-178d-4491-b4f1-540c9af8026d
+tokenLimitService.ts:127 [TokenLimit] Cache miss - fetching from database
+forward-logs-shared.ts:95 Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+warn @ forward-logs-shared.ts:95
+DescriptionWarning.useEffect @ dialog.tsx:543
+commitHookEffectListMount @ react-dom.development.js:23189
+commitPassiveMountOnFiber @ react-dom.development.js:24965
+commitPassiveMountEffects_complete @ react-dom.development.js:24930
+commitPassiveMountEffects_begin @ react-dom.development.js:24917
+commitPassiveMountEffects @ react-dom.development.js:24905
+flushPassiveEffectsImpl @ react-dom.development.js:27078
+flushPassiveEffects @ react-dom.development.js:27023
+commitRootImpl @ react-dom.development.js:26974
+commitRoot @ react-dom.development.js:26721
+performSyncWorkOnRoot @ react-dom.development.js:26156
+flushSyncCallbacks @ react-dom.development.js:12042
+(anonymous) @ react-dom.development.js:25690
+forward-logs-shared.ts:95 Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+warn @ forward-logs-shared.ts:95
+DescriptionWarning.useEffect @ dialog.tsx:543
+commitHookEffectListMount @ react-dom.development.js:23189
+invokePassiveEffectMountInDEV @ react-dom.development.js:25193
+invokeEffectsInDev @ react-dom.development.js:27390
+commitDoubleInvokeEffectsInDEV @ react-dom.development.js:27369
+flushPassiveEffectsImpl @ react-dom.development.js:27095
+flushPassiveEffects @ react-dom.development.js:27023
+commitRootImpl @ react-dom.development.js:26974
+commitRoot @ react-dom.development.js:26721
+performSyncWorkOnRoot @ react-dom.development.js:26156
+flushSyncCallbacks @ react-dom.development.js:12042
+(anonymous) @ react-dom.development.js:25690
+ai-coach:1 Blocked aria-hidden on an element because its descendant retained focus. The focus must not be hidden from assistive technology users. Avoid using aria-hidden on a focused element or its ancestor. Consider using the inert attribute instead, which will also prevent focus. For more details, see the aria-hidden section of the WAI-ARIA specification at https://w3c.github.io/aria/#aria-hidden.
+Element with focus: <button.inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-accent h-9 w-9 text-muted-foreground hover:text-foreground>
+Ancestor with aria-hidden: <div.flex-shrink-0 w-full bg-background border-b> <div class=​"flex-shrink-0 w-full bg-background border-b" data-aria-hidden=​"true" aria-hidden=​"true">​…​</div>​
+tokenLimitService.ts:180 [TokenLimit] Token usage fetched successfully: {tokensToday: 8921, tokensMonth: 0}
+tokenLimitService.ts:108 [TokenLimit] Plan mapping: {original: 'lifetime', normalized: 'lifetime', mapped: 'lifetime'}
+pages-dev-overlay-setup.tsx:85 `DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.
+
+If you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.
+
+For more information, see https://radix-ui.com/primitives/docs/components/dialog
+nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:85
+TitleWarning.useEffect @ dialog.tsx:520
+commitHookEffectListMount @ react-dom.development.js:23189
+commitPassiveMountOnFiber @ react-dom.development.js:24965
+commitPassiveMountEffects_complete @ react-dom.development.js:24930
+commitPassiveMountEffects_begin @ react-dom.development.js:24917
+commitPassiveMountEffects @ react-dom.development.js:24905
+flushPassiveEffectsImpl @ react-dom.development.js:27078
+flushPassiveEffects @ react-dom.development.js:27023
+commitRootImpl @ react-dom.development.js:26974
+commitRoot @ react-dom.development.js:26721
+performSyncWorkOnRoot @ react-dom.development.js:26156
+flushSyncCallbacks @ react-dom.development.js:12042
+(anonymous) @ react-dom.development.js:25690
+forward-logs-shared.ts:95 Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+warn @ forward-logs-shared.ts:95
+DescriptionWarning.useEffect @ dialog.tsx:543
+commitHookEffectListMount @ react-dom.development.js:23189
+commitPassiveMountOnFiber @ react-dom.development.js:24965
+commitPassiveMountEffects_complete @ react-dom.development.js:24930
+commitPassiveMountEffects_begin @ react-dom.development.js:24917
+commitPassiveMountEffects @ react-dom.development.js:24905
+flushPassiveEffectsImpl @ react-dom.development.js:27078
+flushPassiveEffects @ react-dom.development.js:27023
+commitRootImpl @ react-dom.development.js:26974
+commitRoot @ react-dom.development.js:26721
+performSyncWorkOnRoot @ react-dom.development.js:26156
+flushSyncCallbacks @ react-dom.development.js:12042
+(anonymous) @ react-dom.development.js:25690
+pages-dev-overlay-setup.tsx:85 `DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.
+
+If you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.
+
+For more information, see https://radix-ui.com/primitives/docs/components/dialog
+nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:85
+TitleWarning.useEffect @ dialog.tsx:520
+commitHookEffectListMount @ react-dom.development.js:23189
+invokePassiveEffectMountInDEV @ react-dom.development.js:25193
+invokeEffectsInDev @ react-dom.development.js:27390
+commitDoubleInvokeEffectsInDEV @ react-dom.development.js:27369
+flushPassiveEffectsImpl @ react-dom.development.js:27095
+flushPassiveEffects @ react-dom.development.js:27023
+commitRootImpl @ react-dom.development.js:26974
+commitRoot @ react-dom.development.js:26721
+performSyncWorkOnRoot @ react-dom.development.js:26156
+flushSyncCallbacks @ react-dom.development.js:12042
+(anonymous) @ react-dom.development.js:25690
+forward-logs-shared.ts:95 Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+warn @ forward-logs-shared.ts:95
+DescriptionWarning.useEffect @ dialog.tsx:543
+commitHookEffectListMount @ react-dom.development.js:23189
+invokePassiveEffectMountInDEV @ react-dom.development.js:25193
+invokeEffectsInDev @ react-dom.development.js:27390
+commitDoubleInvokeEffectsInDEV @ react-dom.development.js:27369
+flushPassiveEffectsImpl @ react-dom.development.js:27095
+flushPassiveEffects @ react-dom.development.js:27023
+commitRootImpl @ react-dom.development.js:26974
+commitRoot @ react-dom.development.js:26721
+performSyncWorkOnRoot @ react-dom.development.js:26156
+flushSyncCallbacks @ react-dom.development.js:12042
+(anonymous) @ react-dom.development.js:25690
