@@ -109,31 +109,38 @@ export default function AICoachPage() {
   };
 
   const handleSelectHistoryItem = async (item: any) => {
-    // Determine if it's a thread or a transcript
-    // Both usually have an ID.
-    // If it comes from TranscriptHistoryPanel, it might be a full object.
-    const itemId = item.id;
+    // Extract session ID - TranscriptHistoryPanel passes full session object
+    const sessionId = item?.id || item;
     
-    console.log("[AI Coach] Loading history item:", itemId);
-    setCurrentThreadId(itemId);
+    console.log("[AI Coach] Loading history item:", sessionId, "Full item:", item);
+    setCurrentThreadId(sessionId);
     setHistoryOpen(false);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return;
+      if (!session?.access_token) {
+        console.error("[AI Coach] No auth session");
+        throw new Error("Not authenticated");
+      }
 
-      // Try to fetch as a thread
-      // Note: If we need to distinguish between thread and transcript, we might need a type check or separate endpoints.
-      // For now, assuming standard chat threads.
-      const response = await fetch(`/api/agent/session/${itemId}`, {
+      console.log("[AI Coach] Fetching session from API:", sessionId);
+      
+      const response = await fetch(`/api/agent/session/${sessionId}`, {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
       });
 
-      if (!response.ok) throw new Error("Failed to load thread");
+      console.log("[AI Coach] API response status:", response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("[AI Coach] API error response:", errorText);
+        throw new Error(`Failed to load thread: ${response.status} ${errorText}`);
+      }
 
       const messages = await response.json();
+      console.log("[AI Coach] Loaded messages:", messages.length);
       
       // Convert messages to chat format
       const threadMessages: AICoachMessage[] = messages.map((msg: any) => ({
@@ -153,7 +160,7 @@ export default function AICoachPage() {
       console.error("[AI Coach] Failed to load thread:", error);
       toast({
         title: "Failed to load",
-        description: "Could not load the conversation. Please try again.",
+        description: error instanceof Error ? error.message : "Could not load the conversation. Please try again.",
         variant: "destructive"
       });
     }
