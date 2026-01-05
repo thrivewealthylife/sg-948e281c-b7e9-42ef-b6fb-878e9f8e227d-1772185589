@@ -20,14 +20,16 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 interface TranscriptHistoryPanelProps {
   userId: string;
   onSelectSession?: (session: TwlAiSession) => void;
+  isOpen?: boolean;
 }
 
-export function TranscriptHistoryPanel({ userId, onSelectSession }: TranscriptHistoryPanelProps) {
+export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true }: TranscriptHistoryPanelProps) {
   const [sessions, setSessions] = useState<{ text: TwlAiSession[], voice: TwlAiSession[] }>({ text: [], voice: [] });
   const [selectedSession, setSelectedSession] = useState<{ session: TwlAiSession; messages: TwlAiMessage[] } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [loading, setLoading] = useState(true);
+  const [isOpenState, setIsOpenState] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -35,6 +37,13 @@ export function TranscriptHistoryPanel({ userId, onSelectSession }: TranscriptHi
       loadHistory();
     }
   }, [userId]);
+
+  // Reload history when component becomes visible
+  useEffect(() => {
+    if (userId && isOpen) {
+      loadHistory();
+    }
+  }, [userId, isOpen]);
 
   const loadHistory = async () => {
     setLoading(true);

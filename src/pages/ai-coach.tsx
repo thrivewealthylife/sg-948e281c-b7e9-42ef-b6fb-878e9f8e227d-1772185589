@@ -1089,6 +1089,7 @@ export default function AICoachPage() {
             <TranscriptHistoryPanel
               userId={user.id}
               onSelectSession={handleSelectHistoryItem}
+              isOpen={isHistoryOpen}
             />
           )}
         </SheetContent>
