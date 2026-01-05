@@ -1,5 +1,5 @@
 // Enterprise-grade Service Worker with advanced caching strategies
-const CACHE_VERSION = 'twl-v1.0.7';
+const CACHE_VERSION = 'twl-v1.0.8';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
