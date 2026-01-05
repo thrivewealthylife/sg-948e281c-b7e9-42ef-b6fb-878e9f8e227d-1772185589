@@ -125,7 +125,7 @@ export default function AICoachPage() {
       // Try to fetch as a thread
       // Note: If we need to distinguish between thread and transcript, we might need a type check or separate endpoints.
       // For now, assuming standard chat threads.
-      const response = await fetch(`/api/agent/thread/${itemId}`, {
+      const response = await fetch(`/api/agent/session/${itemId}`, {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
@@ -133,10 +133,10 @@ export default function AICoachPage() {
 
       if (!response.ok) throw new Error("Failed to load thread");
 
-      const threadData = await response.json();
+      const messages = await response.json();
       
-      // Convert thread messages to chat format
-      const threadMessages: AICoachMessage[] = threadData.messages.map((msg: any) => ({
+      // Convert messages to chat format
+      const threadMessages: AICoachMessage[] = messages.map((msg: any) => ({
         role: msg.role === "user" ? "user" : "assistant",
         content: msg.content,
         timestamp: msg.created_at
@@ -146,7 +146,7 @@ export default function AICoachPage() {
       
       toast({
         title: "Conversation loaded",
-        description: threadData.title || "Previous conversation",
+        description: `${threadMessages.length} messages loaded`,
         duration: 2000
       });
     } catch (error) {
