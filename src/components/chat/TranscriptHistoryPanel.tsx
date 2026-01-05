@@ -14,6 +14,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trash2, Phone, MessageSquare, Clock, Calendar, Edit2, Check, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import type { TwlAiSession, TwlAiMessage } from "@/types/aiCoach";
 
 interface TranscriptHistoryPanelProps {
@@ -36,14 +37,8 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
   const { toast } = useToast();
 
   useEffect(() => {
-    if (userId) {
-      loadHistory();
-    }
-  }, [userId]);
-
-  useEffect(() => {
     if (userId && isOpen) {
-      console.log("[TranscriptHistoryPanel] Panel opened, reloading history...");
+      console.log("[TranscriptHistoryPanel] Panel opened/userId changed, loading history...");
       loadHistory();
     }
   }, [userId, isOpen]);
@@ -51,21 +46,35 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
   const loadHistory = async () => {
     setLoading(true);
     try {
-      console.log("[TranscriptHistoryPanel] Loading sessions for user:", userId);
+      console.log("[TranscriptHistoryPanel] Fetching sessions for user:", userId);
       
       const response = await agentChatService.getThreadsForUser(userId);
       
-      console.log("[TranscriptHistoryPanel] Received sessions:", {
+      console.log("[TranscriptHistoryPanel] API Response:", {
         todayCount: response.today.length,
-        pastCount: response.past.length
+        pastCount: response.past.length,
+        todaySessions: response.today,
+        pastSessions: response.past
       });
 
       // Separate by session type AND time period
+      const todayText = response.today.filter(s => s.session_type === "text");
+      const todayVoice = response.today.filter(s => s.session_type === "voice");
+      const pastText = response.past.filter(s => s.session_type === "text");
+      const pastVoice = response.past.filter(s => s.session_type === "voice");
+
+      console.log("[TranscriptHistoryPanel] Categorized sessions:", {
+        todayText: todayText.length,
+        todayVoice: todayVoice.length,
+        pastText: pastText.length,
+        pastVoice: pastVoice.length
+      });
+
       setSessions({
-        todayText: response.today.filter(s => s.session_type === "text"),
-        todayVoice: response.today.filter(s => s.session_type === "voice"),
-        pastText: response.past.filter(s => s.session_type === "text"),
-        pastVoice: response.past.filter(s => s.session_type === "voice"),
+        todayText,
+        todayVoice,
+        pastText,
+        pastVoice,
       });
 
     } catch (error) {
@@ -151,7 +160,7 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
     try {
       console.log("[TranscriptHistoryPanel] Loading messages for session:", session.id);
       const messages = await agentChatService.getMessages({ sessionId: session.id });
-      console.log("[TranscriptHistoryPanel] Loaded messages:", messages.length, messages);
+      console.log("[TranscriptHistoryPanel] Loaded messages:", messages.length);
       setSelectedSession({ session, messages });
     } catch (error) {
       console.error("[TranscriptHistoryPanel] Error loading messages:", error);
@@ -191,11 +200,13 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
     );
   }
 
-  const renderSessionList = (todayList: TwlAiSession[], pastList: TwlAiSession[], icon: any) => (
-    <div className="space-y-4 pr-4">
+  const renderSessionList = (todayList: TwlAiSession[], pastList: TwlAiSession[]) => (
+    <div className="space-y-6">
       {todayList.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold text-muted-foreground mb-2 px-2">Today</h3>
+          <h3 className="text-sm font-semibold text-muted-foreground mb-3 px-2">
+            Today ({todayList.length})
+          </h3>
           <div className="space-y-2">
             {todayList.map((session) => (
               <SessionCard
@@ -219,7 +230,9 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
 
       {pastList.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold text-muted-foreground mb-2 px-2">Past</h3>
+          <h3 className="text-sm font-semibold text-muted-foreground mb-3 px-2">
+            Past ({pastList.length})
+          </h3>
           <div className="space-y-2">
             {pastList.map((session) => (
               <SessionCard
@@ -242,36 +255,46 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
       )}
 
       {todayList.length === 0 && pastList.length === 0 && (
-        <p className="text-center text-muted-foreground py-8">No history yet</p>
+        <div className="text-center py-12">
+          <p className="text-muted-foreground text-sm">No sessions yet</p>
+          <p className="text-muted-foreground text-xs mt-1">Start a conversation to see it here</p>
+        </div>
       )}
     </div>
   );
 
   return (
-    <div className="space-y-4 p-4">
-      <h2 className="text-lg font-semibold">Chat History</h2>
+    <div className="h-full flex flex-col">
+      <div className="p-4 border-b">
+        <h2 className="text-lg font-semibold">Chat History</h2>
+        <p className="text-xs text-muted-foreground mt-1">
+          {sessions.todayText.length + sessions.todayVoice.length + sessions.pastText.length + sessions.pastVoice.length} total sessions
+        </p>
+      </div>
       
-      <Tabs defaultValue="text" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="text" className="gap-2">
-            <MessageSquare className="h-4 w-4" />
-            Text ({sessions.todayText.length + sessions.pastText.length})
-          </TabsTrigger>
-          <TabsTrigger value="voice" className="gap-2">
-            <Phone className="h-4 w-4" />
-            Voice ({sessions.todayVoice.length + sessions.pastVoice.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="text" className="flex-1 flex flex-col">
+        <div className="px-4 pt-4">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="text" className="gap-2">
+              <MessageSquare className="h-4 w-4" />
+              Text ({sessions.todayText.length + sessions.pastText.length})
+            </TabsTrigger>
+            <TabsTrigger value="voice" className="gap-2">
+              <Phone className="h-4 w-4" />
+              Voice ({sessions.todayVoice.length + sessions.pastVoice.length})
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
-        <TabsContent value="text" className="space-y-2 mt-4">
-          <ScrollArea className="h-[400px]">
-            {renderSessionList(sessions.todayText, sessions.pastText, MessageSquare)}
+        <TabsContent value="text" className="flex-1 mt-4 px-4">
+          <ScrollArea className="h-[calc(100vh-250px)]">
+            {renderSessionList(sessions.todayText, sessions.pastText)}
           </ScrollArea>
         </TabsContent>
 
-        <TabsContent value="voice" className="space-y-2 mt-4">
-          <ScrollArea className="h-[400px]">
-            {renderSessionList(sessions.todayVoice, sessions.pastVoice, Phone)}
+        <TabsContent value="voice" className="flex-1 mt-4 px-4">
+          <ScrollArea className="h-[calc(100vh-250px)]">
+            {renderSessionList(sessions.todayVoice, sessions.pastVoice)}
           </ScrollArea>
         </TabsContent>
       </Tabs>
@@ -408,6 +431,10 @@ function SessionCard({
             {formatDuration(session)}
           </div>
         )}
+        <Badge variant="outline" className="ml-auto">
+          {session.session_type === 'voice' ? <Phone className="h-3 w-3 mr-1" /> : <MessageSquare className="h-3 w-3 mr-1" />}
+          {session.session_type}
+        </Badge>
       </div>
     </div>
   );
