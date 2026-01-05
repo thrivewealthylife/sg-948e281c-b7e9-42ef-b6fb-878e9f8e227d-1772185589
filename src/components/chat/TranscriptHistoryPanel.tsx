@@ -140,8 +140,10 @@ export function TranscriptHistoryPanel({ userId, onSelectSession, isOpen = true 
     // Otherwise show details dialog
     try {
       const messages = await agentChatService.getMessages({ sessionId: session.id });
+      console.log("[TranscriptHistoryPanel] Loaded messages for session:", session.id, messages);
       setSelectedSession({ session, messages });
     } catch (error) {
+      console.error("[TranscriptHistoryPanel] Error loading messages:", error);
       toast({
         title: "Error",
         description: "Failed to load messages",
