@@ -671,7 +671,7 @@ Respond in flowing, conversational paragraphs (not lists or bullet points) that 
 
 type WorkflowInput = { input_as_text: string };
 
-export const runWorkflow = async (workflow: WorkflowInput) => {
+export const twlAgentWorkflow = async (workflow: WorkflowInput) => {
   return await withTrace("TWL AI Coach", async () => {
     const conversationHistory: AgentInputItem[] = [
       { role: "user", content: [{ type: "input_text", text: workflow.input_as_text }] }
@@ -917,4 +917,15 @@ async function generateThreadTitle(
   }
   
   return userMessage;
+}
+
+/**
+ * Journey Agent workflow wrapper
+ * Provides a simplified interface for journey guidance generation
+ */
+export async function twlAgentWorkflow(input: { input_as_text: string }): Promise<{ response: string }> {
+  const result = await runWorkflow(input);
+  return {
+    response: result.output_text || ""
+  };
 }
