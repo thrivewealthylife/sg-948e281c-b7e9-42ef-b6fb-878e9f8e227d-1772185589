@@ -72,6 +72,10 @@ export default async function handler(
         return res.status(404).json({ error: "Session not found" });
       }
 
+      console.log("[API Session] ====== MESSAGE FETCH DEBUG ======");
+      console.log("[API Session] Session ID:", id);
+      console.log("[API Session] User ID:", userId);
+
       // Load all messages for this session
       const { data: messages, error: messagesError } = await authenticatedSupabase
         .from("ai_coach_messages")
@@ -80,11 +84,32 @@ export default async function handler(
         .order("created_at", { ascending: true });
 
       if (messagesError) {
-        console.error("Failed to load messages:", messagesError);
+        console.error("[API Session] Failed to load messages:", messagesError);
         return res.status(500).json({ error: "Failed to load messages" });
       }
 
-      console.log(`Loaded ${messages?.length || 0} messages for session ${id}`);
+      console.log("[API Session] Raw DB query result:");
+      console.log("[API Session] Total messages from DB:", messages?.length || 0);
+      console.log("[API Session] Message roles from DB:", messages?.map(m => m.role) || []);
+      console.log("[API Session] User messages:", messages?.filter(m => m.role === "user").length || 0);
+      console.log("[API Session] Assistant messages:", messages?.filter(m => m.role === "assistant").length || 0);
+      console.log("[API Session] System messages:", messages?.filter(m => m.role === "system").length || 0);
+      
+      // Log first few messages for inspection
+      if (messages && messages.length > 0) {
+        console.log("[API Session] First message:", {
+          role: messages[0].role,
+          contentLength: messages[0].content?.length || 0,
+          content: messages[0].content?.substring(0, 100)
+        });
+        if (messages.length > 1) {
+          console.log("[API Session] Second message:", {
+            role: messages[1].role,
+            contentLength: messages[1].content?.length || 0,
+            content: messages[1].content?.substring(0, 100)
+          });
+        }
+      }
 
       // Map to correct types
       const typedMessages = (messages || []).map((msg) => ({
@@ -92,6 +117,11 @@ export default async function handler(
         role: msg.role as "user" | "assistant" | "system",
         metadata: (msg.metadata as Record<string, unknown>) || null,
       }));
+
+      console.log("[API Session] After type mapping:");
+      console.log("[API Session] Typed messages count:", typedMessages.length);
+      console.log("[API Session] Typed roles:", typedMessages.map(m => m.role));
+      console.log("[API Session] ===================================");
 
       return res.status(200).json(typedMessages);
     }
