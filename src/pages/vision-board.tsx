@@ -25,7 +25,12 @@ import {
   Check,
   ArrowLeft,
   Layers,
-  Grid3x3
+  Grid3x3,
+  Edit3,
+  Maximize2,
+  GripVertical,
+  Download,
+  Share2
 } from "lucide-react";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
@@ -70,19 +75,28 @@ export default function VisionBoardPage() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  // Prevent hydration errors and ensure client-side only execution
+  const [showEditImageDialog, setShowEditImageDialog] = useState(false);
+  const [editingImage, setEditingImage] = useState<VisionBoardImage | null>(null);
+  const [editCaption, setEditCaption] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+
+  const [showFullscreenImage, setShowFullscreenImage] = useState(false);
+  const [fullscreenImage, setFullscreenImage] = useState<VisionBoardImage | null>(null);
+
+  const [draggedSection, setDraggedSection] = useState<string | null>(null);
+  const [draggedImage, setDraggedImage] = useState<string | null>(null);
+  const [dragOverSection, setDragOverSection] = useState<string | null>(null);
+
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    // Wait for component to mount before checking auth
     if (!mounted) {
       return;
     }
 
     if (!user) {
-      // Only redirect after a brief delay to avoid immediate kicks
       const timer = setTimeout(() => {
         router.push("/login?redirect=/vision-board");
       }, 100);
@@ -132,7 +146,14 @@ export default function VisionBoardPage() {
   };
 
   const handleCreateSection = async () => {
-    if (!boardId || !sectionTitle.trim()) return;
+    if (!boardId || !sectionTitle.trim()) {
+      toast({
+        title: "Title Required",
+        description: "Please enter a section title",
+        variant: "destructive"
+      });
+      return;
+    }
 
     try {
       setIsCreatingSection(true);
@@ -295,6 +316,8 @@ export default function VisionBoardPage() {
         { id: 2, url: `https://source.unsplash.com/800x600/?${searchQuery},2`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},2` },
         { id: 3, url: `https://source.unsplash.com/800x600/?${searchQuery},3`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},3` },
         { id: 4, url: `https://source.unsplash.com/800x600/?${searchQuery},4`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},4` },
+        { id: 5, url: `https://source.unsplash.com/800x600/?${searchQuery},5`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},5` },
+        { id: 6, url: `https://source.unsplash.com/800x600/?${searchQuery},6`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},6` },
       ];
 
       setSearchResults(mockResults);
@@ -373,6 +396,49 @@ export default function VisionBoardPage() {
     }
   };
 
+  const handleEditImage = (image: VisionBoardImage) => {
+    setEditingImage(image);
+    setEditCaption(image.caption || "");
+    setEditDescription(image.description || "");
+    setShowEditImageDialog(true);
+  };
+
+  const handleSaveImageEdit = async () => {
+    if (!editingImage || !boardId) return;
+
+    try {
+      const { error } = await visionBoardService.updateImage(editingImage.id, {
+        caption: editCaption.trim() || null,
+        description: editDescription.trim() || null
+      });
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      await loadSections(boardId);
+      setShowEditImageDialog(false);
+      setEditingImage(null);
+
+      toast({
+        title: "Image Updated",
+        description: "Your changes have been saved"
+      });
+    } catch (error) {
+      console.error("Error updating image:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update image",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleDeleteSection = async (sectionId: string) => {
     if (!boardId) return;
 
@@ -441,6 +507,110 @@ export default function VisionBoardPage() {
     }
   };
 
+  const handleSectionDragStart = (sectionId: string) => {
+    setDraggedSection(sectionId);
+  };
+
+  const handleSectionDragOver = (e: React.DragEvent, sectionId: string) => {
+    e.preventDefault();
+    setDragOverSection(sectionId);
+  };
+
+  const handleSectionDrop = async (e: React.DragEvent, targetSectionId: string) => {
+    e.preventDefault();
+    if (!draggedSection || draggedSection === targetSectionId || !boardId) return;
+
+    const draggedIndex = sections.findIndex(s => s.id === draggedSection);
+    const targetIndex = sections.findIndex(s => s.id === targetSectionId);
+
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    const newSections = [...sections];
+    const [removed] = newSections.splice(draggedIndex, 1);
+    newSections.splice(targetIndex, 0, removed);
+
+    const updates = newSections.map((section, index) => ({
+      id: section.id,
+      order_index: index
+    }));
+
+    setSections(newSections);
+
+    const { error } = await visionBoardService.reorderSections(updates);
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to reorder sections",
+        variant: "destructive"
+      });
+      await loadSections(boardId);
+    }
+
+    setDraggedSection(null);
+    setDragOverSection(null);
+  };
+
+  const handleImageDragStart = (imageId: string) => {
+    setDraggedImage(imageId);
+  };
+
+  const handleImageDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleImageDrop = async (e: React.DragEvent, sectionId: string, targetImageId: string) => {
+    e.preventDefault();
+    if (!draggedImage || draggedImage === targetImageId || !boardId) return;
+
+    const section = sections.find(s => s.id === sectionId);
+    if (!section) return;
+
+    const draggedIndex = section.images.findIndex(img => img.id === draggedImage);
+    const targetIndex = section.images.findIndex(img => img.id === targetImageId);
+
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    const newImages = [...section.images];
+    const [removed] = newImages.splice(draggedIndex, 1);
+    newImages.splice(targetIndex, 0, removed);
+
+    const updates = newImages.map((image, index) => ({
+      id: image.id,
+      order_index: index
+    }));
+
+    const newSections = sections.map(s =>
+      s.id === sectionId ? { ...s, images: newImages } : s
+    );
+    setSections(newSections);
+
+    const { error } = await visionBoardService.reorderImages(updates);
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to reorder images",
+        variant: "destructive"
+      });
+      await loadSections(boardId);
+    }
+
+    setDraggedImage(null);
+  };
+
+  const handleDownloadVisionBoard = async () => {
+    toast({
+      title: "Coming Soon",
+      description: "Vision board export feature will be available soon!"
+    });
+  };
+
+  const handleShareVisionBoard = async () => {
+    toast({
+      title: "Coming Soon",
+      description: "Vision board sharing feature will be available soon!"
+    });
+  };
+
   const totalImages = sections.reduce((sum, section) => sum + section.images.length, 0);
 
   if (!mounted || isLoading) {
@@ -479,7 +649,6 @@ export default function VisionBoardPage() {
   return (
     <AppLayout hideTopMenu>
       <div className="min-h-screen pb-32 lg:pb-6">
-        {/* Streamlined Hero Header - Reduced height */}
         <div className="relative h-[25vh] overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-violet-500 via-purple-500 to-fuchsia-500"></div>
           <div className="absolute inset-0 opacity-20">
@@ -491,16 +660,36 @@ export default function VisionBoardPage() {
           
           <div className="relative h-full flex flex-col justify-center px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto w-full">
-              <div className="flex items-center gap-3 mb-3">
-                <button
-                  onClick={() => router.back()}
-                  className="hover:bg-white/10 rounded-lg p-2 transition-colors inline-flex items-center text-white flex-shrink-0"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-                <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
-                  Vision Board
-                </h1>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => router.back()}
+                    className="hover:bg-white/10 rounded-lg p-2 transition-colors inline-flex items-center text-white flex-shrink-0"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
+                    Vision Board
+                  </h1>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleDownloadVisionBoard}
+                    size="sm"
+                    variant="ghost"
+                    className="text-white hover:bg-white/10"
+                  >
+                    <Download className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    onClick={handleShareVisionBoard}
+                    size="sm"
+                    variant="ghost"
+                    className="text-white hover:bg-white/10"
+                  >
+                    <Share2 className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
               
               <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed drop-shadow ml-14">
@@ -517,7 +706,6 @@ export default function VisionBoardPage() {
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10 mb-8">
-          {/* Compact Stats Dashboard - Single elegant card */}
           <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors mb-6">
             <CardContent className="p-6">
               <div className="grid grid-cols-2 gap-3">
@@ -570,11 +758,25 @@ export default function VisionBoardPage() {
             </Card>
           ) : (
             <div className="space-y-8">
-              {sections.map((section) => (
-                <Card key={section.id} className="shadow-lg border-2 border-brand-primary/20 overflow-hidden">
+              {sections.map((section, sectionIndex) => (
+                <Card
+                  key={section.id}
+                  draggable
+                  onDragStart={() => handleSectionDragStart(section.id)}
+                  onDragOver={(e) => handleSectionDragOver(e, section.id)}
+                  onDrop={(e) => handleSectionDrop(e, section.id)}
+                  className={`shadow-lg border-2 overflow-hidden transition-all ${
+                    dragOverSection === section.id
+                      ? "border-brand-primary scale-105"
+                      : "border-brand-primary/20"
+                  }`}
+                >
                   <div className="bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10 p-6 border-b border-border">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
+                        <div className="cursor-move">
+                          <GripVertical className="w-5 h-5 text-muted-foreground" />
+                        </div>
                         <h2 className="text-2xl font-bold text-foreground">{section.title}</h2>
                         {section.category && (
                           <Badge className="bg-brand-primary text-white">
@@ -608,7 +810,7 @@ export default function VisionBoardPage() {
                       <div className="text-center py-12 border-2 border-dashed border-border rounded-lg relative overflow-hidden">
                         <div className="absolute inset-0 opacity-20">
                           <img
-                            src={`https://source.unsplash.com/800x600/?${section.category?.toLowerCase() || 'inspiration'},vision`}
+                            src={`https://source.unsplash.com/800x600/?${section.category?.toLowerCase() || "inspiration"},vision`}
                             alt=""
                             className="w-full h-full object-cover"
                           />
@@ -632,7 +834,11 @@ export default function VisionBoardPage() {
                         {section.images.map((image) => (
                           <div
                             key={image.id}
-                            className="group relative aspect-square rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all"
+                            draggable
+                            onDragStart={() => handleImageDragStart(image.id)}
+                            onDragOver={handleImageDragOver}
+                            onDrop={(e) => handleImageDrop(e, section.id, image.id)}
+                            className="group relative aspect-square rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all cursor-move"
                           >
                             <img
                               src={image.image_url}
@@ -653,12 +859,29 @@ export default function VisionBoardPage() {
                                   </Badge>
                                 </div>
                               </div>
-                              <button
-                                onClick={() => handleDeleteImage(image.id)}
-                                className="absolute top-2 right-2 p-2 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <div className="absolute top-2 right-2 flex gap-2">
+                                <button
+                                  onClick={() => {
+                                    setFullscreenImage(image);
+                                    setShowFullscreenImage(true);
+                                  }}
+                                  className="p-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg"
+                                >
+                                  <Maximize2 className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => handleEditImage(image)}
+                                  className="p-2 rounded-full bg-green-600 hover:bg-green-700 text-white shadow-lg"
+                                >
+                                  <Edit3 className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteImage(image.id)}
+                                  className="p-2 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
                           </div>
                         ))}
@@ -672,7 +895,6 @@ export default function VisionBoardPage() {
         </div>
       </div>
 
-      {/* Floating Action Button - Fixed bottom right */}
       {user && (
         <button
           onClick={() => setShowSectionDialog(true)}
@@ -683,7 +905,6 @@ export default function VisionBoardPage() {
         </button>
       )}
 
-      {/* Section Creation Dialog */}
       <Dialog open={showSectionDialog} onOpenChange={setShowSectionDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -760,7 +981,6 @@ export default function VisionBoardPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Image Addition Dialog */}
       <Dialog open={showImageDialog} onOpenChange={setShowImageDialog}>
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -922,7 +1142,100 @@ export default function VisionBoardPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Camera Capture */}
+      <Dialog open={showEditImageDialog} onOpenChange={setShowEditImageDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Image Details</DialogTitle>
+            <DialogDescription>
+              Update the caption and description for this image
+            </DialogDescription>
+          </DialogHeader>
+
+          {editingImage && (
+            <div className="space-y-4">
+              <div className="relative aspect-video rounded-lg overflow-hidden border-2 border-border">
+                <img
+                  src={editingImage.image_url}
+                  alt="Editing"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-caption">Caption</Label>
+                  <Input
+                    id="edit-caption"
+                    placeholder="Add a caption..."
+                    value={editCaption}
+                    onChange={(e) => setEditCaption(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="edit-description">Description</Label>
+                  <Textarea
+                    id="edit-description"
+                    placeholder="Add a description..."
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowEditImageDialog(false);
+                    setEditingImage(null);
+                  }}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleSaveImageEdit}
+                  className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                >
+                  <Check className="w-4 h-4 mr-2" />
+                  Save Changes
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showFullscreenImage} onOpenChange={setShowFullscreenImage}>
+        <DialogContent className="sm:max-w-4xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle>
+              {fullscreenImage?.caption || "Vision Board Image"}
+            </DialogTitle>
+            {fullscreenImage?.description && (
+              <DialogDescription>
+                {fullscreenImage.description}
+              </DialogDescription>
+            )}
+          </DialogHeader>
+
+          {fullscreenImage && (
+            <div className="relative">
+              <img
+                src={fullscreenImage.image_url}
+                alt={fullscreenImage.caption || "Vision board image"}
+                className="w-full h-auto rounded-lg"
+              />
+              <Badge className="absolute top-2 right-2 bg-brand-primary text-white">
+                {fullscreenImage.image_source}
+              </Badge>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {showCamera && (
         <CameraCapture
           onCapture={handleCameraCapture}
