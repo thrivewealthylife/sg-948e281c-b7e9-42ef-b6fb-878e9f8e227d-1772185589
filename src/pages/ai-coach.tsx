@@ -239,7 +239,7 @@ export default function AICoachPage() {
       const isVoiceActive = listening || isLiveMode;
       let voiceStreamAdapter: StreamAdapter | null = null;
 
-      console.log("[AI Coach] Voice active:", isVoiceActive);
+      console.log("[AI Coach] 📤 Sending message with sessionId:", currentThreadId || "new session");
 
       try {
         // If voice is active, setup TTS streaming
@@ -266,8 +266,7 @@ export default function AICoachPage() {
 
         // 🆕 USE NEW AGENT CHAT SERVICE WITH THREAD SUPPORT
         let accumulatedResponse = "";
-        let newThreadId: string | null = null;
-        console.log("[AI Coach] 🌊 Starting agent chat stream with thread:", currentThreadId || "new");
+        console.log("[AI Coach] 🌊 Starting agent chat stream with session:", currentThreadId || "new");
 
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.access_token) {
@@ -281,7 +280,7 @@ export default function AICoachPage() {
             Authorization: `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({
-            threadId: currentThreadId, // Pass current thread or null to create new
+            threadId: currentThreadId,
             message,
             metadata: { 
               source: isVoiceActive ? "voice_chat" : "web_ui",
@@ -296,6 +295,13 @@ export default function AICoachPage() {
           throw new Error(`API error: ${response.status}`);
         }
 
+        // 🆕 CAPTURE SESSION ID FROM RESPONSE HEADER IMMEDIATELY
+        const sessionIdFromHeader = response.headers.get("X-Session-Id");
+        if (sessionIdFromHeader && !currentThreadId) {
+          console.log("[AI Coach] 🆔 Captured new session ID from response:", sessionIdFromHeader);
+          setCurrentThreadId(sessionIdFromHeader);
+        }
+
         if (!response.body) {
           throw new Error("No response body");
         }
@@ -303,7 +309,6 @@ export default function AICoachPage() {
         // Read stream
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
-        let currentSessionId = currentThreadId;
 
         while (true) {
           const { done, value } = await reader.read();
@@ -322,7 +327,7 @@ export default function AICoachPage() {
           });
         }
 
-        console.log("[AI Coach] ✅ Agent chat stream completed");
+        console.log("[AI Coach] ✅ Stream completed. Session ID:", currentThreadId || sessionIdFromHeader || "unknown");
 
         if (abortController.signal.aborted) {
           if (voiceStreamAdapter) {

@@ -15,7 +15,7 @@ export const config = {
     bodyParser: true,
     responseLimit: false,
   },
-  maxDuration: 300, // 5 minutes for long streaming responses
+  maxDuration: 300,
 };
 
 /**
@@ -106,6 +106,8 @@ export default async function handler(
     // 4. Ensure session exists (create if needed)
     let ensuredSessionId = effectiveSessionId;
     if (!ensuredSessionId) {
+      console.log("[Chat API] 🆕 Creating new session for user:", userId);
+      
       // Logic for new session: Close previous open sessions first
       await authenticatedSupabase
         .from("ai_coach_sessions")
@@ -128,6 +130,13 @@ export default async function handler(
         throw new Error(`Failed to create session: ${sessionError.message}`);
       }
       ensuredSessionId = newSession.id;
+      console.log("[Chat API] ✅ New session created:", ensuredSessionId);
+      
+      // Send session ID as custom header so client can track it
+      res.setHeader("X-Session-Id", ensuredSessionId);
+    } else {
+      console.log("[Chat API] 📝 Using existing session:", ensuredSessionId);
+      res.setHeader("X-Session-Id", ensuredSessionId);
     }
 
     // 5. Save user message
