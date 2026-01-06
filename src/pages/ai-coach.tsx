@@ -113,6 +113,7 @@ export default function AICoachPage() {
     const sessionId = item?.id || item;
     
     console.log("[AI Coach] Loading history item:", sessionId);
+    console.log("[AI Coach] Full item object:", JSON.stringify(item, null, 2));
     setCurrentThreadId(sessionId);
     setHistoryOpen(false);
 
@@ -142,7 +143,13 @@ export default function AICoachPage() {
       }
 
       const messagesData = await response.json();
-      console.log("[AI Coach] Loaded messages:", messagesData.length);
+      console.log("[AI Coach] ====== MESSAGE LOADING DEBUG ======");
+      console.log("[AI Coach] Raw API response:", JSON.stringify(messagesData, null, 2));
+      console.log("[AI Coach] Total messages received:", messagesData.length);
+      console.log("[AI Coach] Message roles:", messagesData.map((m: any) => m.role));
+      console.log("[AI Coach] User messages:", messagesData.filter((m: any) => m.role === "user").length);
+      console.log("[AI Coach] Assistant messages:", messagesData.filter((m: any) => m.role === "assistant").length);
+      console.log("[AI Coach] ===================================");
       
       // Convert to chat format
       const threadMessages: AICoachMessage[] = messagesData.map((msg: any) => ({
@@ -150,6 +157,10 @@ export default function AICoachPage() {
         content: msg.content,
         timestamp: msg.created_at
       }));
+
+      console.log("[AI Coach] Mapped messages for display:", threadMessages.length);
+      console.log("[AI Coach] Mapped roles:", threadMessages.map(m => m.role));
+      console.log("[AI Coach] Sample content lengths:", threadMessages.map(m => m.content?.length || 0));
 
       setMessages(threadMessages);
       
