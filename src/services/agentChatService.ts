@@ -65,7 +65,7 @@ export async function getThreadsForUser(
     .from("ai_coach_sessions")
     .select("*")
     .eq("user_id", userId)
-    .order("created_at", { ascending: false }); // Sort by newest first
+    .order("created_at", { ascending: false }); // Sort by newest first - NO LIMIT!
 
   if (error) {
     console.error("[agentChatService] Error fetching sessions:", error);
@@ -74,6 +74,7 @@ export async function getThreadsForUser(
 
   console.log("[agentChatService] Raw sessions data:", data);
   console.log("[agentChatService] Total sessions found:", data?.length || 0);
+  console.log("[agentChatService] First 3 sessions:", data?.slice(0, 3));
 
   const sessions = (data || []).map(t => ({
     ...t,
@@ -81,11 +82,17 @@ export async function getThreadsForUser(
     metadata: (t.metadata as Record<string, unknown>) || null,
   }));
   
+  // Get current time in UTC to match database timestamps
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   
-  console.log("[agentChatService] Current time (local):", now.toISOString());
-  console.log("[agentChatService] Today start (local midnight):", todayStart.toISOString());
+  console.log("[agentChatService] Timezone info:", {
+    now: now.toISOString(),
+    nowLocal: now.toString(),
+    todayStartUTC: todayStart.toISOString(),
+    todayStartLocal: todayStart.toString(),
+    timezoneOffset: now.getTimezoneOffset(),
+  });
 
   const today: TwlAiSession[] = [];
   const past: TwlAiSession[] = [];
@@ -94,16 +101,21 @@ export async function getThreadsForUser(
     const sessionDate = new Date(session.created_at);
     const isToday = sessionDate >= todayStart;
     
-    console.log(`[agentChatService] Session ${index + 1}:`, {
-      id: session.id.substring(0, 8) + "...",
-      created_at: session.created_at,
-      sessionDate: sessionDate.toISOString(),
-      todayStart: todayStart.toISOString(),
-      comparison: `${sessionDate.toISOString()} >= ${todayStart.toISOString()}`,
-      isToday,
-      title: session.title || "(no title)",
-      type: session.session_type
-    });
+    // Only log first 5 for debugging
+    if (index < 5) {
+      console.log(`[agentChatService] Session ${index + 1}:`, {
+        id: session.id.substring(0, 8) + "...",
+        created_at: session.created_at,
+        sessionDateUTC: sessionDate.toISOString(),
+        sessionDateLocal: sessionDate.toString(),
+        todayStartUTC: todayStart.toISOString(),
+        todayStartLocal: todayStart.toString(),
+        comparison: `${sessionDate.toISOString()} >= ${todayStart.toISOString()}`,
+        isToday,
+        title: session.title || "(no title)",
+        type: session.session_type
+      });
+    }
     
     if (isToday) {
       today.push(session);
@@ -113,18 +125,15 @@ export async function getThreadsForUser(
   });
 
   console.log("[agentChatService] Categorization complete:", {
+    totalProcessed: sessions.length,
     todayCount: today.length,
     pastCount: past.length,
-    todaySessions: today.map(s => ({ 
-      id: s.id.substring(0, 8) + "...", 
-      created: s.created_at,
-      title: s.title || "(no title)"
-    })),
-    pastSessions: past.map(s => ({ 
-      id: s.id.substring(0, 8) + "...", 
-      created: s.created_at,
-      title: s.title || "(no title)"
-    }))
+  });
+
+  console.log("[agentChatService] ✅ Returning:", {
+    todayCount: today.length,
+    pastCount: past.length,
+    totalReturned: today.length + past.length
   });
 
   return { today, past };
