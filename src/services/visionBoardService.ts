@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -28,9 +27,9 @@ export const visionBoardService = {
         .from("vision_boards")
         .select("*")
         .eq("user_id", userId)
-        .single();
+        .maybeSingle();
 
-      if (fetchError && fetchError.code !== "PGRST116") {
+      if (fetchError) {
         console.error("[VisionBoard] Error fetching board:", fetchError);
         return null;
       }
@@ -162,7 +161,7 @@ export const visionBoardService = {
    */
   async updateSection(
     sectionId: string,
-    updates: { title?: string; category?: string }
+    updates: { title?: string; category?: string; order_index?: number }
   ): Promise<{ error: string | null }> {
     try {
       const { error } = await supabase
@@ -179,6 +178,35 @@ export const visionBoardService = {
     } catch (error: any) {
       console.error("[VisionBoard] Unexpected error:", error);
       return { error: "Failed to update section" };
+    }
+  },
+
+  /**
+   * Reorder sections
+   */
+  async reorderSections(
+    sections: Array<{ id: string; order_index: number }>
+  ): Promise<{ error: string | null }> {
+    try {
+      const updates = sections.map(({ id, order_index }) =>
+        supabase
+          .from("vision_board_sections")
+          .update({ order_index })
+          .eq("id", id)
+      );
+
+      const results = await Promise.all(updates);
+      const errors = results.filter(({ error }) => error);
+
+      if (errors.length > 0) {
+        console.error("[VisionBoard] Error reordering sections:", errors);
+        return { error: "Failed to reorder some sections" };
+      }
+
+      return { error: null };
+    } catch (error: any) {
+      console.error("[VisionBoard] Unexpected error:", error);
+      return { error: "Failed to reorder sections" };
     }
   },
 
@@ -240,6 +268,11 @@ export const visionBoardService = {
     description?: string
   ): Promise<{ image: VisionBoardImage | null; error: string | null }> {
     try {
+      // Validate inputs
+      if (!sectionId || !imageUrl) {
+        return { image: null, error: "Section ID and image URL are required" };
+      }
+
       // Get current max order_index
       const { data: images } = await supabase
         .from("vision_board_images")
@@ -280,7 +313,7 @@ export const visionBoardService = {
    */
   async updateImage(
     imageId: string,
-    updates: { caption?: string; description?: string }
+    updates: { caption?: string; description?: string; order_index?: number }
   ): Promise<{ error: string | null }> {
     try {
       const { error } = await supabase
@@ -297,6 +330,35 @@ export const visionBoardService = {
     } catch (error: any) {
       console.error("[VisionBoard] Unexpected error:", error);
       return { error: "Failed to update image" };
+    }
+  },
+
+  /**
+   * Reorder images within a section
+   */
+  async reorderImages(
+    images: Array<{ id: string; order_index: number }>
+  ): Promise<{ error: string | null }> {
+    try {
+      const updates = images.map(({ id, order_index }) =>
+        supabase
+          .from("vision_board_images")
+          .update({ order_index })
+          .eq("id", id)
+      );
+
+      const results = await Promise.all(updates);
+      const errors = results.filter(({ error }) => error);
+
+      if (errors.length > 0) {
+        console.error("[VisionBoard] Error reordering images:", errors);
+        return { error: "Failed to reorder some images" };
+      }
+
+      return { error: null };
+    } catch (error: any) {
+      console.error("[VisionBoard] Unexpected error:", error);
+      return { error: "Failed to reorder images" };
     }
   },
 
@@ -319,6 +381,28 @@ export const visionBoardService = {
     } catch (error: any) {
       console.error("[VisionBoard] Unexpected error:", error);
       return { error: "Failed to delete image" };
+    }
+  },
+
+  /**
+   * Delete multiple images at once
+   */
+  async deleteImages(imageIds: string[]): Promise<{ error: string | null }> {
+    try {
+      const { error } = await supabase
+        .from("vision_board_images")
+        .delete()
+        .in("id", imageIds);
+
+      if (error) {
+        console.error("[VisionBoard] Error deleting images:", error);
+        return { error: error.message };
+      }
+
+      return { error: null };
+    } catch (error: any) {
+      console.error("[VisionBoard] Unexpected error:", error);
+      return { error: "Failed to delete images" };
     }
   },
 
@@ -355,6 +439,29 @@ export const visionBoardService = {
     } catch (error) {
       console.error("[VisionBoard] Unexpected error:", error);
       return [];
+    }
+  },
+
+  /**
+   * Get single image by ID
+   */
+  async getImageById(imageId: string): Promise<VisionBoardImage | null> {
+    try {
+      const { data, error } = await supabase
+        .from("vision_board_images")
+        .select("*")
+        .eq("id", imageId)
+        .single();
+
+      if (error) {
+        console.error("[VisionBoard] Error fetching image:", error);
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      console.error("[VisionBoard] Unexpected error:", error);
+      return null;
     }
   }
 };
