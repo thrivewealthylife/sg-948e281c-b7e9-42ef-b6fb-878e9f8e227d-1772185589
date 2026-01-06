@@ -313,7 +313,7 @@ export const visionBoardService = {
    */
   async updateImage(
     imageId: string,
-    updates: { caption?: string; description?: string; order_index?: number }
+    updates: { caption?: string | null; description?: string | null; order_index?: number }
   ): Promise<{ error: string | null }> {
     try {
       const { error } = await supabase
