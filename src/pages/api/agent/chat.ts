@@ -271,7 +271,6 @@ export default async function handler(
         .from("ai_coach_messages")
         .update(updatePayload)
         .eq("id", assistantMsg.id)
-        .eq("user_id", userId)
         .select();
 
       if (updateError) {
