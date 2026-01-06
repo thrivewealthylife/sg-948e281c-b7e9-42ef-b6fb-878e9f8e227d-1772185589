@@ -59,7 +59,7 @@ export async function createThread(
 export async function getThreadsForUser(
   userId: string
 ): Promise<TwlThreadListResponse> {
-  // console.log("[agentChatService] Fetching sessions for user:", userId);
+  console.log("[agentChatService] Fetching sessions for user:", userId);
   
   const { data, error } = await supabase
     .from("ai_coach_sessions")
@@ -72,7 +72,8 @@ export async function getThreadsForUser(
     throw new Error(`Failed to fetch sessions: ${error.message}`);
   }
 
-  // console.log("[agentChatService] Raw sessions data:", data);
+  console.log("[agentChatService] Raw sessions data:", data);
+  console.log("[agentChatService] Total sessions found:", data?.length || 0);
 
   const sessions = (data || []).map(t => ({
     ...t,
@@ -82,17 +83,48 @@ export async function getThreadsForUser(
   
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  
+  console.log("[agentChatService] Current time (local):", now.toISOString());
+  console.log("[agentChatService] Today start (local midnight):", todayStart.toISOString());
 
   const today: TwlAiSession[] = [];
   const past: TwlAiSession[] = [];
 
-  sessions.forEach((session) => {
+  sessions.forEach((session, index) => {
     const sessionDate = new Date(session.created_at);
-    if (sessionDate >= todayStart) {
+    const isToday = sessionDate >= todayStart;
+    
+    console.log(`[agentChatService] Session ${index + 1}:`, {
+      id: session.id.substring(0, 8) + "...",
+      created_at: session.created_at,
+      sessionDate: sessionDate.toISOString(),
+      todayStart: todayStart.toISOString(),
+      comparison: `${sessionDate.toISOString()} >= ${todayStart.toISOString()}`,
+      isToday,
+      title: session.title || "(no title)",
+      type: session.session_type
+    });
+    
+    if (isToday) {
       today.push(session);
     } else {
       past.push(session);
     }
+  });
+
+  console.log("[agentChatService] Categorization complete:", {
+    todayCount: today.length,
+    pastCount: past.length,
+    todaySessions: today.map(s => ({ 
+      id: s.id.substring(0, 8) + "...", 
+      created: s.created_at,
+      title: s.title || "(no title)"
+    })),
+    pastSessions: past.map(s => ({ 
+      id: s.id.substring(0, 8) + "...", 
+      created: s.created_at,
+      title: s.title || "(no title)"
+    }))
   });
 
   return { today, past };
