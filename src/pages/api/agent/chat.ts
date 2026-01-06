@@ -277,6 +277,20 @@ export default async function handler(
       if (updateError) {
         console.error(`[Chat API] ❌ Failed to update assistant message:`, updateError);
         console.error(`[Chat API] Error details:`, JSON.stringify(updateError, null, 2));
+        
+        // Try alternative update without user_id filter (relying on RLS)
+        console.log(`[Chat API] 🔄 Retrying update without user_id filter...`);
+        const { data: retryResult, error: retryError } = await authenticatedSupabase
+          .from("ai_coach_messages")
+          .update(updatePayload)
+          .eq("id", assistantMsg.id)
+          .select();
+        
+        if (retryError) {
+          console.error(`[Chat API] ❌ Retry also failed:`, retryError);
+        } else {
+          console.log(`[Chat API] ✅ Retry successful!`, retryResult);
+        }
       } else {
         console.log(`[Chat API] ✅ Assistant message updated successfully`);
         console.log(`[Chat API] Updated rows:`, updateResult?.length || 0);
