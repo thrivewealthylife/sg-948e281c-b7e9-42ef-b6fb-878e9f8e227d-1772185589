@@ -151,14 +151,22 @@ export default function AICoachPage() {
       console.log("[AI Coach] Assistant messages:", messagesData.filter((m: any) => m.role === "assistant").length);
       console.log("[AI Coach] ===================================");
       
-      // Convert to chat format
-      const threadMessages: AICoachMessage[] = messagesData.map((msg: any) => ({
-        role: msg.role as "user" | "assistant",
-        content: msg.content,
-        timestamp: msg.created_at
-      }));
+      // Convert to chat format and filter out empty assistant messages (from old broken sessions)
+      const threadMessages: AICoachMessage[] = messagesData
+        .map((msg: any) => ({
+          role: msg.role as "user" | "assistant",
+          content: msg.content || (msg.role === "assistant" ? "[Message content unavailable - this was from before a system update]" : ""),
+          timestamp: msg.created_at
+        }))
+        .filter((msg: AICoachMessage) => {
+          // Keep all user messages
+          if (msg.role === "user") return true;
+          // Only keep assistant messages that have content or our placeholder
+          return msg.content && msg.content.trim().length > 0;
+        });
 
       console.log("[AI Coach] Mapped messages for display:", threadMessages.length);
+      console.log("[AI Coach] Filtered messages:", threadMessages.length);
       console.log("[AI Coach] Mapped roles:", threadMessages.map(m => m.role));
       console.log("[AI Coach] Sample content lengths:", threadMessages.map(m => m.content?.length || 0));
 
