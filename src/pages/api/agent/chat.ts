@@ -235,25 +235,54 @@ export default async function handler(
       }
 
       // 12. Persist final assistant message with suggestions
-      console.log(`[Chat API] Updating assistant message ${assistantMsg.id} with ${fullText.length} chars`);
+      console.log(`[Chat API] ====== UPDATING ASSISTANT MESSAGE ======`);
+      console.log(`[Chat API] Message ID: ${assistantMsg.id}`);
+      console.log(`[Chat API] User ID: ${userId}`);
+      console.log(`[Chat API] Session ID: ${ensuredSessionId}`);
+      console.log(`[Chat API] Content length: ${fullText.length} chars`);
+      console.log(`[Chat API] Content preview: ${fullText.substring(0, 100)}...`);
+      console.log(`[Chat API] Suggestions count: ${finalSuggestions.length}`);
       
-      const { error: updateError } = await authenticatedSupabase
+      // First, verify the message exists
+      const { data: existingMsg, error: checkError } = await authenticatedSupabase
         .from("ai_coach_messages")
-        .update({
-          content: fullText || "I apologize, but I couldn't generate a response.",
-          metadata: {
-            status: "done",
-            suggestions: finalSuggestions,
-          },
-        })
+        .select("id, role, content, user_id")
         .eq("id", assistantMsg.id)
-        .eq("user_id", userId);
+        .single();
+
+      if (checkError) {
+        console.error(`[Chat API] ❌ Cannot find message to update:`, checkError);
+      } else {
+        console.log(`[Chat API] ✅ Found existing message:`, existingMsg);
+      }
+
+      // Now try the update with detailed logging
+      const updatePayload = {
+        content: fullText || "I apologize, but I couldn't generate a response.",
+        metadata: {
+          status: "done",
+          suggestions: finalSuggestions,
+        },
+      };
+      
+      console.log(`[Chat API] Update payload:`, JSON.stringify(updatePayload, null, 2));
+      
+      const { data: updateResult, error: updateError } = await authenticatedSupabase
+        .from("ai_coach_messages")
+        .update(updatePayload)
+        .eq("id", assistantMsg.id)
+        .eq("user_id", userId)
+        .select();
 
       if (updateError) {
-        console.error(`[Chat API] Failed to update assistant message:`, updateError);
+        console.error(`[Chat API] ❌ Failed to update assistant message:`, updateError);
+        console.error(`[Chat API] Error details:`, JSON.stringify(updateError, null, 2));
       } else {
         console.log(`[Chat API] ✅ Assistant message updated successfully`);
+        console.log(`[Chat API] Updated rows:`, updateResult?.length || 0);
+        console.log(`[Chat API] Updated data:`, JSON.stringify(updateResult, null, 2));
       }
+      console.log(`[Chat API] =========================================`);
 
       res.end();
     } catch (streamError: any) {
